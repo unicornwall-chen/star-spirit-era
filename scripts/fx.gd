@@ -60,6 +60,9 @@ func _draw_glow() -> void:
 		match s.k:
 			"pic":
 				var r: float = lerpf(s.a, s.b, 1 - pow(1 - k, 2.5)); glow.draw_set_transform(s.p, s.r + s.w * k); glow.draw_texture_rect(UI.tex(s.tex), Rect2(-r / 2, -r / 2, r, r), false, Color(1, 1, 1, smoothstep(0, .12, k) * (1 - smoothstep(.62, 1, k)))); glow.draw_set_transform(Vector2.ZERO)
+			"fly":
+				for g in [[.16, .25], [.08, .5], [0.0, 1.0]]: # 後面拖兩個淡淡的殘影
+					var u := clampf(k - g[0], 0, 1); glow.draw_set_transform(s.p.lerp(s.q, u), s.r); glow.draw_texture_rect(UI.tex(s.tex), Rect2(-s.a / 2, -s.a / 2, s.a, s.a), false, Color(1, 1, 1, g[1] * smoothstep(0, .1, k))); glow.draw_set_transform(Vector2.ZERO)
 			"ring":
 				var r: float = lerpf(s.a, s.b, 1 - pow(1 - k, 2)); glow.draw_set_transform(s.p, 0, Vector2(1, s.f)); glow.draw_arc(Vector2.ZERO, r, 0, TAU, 48, Color(c, 1 - k), s.w * (1 - k * .6), true); glow.draw_arc(Vector2.ZERO, r * .93, 0, TAU, 48, Color(h, .7 * (1 - k)), s.w * .4, true); glow.draw_set_transform(Vector2.ZERO)
 			"line":
@@ -101,6 +104,8 @@ func dash(a, d, k := .56) -> Vector2: return (mid(d) - mid(a)) / a.size * k
 func play(v: Dictionary, a: Control, d: Control) -> void:
 	var ty: int = v.t; var A := mid(a); var B := mid(d); var z := d.size.x; var k: String = v.k; dim_to = .38; own = "fx/" + v.id if ResourceLoader.exists("res://art/fx/%s.webp" % v.get("id", "")) else ""
 	match k:
+		"m1" when own: # 有專屬圖：整張圖飛過去
+			a.go({"glow": 1.6}, .12); Au.se("t%d" % ty); pic(ty, A, a.size.x * .25, a.size.x * .6, .3, 0); await w(.12); fly(v.id, A, B, z * .72, .34); await w(.3); a.go({"glow": 1.0}, .2); hit(ty, B, z * .95)
 		"m1": # 三連射
 			a.go({"glow": 1.5}, .1); Au.se("t%d" % ty)
 			for i in 3: _shot(ty, A, B + Vector2(randf_range(-.14, .14), randf_range(-.14, .14)) * z, .26, (i - 1) * 90.0, z * .09); await w(.1)
@@ -147,6 +152,10 @@ func play(v: Dictionary, a: Control, d: Control) -> void:
 			for i in 3: ring(ty, B + Vector2(0, z * (-.3 + i * .24)), z * .56, z * .4, .5, .28, 12); await w(.11); for j in 5: one(B + Vector2(randf_range(-.42, .42), -.35) * z, Vector2(0, randf_range(260, 420)), ty, z * .05, .7, Vector2.ZERO, 1.0, 22)
 		"ctrl": extra(B, z); await _ctrl(v.e, ty, A, B, z)
 	dim_to = 0.0
+## 專屬圖裡，招式原本朝哪個方向飛（度）。之後的圖都畫成朝右＝0
+const HEAD := {"fire_m1": 140.0, "water_m1": -20.0, "grass_m1": -45.0, "wind_m1": 45.0, "crystal_m1": -14.0}
+func fly(id: String, a: Vector2, b: Vector2, s: float, life: float) -> void:
+	var r := (b - a).angle() - deg_to_rad(HEAD.get(id, 0.0)); S.append({"k": "fly", "tex": own, "ty": 0, "p": a, "q": b, "a": s, "r": 0.0 if id in ["electric_m1", "earth_m1", "light_m1", "spirit_m1"] else r, "life": life, "t": 0.0})
 func _shot(ty: int, a: Vector2, b: Vector2, life: float, bend: float, s: float) -> void:
 	var n := (b - a).orthogonal().normalized() * bend; var tw := create_tween(); var o := {"n": 0}
 	tw.tween_method(func(t: float):

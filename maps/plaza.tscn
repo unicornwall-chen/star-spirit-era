@@ -96,3 +96,23 @@ gizmo_extents = 24.0
 [node name="start" type="Marker2D" parent="Spots"]
 position = Vector2(600, 470)
 gizmo_extents = 24.0
+
+[node name="stump" type="Marker2D" parent="Spots"]
+position = Vector2(800, 402)
+gizmo_extents = 24.0
+
+[node name="mourn1" type="Marker2D" parent="Spots"]
+position = Vector2(560, 452)
+gizmo_extents = 24.0
+
+[node name="mourn2" type="Marker2D" parent="Spots"]
+position = Vector2(700, 470)
+gizmo_extents = 24.0
+
+[node name="mourn3" type="Marker2D" parent="Spots"]
+position = Vector2(470, 440)
+gizmo_extents = 24.0
+
+[node name="mourn4" type="Marker2D" parent="Spots"]
+position = Vector2(765, 455)
+gizmo_extents = 24.0

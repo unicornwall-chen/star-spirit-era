@@ -313,6 +313,7 @@ func ask_act() -> Dictionary:
 		ml.text = ("卡魯：先用招式，讓牠的體力少一點。" if B.foe.hp > G.mx(B.foe) * .55 else "卡魯：就是現在，打開背包丟晨露球！") if B.tut else G.nm(m) + "要怎麼做？"
 		var no: bool = B.tr != "" or B.tut; var run := {"cls": "cmd", "h": "逃跑", "off": no}; var o := [{"cls": "cmd", "h": "招式", "pri": 1}, {"cls": "cmd", "h": "背包"}, {"cls": "cmd", "h": "鈴獸"}, {"cls": "cmd", "h": "呼喚名字" if lay() == 0 else "呼喚"} if can else run]
 		if can and not no: o.append(run)
+		if B.core == B.foe.no: o.append({"cls": "cmd", "h": "喊小焰"})
 		var a := 0
 		if lay() == 3: # 招式牌：招式直接攤在底部，少按一次
 			var mv := _moves(m); a = await pick(mv + o.slice(1)); var mn := mv.size()
@@ -338,6 +339,7 @@ func ask_act() -> Dictionary:
 		elif a == 2:
 			var i: int = await G.pan.pick_mon("換誰上場？", func(q): return "牠已經在場上了。" if is_same(q, B.me) else "牠需要休息。" if q.hp <= 0 else "")
 			if i >= 0: return {"t": "sw", "i": i}
+		elif a < o.size() and o[a].h == "喊小焰": return {"t": "callfoe"}
 		elif a == 3 and can:
 			B.called = true; await G.hold.call_name("呼喚\n「%s」" % G.nm(m)); m.st = 0; var h := int(G.mx(m) * (.1 + .15 * minf(1, m.bond / 40.0))); m.hp = mini(G.mx(m), m.hp + h); Au.se("heal"); cards(); await msg("%s聽見了你的聲音！體力恢復 %d。" % [G.nm(m), h], 1.3)
 		else: return {"t": "run"}
@@ -350,11 +352,11 @@ func start(o: Dictionary) -> String:
 	var S: Dictionary = G.S; G.busy += 1; var lead = null
 	for m in S.party: if m.hp > 0: lead = m; break
 	if lead == null: G.busy -= 1; return "lose"
-	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": 0.0, "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "ally": null, "mid": o.get("mid", Callable()), "turn": 0}
+	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": 0.0, "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "calm": 0, "turn": 0}
 	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25); visible = true; G.main.hud.visible = false
 	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
 	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else "野生的%s出現了！" % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
-	if o.has("ally"): await join(o.ally[0], o.ally[1]); await msg("%s也站了出來！" % o.ally[1], .8)
+	if o.get("ally"): await join(o.ally[0], o.ally[1]); await msg("%s也站了出來！" % o.ally[1], .8)
 	var res := ""
 	while res == "":
 		var a: Dictionary = await ask_act(); var fi := foe_move()
@@ -365,6 +367,9 @@ func start(o: Dictionary) -> String:
 			"orb": if await throw_orb(): res = "catch"; break
 			"item": var m: Dictionary = S.party[a.i]; G.use_item(a.k, m); cards(); await msg("%s用了%s。" % [G.nm(m), G.ITEMS[a.k][0]], .9)
 			"sw": await swap(a.i)
+			"callfoe":
+				await G.hold.call_name("喊牠的名字\n「小焰」"); B.calm += 1; Au.cry(B.foe.no); await msg(["牠的耳朵動了一下。", "牠想停下來。可是停不下來。", "牠停住了。牠看著阿嵐。"][B.calm - 1], 1.4)
+				if B.calm >= 3: res = "win"; break
 		if a.t == "m":
 			var q := func(m: Dictionary, i: int) -> int: return 1 if i >= 0 and G.M[m.mv[i][0]].k == "prio" else 0
 			var pm: int = q.call(B.me, a.i); var pf: int = q.call(B.foe, fi); var sm: float = G.stat(B.me, B.mb, "spd"); var sf: float = G.stat(B.foe, B.fb, "spd")
@@ -375,6 +380,8 @@ func start(o: Dictionary) -> String:
 		if B.ally: await ally_turn()
 		B.turn += 1
 		if B.turn == 2 and B.mid.is_valid() and B.me.hp > 0: await B.mid.call(); G.dlg.hush()
+		if B.tick.is_valid() and B.foe.hp > 0 and B.me.hp > 0: await B.tick.call()
+		if B.core == B.foe.no and B.foe.hp > 0: B.foe.hp = maxi(0, B.foe.hp - maxi(1, G.mx(B.foe) / 12)); cards(); fm.go({"glow": 1.8}, .1); await msg("星核燒著牠自己。牠好痛。", .7); fm.go({"glow": 1.0}, .2)
 		for m in [B.me, B.foe]:
 			if m.hp > 0 and G.has_st(m) and m.st == "brn": m.hp = maxi(0, m.hp - maxi(1, G.mx(m) / 14)); cards(); await msg(G.nm(m) + "因為灼傷有點痛。", .62)
 		if B.foe.hp <= 0:

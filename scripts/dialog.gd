@@ -5,9 +5,14 @@ const CH := {"hero": ["星羽", "hero", 0], "kid": ["小星羽", "kid", 0], "wom
 	"kalu": ["卡魯", "kalu", 1], "meihua": ["梅花婆婆", "meihua", 1], "fox": ["星火狐的心聲", "fox", 1], "linye": ["林葉", "linye", 1], "xiaodi": ["小笛", "xiaodi", 1],
 	"turtle": ["青苔龜的心聲", "turtle", 1], "wood": ["伐木工人", "", 1],
 	"fisher": ["老漁夫", "fisherman", 1], "jie": ["小杰", "xiaojie", 1], "otter": ["水獺的心聲", "otter", 1], "qinglan": ["清瀾", "qinglan", 1], "klaus": ["克勞斯", "klaus", 1], "xiaoli": ["小璃", "xiaoli", 1],
-	"fore": ["女工頭", "forewoman", 1], "tie": ["赤鋼", "tiechui", 1], "bear": ["黑岩巨熊的心聲", "bear", 1]}
+	"fore": ["女工頭", "forewoman", 1], "tie": ["赤鋼", "tiechui", 1], "bear": ["黑岩巨熊的心聲", "bear", 1],
+	"yan": ["小焰的心聲", "fox", 1], "mom": ["媽媽", "suqing", 1], "dad": ["爸爸", "luyuan", 1], "leisha": ["雷莎", "leisha", 1], "feng": ["小風", "twins", 1], "lun": ["小輪", "twins", 1], "baker": ["麵包店老闆娘", "baker", 1]}
 ## 劇情圖：[直式一開始看哪裡, 直式最後看哪裡]
-const CGS := {"mist": [.28, .72], "deer": [.36, .44], "roll": [.47, .47], "hanky": [.47, .52], "mural": [.2, .62], "two": [.12, .88]}
+const CGS := {"mist": [.28, .72], "deer": [.36, .44], "roll": [.47, .47], "hanky": [.47, .52], "mural": [.2, .62], "two": [.12, .88], "again": [.2, .75], "bridge": [.25, .85], "ayue": [.35, .6], "brow": [.95, .6], "tower": [.4, .62], "foxhand": [.25, .6], "window": [.3, .55]}
+## 橫式時把圖往上移多少（重點在畫面下方、會被對話框蓋住的圖）
+const CGUP := {"brow": .17, "foxhand": .2, "again": -.03, "bridge": -.1, "ayue": -.2, "tower": .1}
+const CGPAN := ["foxhand", "again", "bridge", "ayue"] ## 先看上半（臉），再慢慢往下帶到手和地上
+var cgm := ShaderMaterial.new()
 ## 文字速度：每個字幾秒、自動播放時每個字多留幾秒
 const SPD := ["慢", "普通", "快", "立即"]
 const RATE := [.06, .03, .013, 0.0]
@@ -24,7 +29,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
 	cgv.set_anchors_and_offsets_preset(PRESET_FULL_RECT); cgv.clip_contents = true; cgv.visible = false; cgv.mouse_filter = MOUSE_FILTER_IGNORE; add_child(cgv)
 	var bg := ColorRect.new(); bg.color = Color("0c1a1a"); bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT); bg.mouse_filter = MOUSE_FILTER_IGNORE; cgv.add_child(bg)
-	var sm := ShaderMaterial.new(); sm.shader = load("res://scenes/cgfade.gdshader"); cgi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; cgi.stretch_mode = TextureRect.STRETCH_SCALE; cgi.mouse_filter = MOUSE_FILTER_IGNORE; cgv.add_child(cgi)
+	var sm := ShaderMaterial.new(); sm.shader = load("res://scenes/cgfade.gdshader"); cgi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; cgi.stretch_mode = TextureRect.STRETCH_SCALE; cgi.mouse_filter = MOUSE_FILTER_IGNORE; cgv.add_child(cgi); cgm.shader = sm.shader; cgm.set_shader_parameter("b", .16)
 	var gr := Gradient.new(); gr.colors = PackedColorArray([Color(UI.DEEP, 0), UI.DEEP]); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.width = 4; gt.height = 64; gt.fill_from = Vector2.ZERO; gt.fill_to = Vector2(0, 1)
 	scrim.texture = gt; scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; scrim.stretch_mode = TextureRect.STRETCH_SCALE; scrim.mouse_filter = MOUSE_FILTER_IGNORE; scrim.visible = false; add_child(scrim)
 	for p in [pl, pr]:
@@ -66,8 +71,8 @@ func _process(dt: float) -> void:
 	var cw := minf(W * .86, 720); ch.size = Vector2(cw, 0); ch.position = Vector2((W - cw) / 2, maxf(20, (H * .5 if not land else H * .4) - ch.get_combined_minimum_size().y / 2))
 	if cgv.visible:
 		cg_t += dt; var c: Array = CGS.get(cg_name, [.3, .7]) # 劇情圖永遠全畫面，不放大頭照
-		if land: var s := maxf(W / 1344, H / 756) * (1.02 + .1 * minf(1, cg_t / 26)); cgi.size = Vector2(1344, 756) * s; cgi.position = (size - cgi.size) / 2
-		else: var h := box.position.y + 14; cgi.size = Vector2(1344, 756) * h / 756; cgi.position = Vector2(-(cgi.size.x - W) * lerpf(c[0], c[1], smoothstep(2.5, 16.0, cg_t)), 0)
+		if land: var s := maxf(W / 1344, H / 756) * (1.02 + .1 * minf(1, cg_t / 26)); cgi.size = Vector2(1344, 756) * s; var up: float = CGUP.get(cg_name, 0.0); cgi.position = Vector2((W - cgi.size.x) / 2, ((H - cgi.size.y) * (.5 if up == 0 else 1.0) - H * up) * (smoothstep(1.6, 6.5, cg_t) if cg_name in CGPAN else 1.0)); cgi.material = cgm if up > 0 else null
+		else: cgi.material = null; var h := box.position.y + 14; cgi.size = Vector2(1344, 756) * h / 756; cgi.position = Vector2(-(cgi.size.x - W) * lerpf(c[0], c[1], smoothstep(2.5, 16.0, cg_t)), 0)
 
 func _dim(p: TextureRect, d: bool) -> void: p.modulate = Color(.5, .5, .5) if d else Color.WHITE
 func say(c: String, text: String, face := "calm") -> void:

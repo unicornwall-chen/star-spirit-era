@@ -130,7 +130,7 @@ func detail(m: Dictionary) -> Variant:
 	return "x"
 func where(n: int) -> String:
 	var w := []
-	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"], ["ford", "溪谷"], ["hill", "瞭望丘"], ["deep", "林道深處"], ["lake", "琉璃湖畔"], ["canyon", "琥珀岩谷"]]:
+	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"], ["ford", "溪谷"], ["hill", "瞭望丘"], ["deep", "林道深處"], ["lake", "琉璃湖畔"], ["canyon", "琥珀岩谷"], ["high", "星風高原"]]:
 		if n in G.main.mon_table(k[0]): w.append(k[1])
 	return "、".join(w) if w else "從前一個型態進化"
 func dex() -> Variant:
@@ -207,7 +207,9 @@ func chap(s: Dictionary) -> String:
 	if s.ch < 6: return "第一章　名字"
 	if s.ch < 9: return "第二章　先聽，再說"
 	var L: int = s.f.get("lk", 0); var R: int = s.f.get("rk", 0)
-	if L >= 4 and R >= 4: return "第四章　完"
+	if s.ch >= 12: return "第六章　完"
+	if s.ch == 11: return "第六章　沒有關的窗" if s.f.get("g", 0) > 0 else "第五章　完"
+	if L >= 4 and R >= 4: return "第五章　古木翁" if s.f.get("v", 0) > 0 else "第四章　完"
 	if L >= 1 and L < 4: return "第三章　不認得的水獺"
 	if R >= 1 and R < 4: return "第四章　第三座橋墩"
 	return "第三章　完" if L >= 4 else "第四章　完" if R >= 4 else "第二章　完"

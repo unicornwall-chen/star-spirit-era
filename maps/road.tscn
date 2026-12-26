@@ -154,3 +154,15 @@ gizmo_extents = 24.0
 [node name="fox" type="Marker2D" parent="Spots"]
 position = Vector2(640, 128)
 gizmo_extents = 24.0
+
+[node name="lost0" type="Marker2D" parent="Spots"]
+position = Vector2(430, 238)
+gizmo_extents = 24.0
+
+[node name="lost1" type="Marker2D" parent="Spots"]
+position = Vector2(742, 418)
+gizmo_extents = 24.0
+
+[node name="lost2" type="Marker2D" parent="Spots"]
+position = Vector2(735, 600)
+gizmo_extents = 24.0

@@ -1,0 +1,112 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/gate.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Gate" type="Node2D"]
+script = ExtResource("1")
+title = "風鈴村・村口"
+person_height = 78.0
+bgm = "siege"
+battle_bg = "bg/gate"
+foggy = false
+monsters = {}
+level_min = 1
+level_max = 1
+max_wild = 0
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+scale = Vector2(0.5, 0.5)
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(400, 480, 500, 402, 590, 358, 700, 345, 780, 352, 852, 386, 850, 425, 830, 455, 800, 545, 785, 575, 900, 640, 960, 690, 1010, 756, 880, 756, 800, 645, 745, 605, 700, 570, 620, 590, 540, 620, 470, 650, 395, 600, 388, 540)
+
+[node name="Walk2" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(758, 332, 795, 308, 862, 352, 850, 392, 775, 356)
+
+[node name="Walk3" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(788, 315, 880, 250, 935, 200, 955, 175, 1035, 178, 1000, 225, 930, 295, 855, 350)
+
+[node name="Walk4" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(440, 330, 530, 288, 592, 352, 498, 405)
+
+[node name="Walk5" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(350, 218, 440, 212, 542, 290, 450, 332, 400, 262)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Block1" type="Polygon2D" parent="Block"]
+color = Color(1, 0.3, 0.3, 0.5)
+polygon = PackedVector2Array(754, 600, 750.5, 607, 741, 612.1, 728, 614, 715, 612.1, 705.5, 607, 702, 600, 705.5, 593, 715, 587.9, 728, 586, 741, 587.9, 750.5, 593)
+
+[node name="Block2" type="Polygon2D" parent="Block"]
+color = Color(1, 0.3, 0.3, 0.5)
+polygon = PackedVector2Array(851, 545, 848.9, 549.5, 843, 552.8, 835, 554, 827, 552.8, 821.1, 549.5, 819, 545, 821.1, 540.5, 827, 537.2, 835, 536, 843, 537.2, 848.9, 540.5)
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="ToRoad" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(950, 172, 1035, 172, 1020, 192, 945, 192)
+script = ExtResource("3")
+to_map = "road"
+label = "1 號林道"
+label_at = Vector2(990, 186)
+arrive_at = Vector2(590, 690)
+arrive_dir = 1
+
+[node name="ToPlaza" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(880, 742, 1010, 742, 1010, 760, 880, 760)
+script = ExtResource("3")
+to_map = "plaza"
+label = "風鈴村"
+label_at = Vector2(950, 735)
+arrive_at = Vector2(450, 205)
+arrive_dir = 0
+
+[node name="Spots" type="Node2D" parent="."]
+
+[node name="deer" type="Marker2D" parent="Spots"]
+position = Vector2(640, 455)
+gizmo_extents = 24.0
+
+[node name="aran" type="Marker2D" parent="Spots"]
+position = Vector2(560, 500)
+gizmo_extents = 24.0
+
+[node name="fox" type="Marker2D" parent="Spots"]
+position = Vector2(515, 520)
+gizmo_extents = 24.0
+
+[node name="baiyu" type="Marker2D" parent="Spots"]
+position = Vector2(760, 585)
+gizmo_extents = 24.0
+
+[node name="chenghai" type="Marker2D" parent="Spots"]
+position = Vector2(700, 562)
+gizmo_extents = 24.0
+
+[node name="start" type="Marker2D" parent="Spots"]
+position = Vector2(885, 262)
+gizmo_extents = 24.0
+
+[node name="hero" type="Marker2D" parent="Spots"]
+position = Vector2(650, 520)
+gizmo_extents = 24.0
+
+[node name="vill" type="Marker2D" parent="Spots"]
+position = Vector2(860, 640)
+gizmo_extents = 24.0

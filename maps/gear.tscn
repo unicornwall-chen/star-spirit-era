@@ -1,0 +1,116 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/gear.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Gear" type="Node2D"]
+script = ExtResource("1")
+title = "齒輪風車城"
+person_height = 66.0
+bgm = "gear"
+battle_bg = "bg/gear"
+foggy = false
+monsters = {}
+level_min = 1
+level_max = 1
+max_wild = 0
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+scale = Vector2(0.5, 0.5)
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(608, 756, 622, 640, 625, 508, 702, 508, 715, 640, 738, 756)
+
+[node name="Walk2" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(380, 638, 500, 640, 622, 640, 612, 690, 430, 672)
+
+[node name="Walk3" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(712, 640, 780, 662, 960, 638, 962, 668, 780, 692, 720, 692)
+
+[node name="Walk4" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(847, 402, 836.2, 443.9, 804.9, 481.1, 756.7, 509.2, 697.2, 525.1, 633.1, 527, 571.7, 514.6, 520.1, 489.4, 484, 454.1, 467.7, 413, 473, 370.6, 499.3, 331.7, 543.5, 300.9, 600.7, 281.6, 664.4, 276.1, 727.1, 284.9, 781.9, 307.1, 822.5, 340.1, 844.1, 380.1)
+
+[node name="Walk5" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(478, 305, 475, 225, 438, 182, 468, 160, 512, 185, 522, 240, 565, 278)
+
+[node name="Walk6" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(765, 300, 820, 284, 880, 258, 905, 240, 968, 244, 955, 285, 880, 292, 830, 312, 805, 335)
+
+[node name="Walk7" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(838, 418, 872, 460, 902, 488, 960, 516, 1040, 516, 1110, 478, 1122, 448, 1240, 418, 1252, 440, 1142, 476, 1080, 532, 980, 552, 900, 532, 850, 482, 825, 448)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Block1" type="Polygon2D" parent="Block"]
+color = Color(1, 0.3, 0.3, 0.5)
+polygon = PackedVector2Array(707, 378, 700, 395, 681, 407.4, 655, 412, 629, 407.4, 610, 395, 603, 378, 610, 361, 629, 348.6, 655, 344, 681, 348.6, 700, 361)
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="ToHigh" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(600, 742, 745, 742, 745, 760, 600, 760)
+script = ExtResource("3")
+to_map = "high"
+label = "星風高原"
+label_at = Vector2(672, 728)
+arrive_at = Vector2(870, 30)
+arrive_dir = 0
+
+[node name="ToTop" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(903, 238, 968, 242, 962, 266, 902, 262)
+script = ExtResource("3")
+to_map = "top"
+label = "大風車"
+label_at = Vector2(935, 238)
+arrive_at = Vector2(235, 640)
+arrive_dir = 3
+
+[node name="Spots" type="Node2D" parent="."]
+
+[node name="twins" type="Marker2D" parent="Spots"]
+position = Vector2(775, 372)
+gizmo_extents = 24.0
+
+[node name="baker" type="Marker2D" parent="Spots"]
+position = Vector2(515, 345)
+gizmo_extents = 24.0
+
+[node name="oven" type="Marker2D" parent="Spots"]
+position = Vector2(500, 318)
+gizmo_extents = 24.0
+
+[node name="fount" type="Marker2D" parent="Spots"]
+position = Vector2(655, 425)
+gizmo_extents = 24.0
+
+[node name="chest29" type="Marker2D" parent="Spots"]
+position = Vector2(1232, 430)
+gizmo_extents = 24.0
+
+[node name="chest30" type="Marker2D" parent="Spots"]
+position = Vector2(405, 655)
+gizmo_extents = 24.0
+
+[node name="chest31" type="Marker2D" parent="Spots"]
+position = Vector2(456, 172)
+gizmo_extents = 24.0
+
+[node name="wire" type="Marker2D" parent="Spots"]
+position = Vector2(812, 404)
+gizmo_extents = 24.0
