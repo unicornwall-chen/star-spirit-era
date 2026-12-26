@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// 圖的邊緣慢慢淡掉。劇情圖靠大頭照那一側（和下緣）慢慢淡掉，跟背後的模糊底圖接起來
+// 人像的邊緣慢慢淡掉，跟對話框接起來
 uniform float l = 0.0; uniform float r = 0.0; uniform float b = 0.0;
 void fragment(){
 	float a = 1.0;

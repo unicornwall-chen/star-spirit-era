@@ -32,7 +32,7 @@ func title() -> void:
 	await get_tree().create_timer(4.0).timeout; await shot("t2"); await get_tree().create_timer(5.0).timeout; await shot("t3")
 	if opt.title == "2":
 		for i in 2: var s := G.fresh(); s.ch = [7, 4][i]; s.map = ["moss", "plaza"][i]; s.play = [5200, 700][i]; s.caught = {"1": 1, "5": 1}; for q in [5, 10, 46, 16][i * 2 + 1] % 5 + 1: s.party.append(G.make([5, 10, 46, 16, 20, 4][q], 12)); G.put(i, s)
-		n.build_menu(); await get_tree().create_timer(.3).timeout; await shot("m0"); G.pan.saves(); await get_tree().create_timer(.4).timeout; await shot("m1"); G.pan.pick(0); await get_tree().create_timer(.4).timeout; await shot("m2"); G.pan.pick("cp"); await get_tree().create_timer(.4).timeout; await shot("m3"); G.pan.pick("b"); await get_tree().create_timer(.3).timeout; G.pan.pick(2); await get_tree().create_timer(.4).timeout; await shot("m4")
+		n.build_menu(); await get_tree().create_timer(.3).timeout; await shot("m0"); G.pan.restart(); await get_tree().create_timer(.4).timeout; await shot("m5"); G.pan.pick(0); await get_tree().create_timer(.4).timeout; await shot("m6"); G.pan.pick("n"); await get_tree().create_timer(.3).timeout; G.pan.saves(); await get_tree().create_timer(.4).timeout; await shot("m1"); G.pan.pick(0); await get_tree().create_timer(.4).timeout; await shot("m2"); G.pan.pick("cp"); await get_tree().create_timer(.4).timeout; await shot("m3"); G.pan.pick("b"); await get_tree().create_timer(.3).timeout; G.pan.pick(2); await get_tree().create_timer(.4).timeout; await shot("m4")
 	get_tree().quit()
 ## 三格存檔互不影響
 func slots_test() -> void:
@@ -42,5 +42,14 @@ func slots_test() -> void:
 	r.append(range(3).all(func(i): return G.read_save(i).coin == 100 + i)); G.slot = 1; G.S = G.read_save(1); G.S.coin = 999; G.save()
 	r.append(G.read_save(0).coin == 100 and G.read_save(1).coin == 999 and G.read_save(2).coin == 102); G.wipe(2); r.append(G.read_save(2).is_empty() and G.read_save(0).coin == 100)
 	G.put(2, G.read_save(1)); r.append(G.read_save(2).coin == 999); G.pan.paste_code; r.append(G.decode(G.encode()).coin == 999)
+	# 遊戲中途：換格、重新開始、蓋掉前取消
+	for i in 3: G.wipe(i)
+	var w := func(): await get_tree().create_timer(.25).timeout
+	G.S = G.fresh(); G.S.ch = 5; G.S.map = "road"; G.S.x = 700; G.S.y = 600; G.S.coin = 50; G.S.party = [G.make(1, 9)]; G.slot = 0; G.main.start_game(G.S); await get_tree().create_timer(3.0).timeout
+	G.main.open_menu(); await w.call(); G.pan.pick("set"); await w.call(); G.pan.pick("mv"); await w.call(); G.pan.pick(1); await w.call(); r.append(G.slot == 1 and G.read_save(0).coin == 50 and G.read_save(1).coin == 50); G.pan.pick("x"); await w.call()
+	G.S.coin = 77; G.save(); r.append(G.read_save(0).coin == 50 and G.read_save(1).coin == 77)
+	G.main.open_menu(); await w.call(); G.pan.pick("set"); await w.call(); G.pan.pick("new"); await w.call(); G.pan.pick(0); await w.call(); G.pan.pick("n"); await w.call(); r.append(G.slot == 1 and G.S.coin == 77)
+	G.pan.pick("new"); await w.call(); G.pan.pick(2); await get_tree().create_timer(2.0).timeout; r.append(G.slot == 2 and G.S.ch == 0 and G.read_save(2).is_empty() and G.read_save(0).coin == 50 and G.read_save(1).coin == 77)
+	G.save(); r.append(G.read_save(2).is_empty()); G.S.ch = 2; G.S.party = [G.make(4, 5)]; G.save(); r.append(G.read_save(2).ch == 2 and G.read_save(1).coin == 77)
 	for i in 3: G.wipe(i)
 	print("SLOTS ", r); get_tree().quit()

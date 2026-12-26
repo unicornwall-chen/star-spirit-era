@@ -47,10 +47,11 @@ func build_menu() -> void:
 	if menu: menu.queue_free()
 	var land := size.x > size.y; menu = VBoxContainer.new(); menu.add_theme_constant_override("separation", 16); menu.modulate.a = 1.0 if ready_menu else 0.0; add_child(menu)
 	var l: int = G.last_slot(); var s: Dictionary = G.read_save(l) if l >= 0 else {}; if s: G.S.opt = s.opt
-	var w := clampf(size.x * .34, 400, 520) if land else minf(560, size.x * .8); var h := 92 if land else 108
+	var w := clampf(size.x * .36, 420, 560) if land else minf(560, size.x * .8); var h := 92 if land else 108
 	if s: menu.add_child(_b("繼續冒險\n第 %d 格・%s・%d 隻夥伴" % [l + 1, G.main.map_title(s.map), s.party.size()], true, func(): G.slot = l; G.main.start_game(s), 116 if land else 130, w))
-	else: menu.add_child(_b("開始冒險", true, func(): G.slot = 0; G.story.prologue(), h, w))
-	menu.add_child(_b("選擇存檔", false, G.pan.saves, h, w))
+	else: menu.add_child(_b("開始冒險", true, G.pan.restart, h, w))
+	if s: var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 14); r.add_child(_b("重新開始", false, G.pan.restart, h, (w - 14) / 2)); r.add_child(_b("選擇存檔", false, G.pan.saves, h, (w - 14) / 2)); menu.add_child(r)
+	else: menu.add_child(_b("用存檔碼讀取", false, G.pan.load_code, h, w))
 	var f := UI.lab("序章到第二章 試玩版", 24, Color.WHITE); f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; f.add_theme_constant_override("outline_size", 8); f.add_theme_color_override("font_outline_color", UI.DEEP); menu.add_child(f)
 	_lock()
 func _lock() -> void:

@@ -288,6 +288,10 @@ func _draw_marks() -> void:
 func title() -> void:
 	hud.visible = false; ttl.visible = true; mist.visible = false; for c in ttl.get_children(): c.queue_free()
 	Au.play("title"); ttl.add_child(TitleScreen.new())
+## 從序章重新開始，之後自動存到第 i 格。在新進度第一次存檔以前，那一格原本的進度都還在
+func new_game(i: int) -> void:
+	G.slot = i; dusk = false; G.story.prologue()
+func load_into(i: int, d: Dictionary) -> void: G.put(i, d); G.slot = i; start_game(G.read_save(i))
 func start_game(s: Dictionary) -> void:
 	G.busy += 1; await G.fader.to(true); G.S = s; Au.vol()
 	if s.ch < 2: G.busy -= 1; G.fader.modulate.a = 0; G.story.prologue(); return

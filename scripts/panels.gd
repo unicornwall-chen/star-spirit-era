@@ -179,7 +179,7 @@ func sets() -> Variant:
 		var g := grid([key(UI.btn("音樂：" + ("開" if o.bgm else "關")), "bgm"), key(UI.btn("音效：" + ("開" if o.se else "關")), "se"), key(UI.btn("文字速度：" + G.dlg.SPD[G.dlg.spd()]), "spd"), key(UI.btn("劇情自動播放：" + ("開" if o.auto else "關")), "auto")], 250, 2)
 		for b in g.get_children(): b.size_flags_horizontal = SIZE_EXPAND_FILL
 		var df := UI.btn("難度：" + ("故事（受到的傷害少四成）" if o.story else "挑戰（正常傷害）"), false, 82, 29)
-		var k = await ask("設定與存檔", [g, key(df, "story"), key(UI.btn("戰鬥版面：" + G.bat.LAYOUTS[G.bat.lay()], false, 82, 29), "bl"), h3("存檔"), text("現在玩的是第 %d 格，會自動存檔。" % (G.slot + 1)), key(UI.btn("複製一份到別格"), "cp"), h3("存檔碼"), text("想換手機，就把存檔碼複製起來，到新手機貼上。"), key(UI.btn("複製我的存檔碼", true), "out"), key(UI.btn("貼上存檔碼來讀取"), "in"), h3("回到標題"), key(UI.btn("存檔並回到標題"), "ti")], true, true)
+		var k = await ask("設定與存檔", [g, key(df, "story"), key(UI.btn("戰鬥版面：" + G.bat.LAYOUTS[G.bat.lay()], false, 82, 29), "bl"), h3("存檔"), text("現在存在第 %d 格，會自動存檔。換一格以後，原本那格會留著現在的進度。" % (G.slot + 1)), grid([key(UI.btn("換一格存檔"), "mv"), key(UI.btn("重新開始"), "new")], 250, 2), h3("存檔碼"), text("想換手機，就把存檔碼複製起來，到新手機貼上。"), key(UI.btn("複製我的存檔碼", true), "out"), key(UI.btn("貼上存檔碼來讀取"), "in"), h3("回到標題"), key(UI.btn("存檔並回到標題"), "ti")], true, true)
 		match k:
 			"bgm": o.bgm = 0 if o.bgm else 1; Au.vol()
 			"se": o.se = 0 if o.se else 1
@@ -188,10 +188,15 @@ func sets() -> Variant:
 			"bl": o.bl = (G.bat.lay() + 1) % 4
 			"story": o.story = 0 if o.story else 1
 			"out": copy_code(G.encode())
-			"cp": G.save(); await copy_slot(G.slot)
+			"mv":
+				G.save(); var m := await pick_slot("之後要存在哪一格？", G.slot)
+				if m >= 0: G.put(m, G.S); G.slot = m; G.toast("之後會存在第 %d 格。" % (m + 1))
+			"new": G.save(); if await restart(): return "x"
 			"in":
 				var d := await paste_code()
-				if d: var t := await pick_slot("放到哪一格？"); if t >= 0: G.put(t, d); G.slot = t; G.main.start_game.call_deferred(G.read_save(t)); return "x"
+				if d:
+					var t := await pick_slot("讀到哪一格？")
+					if t >= 0: G.save(); G.main.load_into.call_deferred(t, d); return "x"
 			"ti": G.save(); G.main.title.call_deferred(); return "x"
 			_: return k
 	return "x"
@@ -216,20 +221,24 @@ func saves() -> void:
 		var s: Dictionary = G.read_save(k); var n := "第 %d 格" % (k + 1)
 		if s.is_empty():
 			match await ask(n, [key(UI.btn("從這格開始新的冒險", true, 96, 34), "new"), key(UI.btn("用存檔碼讀取", false, 90), "code")], true, true, true):
-				"new": G.slot = k; G.story.prologue(); return
+				"new": G.main.new_game(k); return
 				"code": var d := await paste_code(); if d: G.put(k, d); G.slot = k; G.main.start_game(G.read_save(k)); return
 				"x": return
 			continue
 		match await ask(n, [text("%s，%s，%d 隻夥伴" % [chap(s), G.main.map_title(s.map), s.party.size()], 30), key(UI.btn("繼續這個冒險", true, 96, 34), "go"), grid([key(UI.btn("複製到別格"), "cp"), key(UI.btn("這格重新開始"), "new"), key(UI.btn("刪除這格"), "del")], 220, 3)], true, true, true):
 			"go": G.slot = k; G.main.start_game(s); return
 			"cp": await copy_slot(k)
-			"new": if await sure("%s重新開始？" % n, "這格原本的進度會消失。", "重新開始"): G.wipe(k); G.slot = k; G.story.prologue(); return
+			"new": if await sure("%s重新開始？" % n, "這格原本的進度會消失。", "重新開始"): G.main.new_game(k); return
 			"del": if await sure("刪除%s？" % n, "刪掉以後就找不回來了。", "刪除"): G.wipe(k); G.toast("%s已經清空。" % n); G.main.ttl.get_child(-1).build_menu()
 			"x": return
+## 重新開始：先選新進度要存在哪一格
+func restart() -> bool:
+	var t := await pick_slot("新的冒險要存在哪一格？", -1, "從這裡開始"); if t < 0: return false
+	G.main.new_game.call_deferred(t); return true
 func sure(t: String, m: String, yes: String) -> bool: return await ask(t, [text(m, 31), key(UI.btn(yes, true), "y"), key(UI.btn("取消"), "n")], false, false, true) == "y"
 ## 選一格來放，有東西的話會先問。回傳 -1 表示取消
-func pick_slot(t: String, skip := -1) -> int:
-	var a := []; for i in G.SLOTS: if i != skip: a.append(slot_card(i, "放到這一格"))
+func pick_slot(t: String, skip := -1, hint := "存到這一格") -> int:
+	var a := []; for i in G.SLOTS: if i != skip: a.append(slot_card(i, hint))
 	var k = await ask(t, [grid(a, 330, 3)], false, true, true); if k is String: return -1
 	if G.read_save(k) and not await sure("蓋掉第 %d 格？" % (k + 1), "第 %d 格原本的進度會消失。" % (k + 1), "蓋掉"): return -1
 	return k
@@ -240,6 +249,10 @@ func paste_code() -> Dictionary:
 	var c: String = await input_text("貼上存檔碼", ""); if c == "": return {}
 	var d: Dictionary = G.decode(c); if d.is_empty(): G.toast("這個存檔碼讀不出來，請確認有整段貼上。")
 	return d
+func load_code() -> void:
+	var d := await paste_code(); if d.is_empty(): return
+	var t := await pick_slot("讀到哪一格？"); if t < 0: return
+	G.put(t, d); G.slot = t; G.main.start_game(G.read_save(t))
 func copy_code(c: String) -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("(()=>{const c=%s,f=()=>window.prompt('長按選取這段文字來複製',c);navigator.clipboard?navigator.clipboard.writeText(c).catch(f):f()})()" % JSON.stringify(c))
