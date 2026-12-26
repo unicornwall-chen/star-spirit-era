@@ -3,16 +3,20 @@ extends Control
 signal act(i: int)
 const STR := {"atk": "物攻", "matk": "法攻", "def": "物防", "res": "法防", "spd": "速度", "acc": "命中"}
 var B := {}
-var bg := TextureRect.new(); var fxi := TextureRect.new(); var orb: TextureRect
+## 原圖臉朝右的星靈（其他都朝左）。戰鬥時我方一律朝右、對手一律朝左。
+const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 166, 251, 286]
+## 戰鬥版面：0 原版、1 底部細列、2 浮動圓鈕、3 招式牌
+const LAYOUTS := ["原版", "底部細列", "浮動圓鈕", "招式牌"]
+var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: TextureRect
 var fm: Mo; var mm: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
-var pan := PanelContainer.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := GridContainer.new(); var skip := false
+var pan := Panel.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := Control.new(); var skip := false; var slots := []
 
 ## 場上的一隻星靈
 class Mo extends Control:
 	var im := TextureRect.new(); var me := false; var t := randf() * 3; var off := Vector2.ZERO; var k := 1.0; var glow := 1.0; var a := 1.0; var tw: Tween
 	func _init(mine: bool) -> void:
-		me = mine; mouse_filter = MOUSE_FILTER_IGNORE; im.mouse_filter = MOUSE_FILTER_IGNORE
-		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; im.flip_h = mine; add_child(im)
+		me = mine; set_meta("shk", Vector2.ZERO); mouse_filter = MOUSE_FILTER_IGNORE; im.mouse_filter = MOUSE_FILTER_IGNORE
+		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; add_child(im)
 	func _process(dt: float) -> void:
 		t += dt; im.size = size; im.pivot_offset = Vector2(size.x / 2, size.y); im.scale = Vector2(k, k * (1 + .012 + .012 * sin(t * 2.6))); im.position = off * size; im.modulate = Color(glow, glow, glow, a)
 		queue_redraw()
@@ -26,31 +30,81 @@ class Mo extends Control:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; clip_contents = true
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; add_child(bg)
-	fm = Mo.new(false); mm = Mo.new(true); add_child(fm); add_child(mm)
-	fxi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; fxi.mouse_filter = MOUSE_FILTER_IGNORE; var mt := CanvasItemMaterial.new(); mt.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; fxi.material = mt; fxi.visible = false; add_child(fxi)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; add_child(bg); dimr.color = Color("0a1420"); dimr.modulate.a = 0; add_child(dimr)
+	fm = Mo.new(false); mm = Mo.new(true); add_child(fm); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
 	orb = UI.img(UI.tex("item/orb"), 118); orb.visible = false; orb.size = Vector2(118, 118); orb.pivot_offset = Vector2(59, 59); add_child(orb)
-	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2f2"), 22, 3, UI.WOOD, 20, 10)); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
-	var ps := UI.box(Color("12393a"), 0, 0, UI.GOLD, 16, 16); ps.border_width_top = 5; pan.add_theme_stylebox_override("panel", ps); add_child(pan)
-	mbox.add_theme_stylebox_override("panel", UI.box(UI.CREAM, 20, 3, UI.WOOD, 24, 10)); mbox.custom_minimum_size.y = 112
-	ml = UI.lab("", 32, UI.INK, true); ml.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; mbox.add_child(ml); mbox.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: skip = true)
-	grid.columns = 2; grid.size_flags_vertical = SIZE_EXPAND_FILL; grid.size_flags_horizontal = SIZE_EXPAND_FILL; grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 14)
-	pan.add_child(UI.col([mbox, grid], 14))
+	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2ea"), 20, 3, UI.WOOD, 16, 7)); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
+	var ps := UI.box(Color("12393a"), 0, 0, UI.GOLD, 0, 0); ps.border_width_top = 5; pan.add_theme_stylebox_override("panel", ps); add_child(pan)
+	ml = UI.lab("", 30, UI.INK, true); ml.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; mbox.add_child(ml); add_child(mbox); mbox.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: skip = true)
+	grid.mouse_filter = MOUSE_FILTER_IGNORE; grid.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(grid); restyle()
+func lay() -> int: return clampi(G.S.opt.get("bl", 1), 0, 3)
+func restyle() -> void:
+	var l := lay(); var dark := l == 2; mbox.add_theme_stylebox_override("panel", UI.box(Color(UI.DEEP, .8) if dark else Color(UI.CREAM, .96), 20, 0 if dark else 3, UI.WOOD, 22, 6)); ml.add_theme_color_override("font_color", Color.WHITE if dark else UI.INK)
+	ml.add_theme_font_size_override("font_size", 32 if l == 0 else 29); pan.visible = l == 0
 func _unhandled_input(e: InputEvent) -> void:
 	if visible and e.is_action_pressed("ui_accept"): skip = true
+## 畫面任何地方點一下都能跳過訊息
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed: skip = true
 func _process(_dt: float) -> void:
 	if not visible: return
-	var W := size.x; var H := size.y; var sb: float = G.main.safe_bottom
-	if W > H:
-		var pw := W * .42; pan.size = Vector2(pw, H); pan.position = Vector2(W - pw, 0); var fw := W - pw; bg.position = Vector2.ZERO; bg.size = Vector2(fw, H)
-		var s := minf(H * .46, fw * .46); fm.size = Vector2(s, s); fm.position = Vector2(fw - s - fw * .03, H * .16)
-		var q := minf(H * .56, fw * .54); mm.size = Vector2(q, q); mm.position = Vector2(fw * .01, H - q - H * .05)
-		var cw := minf(420, fw * .5); fc.size = Vector2(cw, 0); fc.position = Vector2(16, 16); mc.size = Vector2(cw, 0); mc.position = Vector2(fw - cw - 16, H - mc.size.y - 16)
+	var W := size.x; var H := size.y; var sb: float = G.main.safe_bottom; var land := W > H; var l := lay(); var k := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * fx.shake
+	dimr.position = Vector2.ZERO; dimr.size = size; dimr.modulate.a = fx.dim
+	var A := Rect2(0, 0, W, H); var bot := 0.0 # A＝戰場範圍，bot＝底部被選單佔住的高度
+	if l == 0:
+		if land: pan.size = Vector2(W * .42, H); pan.position = Vector2(W * .58, 0); A.size.x = W * .58
+		else: pan.size = Vector2(W, 470 + sb); pan.position = Vector2(0, H - 470 - sb); A.size.y = H - 470 - sb
+	else: bot = sb + ([0, 204, 96, 206] if land else [0, 296, 100, 262])[l]
+	bg.position = k - Vector2(26, 26); bg.size = A.size + Vector2(52, 52)
+	var f: float; var q: float; var ch := mc.size.y
+	if land:
+		f = minf(A.size.y * .46, A.size.x * (.46 if l == 0 else .3)); q = minf((A.size.y - bot) * (.56 if l == 0 else .72), A.size.x * (.54 if l == 0 else .36))
+		fm.position = Vector2(A.size.x * (.97 if l == 0 else .9) - f, H * (.16 if l == 0 else .1)); mm.position = Vector2(A.size.x * (.01 if l == 0 else .1), H - bot - q - H * (.05 if l == 0 else .01))
 	else:
-		var ph := 470.0 + sb; pan.size = Vector2(W, ph); pan.position = Vector2(0, H - ph); bg.position = Vector2.ZERO; bg.size = Vector2(W, H - ph)
-		var s := minf(W * .48, H * .34); fm.size = Vector2(s, s); fm.position = Vector2(W * .95 - s, H * .13)
-		var q := minf(W * .56, H * .36); mm.size = Vector2(q, q); mm.position = Vector2(W * .02, H - ph - q - 16)
-		var cw := W * .53; fc.size = Vector2(cw, 0); fc.position = Vector2(14, 18); mc.size = Vector2(cw, 0); mc.position = Vector2(W - cw - 14, H - ph - mc.size.y - 16)
+		f = minf(W * (.48 if l == 0 else .56), H * .34); q = minf(W * (.56 if l == 0 else .68), H * .36)
+		fm.position = Vector2(W * .97 - f, H * (.13 if l == 0 else .15)); mm.position = Vector2(W * .01, A.size.y - bot - q - (16 if l == 0 else 74 if l != 2 else ch + 30))
+	fm.size = Vector2(f, f); mm.size = Vector2(q, q); fm.position += k * .7; mm.position += k * .7
+	var cw := minf(400, A.size.x * (.5 if l == 0 else .3 if land else .5)); fc.size = Vector2(cw, 0); mc.size = Vector2(cw, 0); fc.position = Vector2(14, 16)
+	mc.position = Vector2(A.size.x - cw - 14, A.size.y - bot - ch - 14) if l != 2 else Vector2(14, H - bot - ch - 10)
+	_place(W, H, H - sb - 14, land, l)
+func _rc(b: Control, x: float, y: float, w: float, h: float) -> void: b.position = Vector2(x, y); b.size = Vector2(w, h)
+func _place(W: float, H: float, bt: float, land: bool, l: int) -> void:
+	var cmd := slots.filter(func(s): return s[1] == "cmd").map(func(s): return s[0]); var mv := slots.filter(func(s): return s[1] == "move").map(func(s): return s[0]); var bk = null
+	for s in slots: if s[1] == "back": bk = s[0]
+	var opt := slots.filter(func(s): return s[1] == "opt").map(func(s): return s[0]); var n := cmd.size()
+	if l == 0:
+		var X := pan.position.x + 16; var w := pan.size.x - 32; var y := pan.position.y + 20; _rc(mbox, X, y, w, 112); y += 126; var a := slots.map(func(s): return s[0]); var rows := ceili(a.size() / 2.0); var h: float = (pan.position.y + pan.size.y - y - 16 - (G.main.safe_bottom if not land else 0.0) - 14 * (rows - 1)) / maxf(rows, 1)
+		for i in a.size(): _rc(a[i], X + (i % 2) * (w / 2 + 7), y + (i / 2) * (h + 14), w if i == a.size() - 1 and i % 2 == 0 else w / 2 - 7, h)
+		return
+	if opt: # 學新招式：每一版都用兩欄清單
+		var w := minf(W - 24, 900); var x := (W - w) / 2; var y := bt - 90 * 3
+		for i in opt.size(): _rc(opt[i], x + (i % 2) * (w / 2 + 5), y + (i / 2) * 90, w if i == 4 else w / 2 - 5, 82)
+		_rc(mbox, x, y - 96, w, 84); return
+	match l:
+		1:
+			if n and land: var w := minf(190, W * .5 / n); _rc(mbox, 12, bt - 88, W - 36 - n * (w + 10), 88); for i in n: _rc(cmd[i], W - 12 - (n - i) * (w + 10) + 10, bt - 88, w, 88)
+			elif n: var w := (W - 24 - (n - 1) * 10) / n; _rc(mbox, 12, bt - 184, W - 24, 86); for i in n: _rc(cmd[i], 12 + i * (w + 10), bt - 88, w, 88)
+			elif mv:
+				var col := mv.size() if land else 2; var rows := ceili(mv.size() / float(col)); var w := (W - 24 - (col - 1) * 10) / col; var y := bt - rows * 98 + 10
+				for i in mv.size(): _rc(mv[i], 12 + (i % col) * (w + 10), y + (i / col) * 98, w, 88)
+				_rc(mbox, 12, y - 88, W - 164, 78); _rc(bk, W - 142, y - 88, 130, 78)
+			else: _rc(mbox, 12, bt - 88, W - 24, 88)
+		2:
+			_rc(mbox, 12, bt - 78, W - 24, 78); var c := Vector2(W - 112, bt - 78 - 116)
+			if n:
+				var pos := [Vector2.ZERO, Vector2(-170, 30), Vector2(-138, -112), Vector2(6, -166), Vector2(-292, -8)]
+				for i in n: var r: float = 94 if i == 0 else 60; _rc(cmd[i], c.x + pos[i].x - r, c.y + pos[i].y - r, r * 2, r * 2)
+			elif mv:
+				var w := minf(344, W * .48); var top := bt - 92 - mv.size() * 84 + 8
+				for i in mv.size(): _rc(mv[i], W - w - 12, top + i * 84, w, 76)
+				_rc(bk, W - 94, top - 92, 82, 82)
+		3:
+			var ih := 78.0
+			if mv:
+				var h := 104.0 if land else 156.0; var w := (W - 24 - 30) / 4
+				for i in mv.size(): _rc(mv[i], 12 + i * (w + 10), bt - h, w, h)
+				_rc(mbox, 12, bt - h - 88, W - 24 - n * (ih + 8), ih); for i in n: _rc(cmd[i], W - 12 - (n - i) * (ih + 8) + 8, bt - h - 88, ih, ih)
+			else: _rc(mbox, 12, bt - 88, W - 24, 88)
 
 func pause_tap(s: float) -> void:
 	skip = false
@@ -58,7 +112,9 @@ func pause_tap(s: float) -> void:
 		await get_tree().process_frame; s -= get_process_delta_time()
 func msg(t: String, w := .8) -> void:
 	ml.text = t; clear(); await pause_tap(w * (.55 if G.S.opt.spd == 2 else 1.0))
-func clear() -> void: for c in grid.get_children(): grid.remove_child(c); c.queue_free()
+func clear() -> void:
+	slots.clear()
+	for c in grid.get_children(): grid.remove_child(c); c.queue_free()
 func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
 	var h: int = G.mx(m); var x = float(m.xp - m.lv ** 3) / ((m.lv + 1) ** 3 - m.lv ** 3)
 	var sig := str([m.id, m.no, m.lv, m.st, G.nm(m)])
@@ -80,13 +136,8 @@ func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
 	o[1].to(float(m.hp) / h)
 func cards() -> void: card(fc, B.foe, false); card(mc, B.me, true)
 func set_mon(e: Mo, m: Dictionary) -> void:
-	e.im.texture = UI.mon(m.no); if e.tw: e.tw.kill()
+	e.im.texture = UI.mon(m.no); e.im.flip_h = e.me != (m.no in FACE_RIGHT); if e.tw: e.tw.kill()
 	e.k = .05; e.glow = 3; e.a = 1; e.off = Vector2.ZERO; e.reset(); Au.cry(m.no); await G.wait(.36)
-func fx(t: int, e: Mo) -> void:
-	fxi.texture = UI.tex("fx/%d" % t); var s := e.size.x * 1.35; fxi.size = Vector2(s, s); fxi.pivot_offset = fxi.size / 2; fxi.position = e.position + e.size / 2 - fxi.size / 2
-	fxi.visible = true; fxi.scale = Vector2(.35, .35); fxi.rotation = -.44; fxi.modulate.a = 0
-	var w := create_tween().set_parallel(); w.tween_property(fxi, "scale", Vector2(1.2, 1.2), .6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); w.tween_property(fxi, "rotation", .3, .6); w.tween_property(fxi, "modulate:a", 1.0, .16); w.tween_property(fxi, "modulate:a", 0.0, .16).set_delay(.44)
-	await G.wait(.3)
 func new_st() -> Dictionary: return {"atk": 0, "matk": 0, "def": 0, "res": 0, "spd": 0, "acc": 0}
 func stage(me: bool, k: String, n: int) -> void:
 	var b: Dictionary = B.mb if me else B.fb; var m: Dictionary = B.me if me else B.foe; var o: int = b[k]; b[k] = clampi(o + n, -4, 4); Au.se("buff" if n > 0 else "down")
@@ -110,23 +161,22 @@ func use_move(me: bool, slot: int) -> void:
 	await msg("%s使出了%s！" % [who, v.n], .66)
 	if v.a and v.k != "buff" and v.k != "heal" and randf() * 100 > v.a * G.amul(ab.acc): await msg("可是沒有打中。", .62); return
 	if v.c != "s":
-		ae.go({"off": Vector2(.2, -.1) if me else Vector2(-.14, .06)}, .15); await G.wait(.17); ae.go({"off": Vector2.ZERO}, .2)
 		var e: float = G.eff(v.t, d.no); var cr := randf() < .042; var x: int = G.dmg(a, ab, d, db, v, cr, randf_range(.85, 1))
 		if not me and G.S.opt.story: x = maxi(1, int(x * .6))
-		await fx(v.t, de); Au.se("sup" if e > 1 else "weak" if e < 1 else "hit"); d.hp = maxi(0, d.hp - x); cards()
+		await fx.play(v, ae, de); Au.se("sup" if e > 1 else "weak" if e < 1 else "hit"); d.hp = maxi(0, d.hp - x); cards()
 		de.go({"glow": 2.4, "off": Vector2(.05, 0)}, .06); await G.wait(.16); de.go({"glow": 1.0, "off": Vector2.ZERO}, .18); await G.wait(.32)
 		if cr: await msg("擊中要害！", .58)
 		if e > 1: await msg("效果絕佳！", .62)
 		elif e < 1: await msg("效果不太好……", .62)
 		if d.hp > 0 and v.k in ["p2", "m2"] and randf() < .15: await stage(not me, "def" if v.k == "p2" else "res", -1)
-	elif v.k == "buff": await fx(7, ae); await stage(me, "atk" if G.D[a.no].ph else "matk", 1)
+	elif v.k == "buff": await fx.play(v, ae, de); await stage(me, "atk" if G.D[a.no].ph else "matk", 1)
 	elif v.k == "heal":
 		var h: int = G.mx(a)
 		if a.hp >= h: await msg("體力已經是滿的了。", .6); return
-		a.hp = mini(h, a.hp + int(h * .4)); Au.se("heal"); cards(); await msg(who + "恢復了體力！", .7)
-	elif v.k == "debuff": await fx(v.t, de); await stage(not me, "def", -1); await stage(not me, "res", -1)
+		fx.play(v, ae, de); a.hp = mini(h, a.hp + int(h * .4)); Au.se("heal"); cards(); await msg(who + "恢復了體力！", .7)
+	elif v.k == "debuff": await fx.play(v, ae, de); await stage(not me, "def", -1); await stage(not me, "res", -1)
 	elif v.k == "ctrl":
-		await fx(v.t, de)
+		await fx.play(v, ae, de)
 		if v.e in ["brn", "par", "slp"]: await inflict(not me, v.e)
 		elif v.e == "spd2": await stage(not me, "spd", -2)
 		elif v.e == "atk": await stage(not me, "atk", -1); await stage(not me, "matk", -1)
@@ -188,38 +238,65 @@ func award(f: Dictionary) -> void:
 		if is_same(m, B.me): await msg("%s得到 %d 點經驗！" % [G.nm(m), x], .85)
 		await add_xp(m, x)
 	if live > 1: await msg("隊伍裡的夥伴也得到了經驗。", .7)
-## 按鈕選單。每項：h 標題、s 小字、t 屬性、off 不能按、pri 主要、full 佔整列、good/bad 相剋
+## 按鈕選單。每項：h 標題、s 小字、t 屬性、off 不能按、pri 主要、cls 種類（cmd 指令、move 招式、back 返回、opt 清單）、ic 圖示
 func pick(a: Array) -> int:
-	clear(); var last: Button; var n := 0
+	clear(); var l := lay()
 	for i in a.size():
-		var o: Dictionary = a[i]; var b := UI.btn("" if o.has("s") else o.h, o.has("pri"), 0, 34); b.disabled = o.get("off", false); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.size_flags_vertical = SIZE_EXPAND_FILL; b.pressed.connect(func(): act.emit(i))
-		if o.has("s"):
-			var tl := UI.lab(o.h, 32, UI.INK, false, UI.bold); tl.clip_text = true; tl.size_flags_horizontal = SIZE_EXPAND_FILL
-			var r := UI.row([tl], 8); if o.has("t"): r.add_child(UI.ty(o.t, 38)); r.move_child(r.get_child(1), 0)
-			var sl := UI.lab(o.s, 25, UI.MUTE); var q := UI.row([sl], 10)
-			if o.get("e", 1.0) != 1.0: q.add_child(UI.lab("▲絕佳" if o.e > 1 else "▼不佳", 25, Color("1d7a3b") if o.e > 1 else Color("a03a2a"), false, UI.bold))
-			var c := UI.col([r, q], 0); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.offset_left = 18; c.offset_right = -8; b.add_child(c)
-			if b.disabled: c.modulate.a = .5
-		grid.add_child(b); last = b; n += 1
-	if n % 2: # 最後一顆佔滿整列：另外疊一層
-		grid.remove_child(last); var wrap := Control.new(); wrap.size_flags_vertical = SIZE_EXPAND_FILL; wrap.size_flags_horizontal = SIZE_EXPAND_FILL; grid.add_child(wrap); wrap.add_child(last)
-		wrap.resized.connect(func(): last.position = Vector2.ZERO; last.size = Vector2(grid.size.x, wrap.size.y))
-	if G.main.kb: (func(): var b = grid.find_children("*", "Button", true, false); if b: b[0].grab_focus()).call_deferred()
+		var o: Dictionary = a[i]; var cls: String = o.get("cls", "opt"); var b := UI.btn("", o.has("pri"), 0, 30); b.disabled = o.get("off", false); b.pressed.connect(func(): act.emit(i)); grid.add_child(b); slots.append([b, cls])
+		if cls == "back":
+			b.text = "✕" if l == 2 else "返回"
+			if l == 2: _round(b, 41)
+		elif cls == "cmd":
+			if l == 0: b.text = o.h; b.add_theme_font_size_override("font_size", 34)
+			elif l == 1: b.text = o.h; b.add_theme_font_size_override("font_size", 28)
+			elif l == 2: b.text = o.h if o.h.length() < 3 else o.h.left(2) + "\n" + o.h.substr(2); _round(b, 94 if i == 0 else 60); b.add_theme_font_size_override("font_size", 36 if i == 0 else 25)
+			else:
+				_round(b, 39)
+				b.text = o.h; b.add_theme_font_size_override("font_size", 25)
+			if b.disabled and l == 3: b.modulate.a = .55
+		else: _move_btn(b, o, l == 3 and cls == "move" and size.y > size.x, l)
+	_process(0)
+	if G.main.kb: (func(): if slots: slots[0][0].grab_focus()).call_deferred()
 	var r: int = await act
 	Au.se("tap"); return r
+func _round(b: Button, r: int) -> void:
+	for k in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var x: StyleBoxFlat = b.get_theme_stylebox(k).duplicate(); x.set_corner_radius_all(r); x.content_margin_left = 4; x.content_margin_right = 4; if k != "focus": x.set_border_width_all(4); x.border_color = UI.GOLD if b.theme_type_variation == "Pri" else UI.WOOD
+		b.add_theme_stylebox_override(k, x)
+func _move_btn(b: Button, o: Dictionary, tall: bool, l: int) -> void:
+	var tl := UI.lab(o.h, 29 if l else 32, UI.INK, false, UI.bold); tl.clip_text = not tall; tl.size_flags_horizontal = SIZE_EXPAND_FILL; var c: VBoxContainer; var e: float = o.get("e", 1.0)
+	if o.has("t") and l: # 左邊一條屬性色，一眼看出是什麼招
+		for k in ["normal", "hover"]: var x: StyleBoxFlat = b.get_theme_stylebox(k).duplicate(); x.border_color = Fx.COL[o.t]; x.border_width_left = 0 if tall else 10; x.border_width_top = 10 if tall else 0; b.add_theme_stylebox_override(k, x)
+	var ef := UI.lab("▲絕佳" if e > 1 else "▼不佳" if e < 1 else "", 23, Color("1d7a3b") if e > 1 else Color("a03a2a"), false, UI.bold)
+	if tall:
+		tl.add_theme_font_size_override("font_size", 27 if o.h.length() < 5 else 23); tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var s2 := UI.lab(o.s, 21, UI.MUTE); s2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ef.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ef.add_theme_font_size_override("font_size", 21)
+		var ic := UI.ty(o.t, 42); ic.size_flags_horizontal = SIZE_SHRINK_CENTER; c = UI.col([ic, tl, s2, ef], -2)
+	else:
+		var r := UI.row([tl], 8); if o.has("t"): r.add_child(UI.ty(o.t, 34)); r.move_child(r.get_child(1), 0)
+		var q := UI.row([UI.lab(o.get("s", ""), 23, UI.MUTE), ef], 8); c = UI.col([r, q], -9)
+	c.alignment = BoxContainer.ALIGNMENT_CENTER; c.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.offset_left = 4 if tall else 18; c.offset_right = -4 if tall else -6; b.add_child(c); b.clip_contents = true
+	if b.disabled: c.modulate.a = .5
+func _moves(m: Dictionary) -> Array:
+	var L := []
+	for w in m.mv: var v: Dictionary = G.M[w[0]]; L.append({"cls": "move", "h": v.n, "t": v.t, "s": ("%s %d" % ["威力", v.w] if v.w else "變化") + "・剩%d" % w[1] if lay() != 3 or size.x > size.y else ("威力%d" % v.w if v.w else "變化"), "e": G.eff(v.t, B.foe.no) if v.w else 1.0, "off": w[1] <= 0})
+	return L
 func ask_act() -> Dictionary:
 	var S: Dictionary = G.S
 	while true:
 		var m: Dictionary = B.me; var can: bool = not B.called and (G.has_st(m) or m.hp < G.mx(m) * .5)
 		ml.text = ("卡魯：先用招式，讓牠的體力少一點。" if B.foe.hp > G.mx(B.foe) * .55 else "卡魯：就是現在，打開背包丟星露球！") if B.tut else G.nm(m) + "要怎麼做？"
-		var no: bool = B.tr != "" or B.tut; var o := [{"h": "招式", "pri": 1}, {"h": "背包"}, {"h": "星靈"}, {"h": "呼喚名字"} if can else {"h": "不能逃跑" if B.tr else "逃跑", "off": no}]
-		if can and not no: o.append({"h": "逃跑"})
-		var a: int = await pick(o)
+		var no: bool = B.tr != "" or B.tut; var run := {"cls": "cmd", "h": "逃跑", "off": no}; var o := [{"cls": "cmd", "h": "招式", "pri": 1}, {"cls": "cmd", "h": "背包"}, {"cls": "cmd", "h": "星靈"}, {"cls": "cmd", "h": "呼喚名字" if lay() == 0 else "呼喚"} if can else run]
+		if can and not no: o.append(run)
+		var a := 0
+		if lay() == 3: # 招式牌：招式直接攤在底部，少按一次
+			var mv := _moves(m); a = await pick(mv + o.slice(1)); var mn := mv.size()
+			if a < mn: return {"t": "m", "i": a}
+			a = a - mn + 1
+			if not m.mv.any(func(v): return v[1] > 0): return {"t": "m", "i": -1}
+		else: a = await pick(o)
 		if a == 0:
 			if not m.mv.any(func(v): return v[1] > 0): return {"t": "m", "i": -1}
-			ml.text = "要用哪一招？"; var L := []
-			for w in m.mv: var v: Dictionary = G.M[w[0]]; L.append({"h": v.n, "t": v.t, "s": "%s　剩 %d" % ["威力 %d" % v.w if v.w else "變化", w[1]], "e": G.eff(v.t, B.foe.no) if v.w else 1.0, "off": w[1] <= 0})
-			L.append({"h": "返回"}); var i: int = await pick(L)
+			ml.text = "要用哪一招？"; var L := _moves(m); L.append({"cls": "back", "h": "返回"}); var i: int = await pick(L)
 			if i < m.mv.size(): return {"t": "m", "i": i}
 		elif a == 1:
 			var L := []
@@ -249,7 +326,7 @@ func start(o: Dictionary) -> String:
 	if lead == null: G.busy -= 1; return "lose"
 	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": 0.0, "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false}
 	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(G.main.map.battle_bg); visible = true; G.main.hud.visible = false
-	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
+	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
 	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else "野生的%s出現了！" % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
 	var res := ""
 	while res == "":

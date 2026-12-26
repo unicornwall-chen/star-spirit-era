@@ -7,7 +7,7 @@
 [node name="Ruins" type="Node2D"]
 script = ExtResource("1")
 title = "青苔遺跡"
-person_height = 88.0
+person_height = 67.0
 bgm = "moss"
 battle_bg = "map/moss"
 foggy = false
@@ -30,6 +30,7 @@ max_wild = 5
 
 [node name="Ground" type="Sprite2D" parent="."]
 texture = ExtResource("2")
+scale = Vector2(0.5, 0.5)
 centered = false
 
 [node name="Walk" type="Node2D" parent="."]

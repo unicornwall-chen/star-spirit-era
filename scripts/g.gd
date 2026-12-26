@@ -35,7 +35,7 @@ func norm(v: Variant) -> Variant:
 func fresh() -> Dictionary:
 	return {"v": 1, "map": "fog", "x": 662, "y": 40, "dir": 0, "ch": 0, "f": {}, "party": [], "ranch": [],
 		"bag": {"orb": 0, "potion": 0, "cure": 0, "soup": 0}, "coin": 0, "seen": {}, "caught": {},
-		"opt": {"bgm": 1, "se": 1, "story": 1, "spd": 1}, "heal": ["plaza", 1060, 540], "log": [], "play": 0}
+		"opt": {"bgm": 1, "se": 1, "story": 1, "spd": 1, "bl": 1}, "heal": ["plaza", 1060, 540], "log": [], "play": 0}
 func flag(k: String) -> bool: return bool(S.f.get(k, 0))
 func save() -> void:
 	if S.party.is_empty() and S.ch < 2: return

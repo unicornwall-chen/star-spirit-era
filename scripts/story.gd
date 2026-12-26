@@ -23,7 +23,7 @@ func blocked(m: String, to: String) -> String:
 
 # ---------- 地圖上的人與物 ----------
 func put(spot: String, img: String, act := Callable(), o := {}) -> Actor:
-	var a := Actor.new(); a.position = G.main.map.spot(spot); a.id = o.get("id", ""); a.lb = o.get("lb", "說話"); a.near = o.get("near", 78.0); a.solid = o.get("solid", 22.0); a.npc = o.get("npc", true); a.dir = o.get("dir", 0); a.act = act
+	var a := Actor.new(); a.position = G.main.map.spot(spot); a.id = o.get("id", ""); a.lb = o.get("lb", "說話"); a.near = o.get("near", 78.0); a.solid = o.get("solid", 22.0) * .8; a.npc = o.get("npc", true); a.dir = o.get("dir", 0); a.act = act
 	if img: a.setup(img, G.main.map.person_height * o.get("r", 1.15), img.begins_with("walk/")); a.spr.flip_h = o.get("flip", false)
 	if o.get("mark"): a.set_mark("！")
 	G.main.ents.append(a); return a
@@ -130,7 +130,7 @@ func jinglan() -> void:
 	if not G.flag("tea"): G.S.f.tea = 1; await tell("world_7"); await give("potion", 3)
 func hanky() -> void:
 	await tell("hanky_0"); G.dlg.cg("hanky"); G.dlg.pl.visible = false; G.dlg.pr.visible = false; await tell("hanky_1"); G.dlg.cg(""); await tell("hanky_2"); hush()
-	var a := find("aran"); var P: Actor = G.main.player; var v: float = G.main.map.person_height * 1.5; a.solid = 0; await a.walk_to([P.position + Vector2(62 if P.position.x < 470 else -62, 6)], v); P.face(a.position); a.face(P.position); await tell("hanky_3"); hush()
+	var a := find("aran"); var P: Actor = G.main.player; var v: float = G.main.map.person_height * 1.5; a.solid = 0; await a.walk_to([P.position + Vector2(48 if P.position.x < 470 else -48, 5)], v); P.face(a.position); a.face(P.position); await tell("hanky_3"); hush()
 	await a.walk_to([Vector2(230, 400), Vector2(225, 320), Vector2(320, 250)], v); G.S.ch = 3; await G.fader.to(true); G.main.refresh(); await G.fader.to(false)
 func starter() -> void:
 	await tell("starter_0"); await tell("starter_2" if await choose(["我願意。", "我有點怕。"]) == 0 else "starter_1"); await tell("starter_3"); hush(); var n := 0

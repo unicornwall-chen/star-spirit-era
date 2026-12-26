@@ -28,6 +28,7 @@
 | 草叢範圍、會遇到誰、等級 | `Grass`（綠）的形狀，還有地圖根節點右側的 `Monsters`、`Level Min`、`Level Max` |
 | 出口 | `Exits`（黃） |
 | 星靈能力、招式、相剋 | `data/data.json` |
+| 新星靈的圖朝哪邊 | 原圖臉朝右的，把編號加進 `scripts/battle.gd` 的 `FACE_RIGHT` |
 | 圖片 | `art/`，同檔名覆蓋就會換掉 |
 | 之後章節才會用到的圖 | `art/next/`，已去背，匯出時不會包進遊戲 |
 | 音樂、音效 | `audio/bgm`、`audio/se`，同檔名覆蓋就會換掉 |
@@ -39,12 +40,14 @@
 | `scripts/g.gd` | 資料、存檔、傷害與經驗公式 |
 | `scripts/main.gd` | 世界、相機、走路、標題、章末 |
 | `scripts/battle.gd` | 戰鬥、捕捉、升級、學招式 |
+| `scripts/fx.gd` | 招式演出：屬性決定顏色、形狀、聲音，種類決定動作 |
 | `scripts/panels.gd` | 選單、隊伍、名冊、背包、牧場、商店、設定 |
 | `scripts/dialog.gd`、`hold.gd`、`evolve.gd`、`fader.gd` | 對話、呼喚名字、進化、轉場 |
 | `scripts/story.gd` | 劇情順序與地圖上的人物 |
 | `scripts/map.gd`、`map_exit.gd`、`actor.gd` | 地圖、出口、人物 |
 | `scripts/au.gd` | 音樂與音效播放 |
 | `tools/bot.gd` | 自動試玩：`godot --path . --fixed-fps 60 -- --bot` |
+| `tools/show.gd` | 開發用：直接開戰鬥、連拍指定招式 |
 | `tools/fonts.py` | 新增台詞用到罕見字時，重新縮字型 |
 | `tools/music/` | 產生配樂與音效的程式 |
 

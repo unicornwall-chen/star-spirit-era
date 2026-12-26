@@ -5,6 +5,7 @@ var opt := {}; var shots := {}; var tick := 0.0; var cool := 0.0; var log_ch := 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if "=" in a: opt[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
 	Engine.time_scale = float(opt.get("speed", "1")); process_mode = PROCESS_MODE_ALWAYS; RenderingServer.render_loop_enabled = false
+	G.S.opt.bl = int(opt.get("bl", "1"))
 	if FileAccess.file_exists("user://save.json"): DirAccess.remove_absolute("user://save.json")
 func say(s: String) -> void: print("[bot %4d] %s" % [int(real), s])
 func shot(n: String, delay := 0.0) -> void:
@@ -77,34 +78,31 @@ func _panel() -> void:
 	else: G.pan.pick("x")
 var thrown := {}; var thrown_t := {}; var bagk := ""; var tourq := []
 func _battle() -> void:
-	var g: Array = G.bat.grid.find_children("*", "Button", true, false); if g.is_empty() or g[0].is_queued_for_deletion(): return
+	var sl: Array = G.bat.slots; if sl.is_empty(): return
 	var B: Dictionary = G.bat.B; var m: Dictionary = B.me; var f: Dictionary = B.foe; var S: Dictionary = G.S
-	var first: String = g[0].text; shot("battle_" + (B.tr if B.tr else "wild") + ("_moves" if first != "招式" else ""), .1); if shooting: return
+	var cmd := sl.any(func(x): return x[1] == "cmd"); var mv: int = sl.filter(func(x): return x[1] == "move").size(); var off := mv - 1 if mv and cmd else 0
+	shot("battle_" + (B.tr if B.tr else "wild") + ("" if cmd else "_moves"), .1); if shooting: return
 	# 每種對手第一場故意輸，測試輸了以後的流程
-	var who: String = B.tr if B.tr else "turtle" if B.nc else "wild%d" % S.ch
-	if opt.has("throwfight") and not B.tut and not thrown.get(who, false):
-		for q in S.party: q.hp = mini(q.hp, 1)
-		if first == "招式": G.bat.act.emit(0)
-		elif first == "": G.bat.act.emit(m.mv.size() - 1)
-		thrown_t[who] = 1
-		return
-	if first == "招式":
-		var want: bool = not B.tr and not B.nc and S.bag.orb > 0 and (B.tut or not G.has(f.no) or S.party.size() < 4)
-		if want and f.hp < G.mx(f) * .55: bagk = "orb"; G.bat.act.emit(1)
-		elif not B.called and g.size() > 3 and g[3].text == "呼喚名字": G.bat.act.emit(3)
-		elif B.tr and m.hp < G.mx(m) * .4 and S.bag.soup + S.bag.potion > 0: bagk = "soup" if S.bag.soup else "potion"; G.bat.act.emit(1)
-		else: G.bat.act.emit(0)
-	elif first.begins_with("換掉") or g.any(func(b): return b.find_children("*", "Label", true, false).any(func(l): return l.text == "不學")):
+	var who: String = B.tr if B.tr else "turtle" if B.nc else "wild%d" % S.ch; var lose: bool = opt.has("throwfight") and not B.tut and not thrown.get(who, false)
+	if lose: thrown_t[who] = 1; for q in S.party: q.hp = mini(q.hp, 1)
+	if sl[0][1] == "opt":
 		shot("learn")
 		if not shooting: G.bat.act.emit(0)
-	else:
-		var bi := 0; var bv := -1.0; var soft: bool = not B.tr and not B.nc and S.bag.orb > 0 and (not G.has(f.no) or S.party.size() < 4)
-		for i in m.mv.size():
-			var v: Dictionary = G.M[m.mv[i][0]]; if m.mv[i][1] < 1: continue
-			var d: float = 0.5 if v.c == "s" else G.dmg(m, B.mb, f, B.fb, v, false, .92) * v.a / 100.0
-			if soft and d >= f.hp: d = 1.0 / d
-			if d > bv: bv = d; bi = i
-		G.bat.act.emit(bi)
+		return
+	if cmd and not lose:
+		var want: bool = not B.tr and not B.nc and S.bag.orb > 0 and (B.tut or not G.has(f.no) or S.party.size() < 4)
+		if want and f.hp < G.mx(f) * .55: bagk = "orb"; G.bat.act.emit(1 + off); return
+		if not B.called and (G.has_st(m) or m.hp < G.mx(m) * .5): G.bat.act.emit(3 + off); return
+		if B.tr and m.hp < G.mx(m) * .4 and S.bag.soup + S.bag.potion > 0: bagk = "soup" if S.bag.soup else "potion"; G.bat.act.emit(1 + off); return
+	if not mv: G.bat.act.emit(0); return
+	if lose: G.bat.act.emit(m.mv.size() - 1); return
+	var bi := 0; var bv := -1.0; var soft: bool = not B.tr and not B.nc and S.bag.orb > 0 and (not G.has(f.no) or S.party.size() < 4)
+	for i in m.mv.size():
+		var v: Dictionary = G.M[m.mv[i][0]]; if m.mv[i][1] < 1: continue
+		var d: float = 0.5 if v.c == "s" else G.dmg(m, B.mb, f, B.fb, v, false, .92) * v.a / 100.0
+		if soft and d >= f.hp: d = 1.0 / d
+		if d > bv: bv = d; bi = i
+	G.bat.act.emit(bi)
 func ent(sp: String) -> Actor:
 	var p: Vector2 = G.main.map.spot(sp)
 	for e in G.main.ents: if e.position.distance_to(p) < 1 and e.act.is_valid(): return e

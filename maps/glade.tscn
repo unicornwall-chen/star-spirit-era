@@ -7,7 +7,7 @@
 [node name="Glade" type="Node2D"]
 script = ExtResource("1")
 title = "林間密徑"
-person_height = 94.0
+person_height = 71.0
 bgm = "road"
 battle_bg = "bg/meadow"
 foggy = false
@@ -33,6 +33,7 @@ max_wild = 6
 
 [node name="Ground" type="Sprite2D" parent="."]
 texture = ExtResource("2")
+scale = Vector2(0.5, 0.5)
 centered = false
 
 [node name="Walk" type="Node2D" parent="."]

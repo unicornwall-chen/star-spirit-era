@@ -4,7 +4,7 @@ const RUN := 2.3
 var map; var ents: Array[Actor] = []; var wild: Array[Actor] = []; var player: Actor; var buddy: Actor; var trail: Array[Vector2] = []; var signs := []
 var actors := Node2D.new(); var marks := Node2D.new(); var tintc := CanvasModulate.new()
 var cam := Vector2.ZERO; var z := 1.0; var step := 0.0; var moving := false; var near: Actor; var spawn_t := 0.0; var dusk := false; var hide_buddy := false
-var joy := {}; var target := {}; var kb := false; var safe_bottom := 0.0; var clock := 0.0; var bell_t := 0.0; var map_cache := {}
+var talk := 0.0; var joy := {}; var target := {}; var kb := false; var safe_bottom := 0.0; var clock := 0.0; var bell_t := 0.0; var map_cache := {}
 var hud := Control.new(); var goal := PanelContainer.new(); var goal_a: Label; var goal_b: Label; var bm: Button; var ab: Button; var loc: Label; var joyv := Control.new(); var mist := ColorRect.new()
 var toastp := PanelContainer.new(); var toastl: Label; var toast_tw: Tween; var ttl := Control.new(); var endc := Control.new(); var root: Array[Control] = []; var rest45 := 0.0
 
@@ -22,6 +22,7 @@ func _ready() -> void:
 	G.story = load("res://scripts/story.gd").new(); add_child(G.story)
 	title()
 	if "--bot" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tools/bot.gd"): add_child(load("res://tools/bot.gd").new())
+	if "--show" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tools/show.gd"): add_child(load("res://tools/show.gd").new())
 
 func _resize() -> void:
 	var w := get_window(); var s := Vector2(w.size)
@@ -207,7 +208,7 @@ func _process(dt: float) -> void:
 			if d < e.near and d < b: b = d; near = e
 		ab.visible = near != null; if near and ab.text != near.lb: ab.text = near.lb
 	player.going = moving; _buddy(); _camera(); marks.queue_redraw(); joyv.queue_redraw()
-	for s in signs: s[0].modulate.a = clampf(1.7 - player.position.distance_to(s[1]) / 330, 0, 1)
+	for s in signs: var sd := player.position.distance_to(s[1] + Vector2(0, 24)); s[0].modulate.a = clampf(1.7 - sd / 330, 0, 1) * clampf((sd - 34) / 40, .12, 1)
 	var m := int(rest45 / 2700); rest45 += dt; if int(rest45 / 2700) > m: toast("玩 45 分鐘了，看看遠方，休息一下吧。")
 func _move(dt: float) -> void:
 	var v := Input.get_vector("left", "right", "up", "down"); var exact := false; var S: Dictionary = G.S; var p := player.position
@@ -272,8 +273,9 @@ func _buddy() -> void:
 	buddy.position = q - Vector2(0, .5); buddy.hop = absf(sin(step * 11)) * 4 if moving else 0.0; if absf(q.x - player.position.x) > 4: buddy.spr.flip_h = q.x < player.position.x
 func _camera() -> void:
 	var v := view(); var h: float = map.person_height; z = maxf(maxf(v.x / 1344, v.y / 756), 118 / h); var w := v / z; var p := player.position
-	cam.x = clampf(p.x - w.x / 2, 0, maxf(0, 1344 - w.x)); cam.y = p.y - h * .4 - w.y * (.44 if v.y > v.x else .5)
-	if not map.foggy: cam.y = clampf(cam.y, 0, maxf(0, 756 - w.y))
+	cam.x = clampf(p.x - w.x / 2, 0, maxf(0, 1344 - w.x)); talk = move_toward(talk, 1.0 if G.dlg.box.visible and not G.dlg.cgv.visible else 0.0, get_process_delta_time() * 2.4); var tk := smoothstep(0.0, 1.0, talk)
+	cam.y = p.y - h * .4 - w.y * lerpf(.44 if v.y > v.x else .5, .26 if v.y > v.x else .36, tk)
+	if not map.foggy: cam.y = clampf(cam.y, 0, maxf(0, 756 - w.y) + w.y * (.2 if v.y > v.x else .12) * tk)
 	get_viewport().canvas_transform = Transform2D(0, Vector2(z, z), 0, -cam * z)
 	if map.foggy: mist.material.set_shader_parameter("center", (p - Vector2(0, h * .45) - cam) * z); mist.material.set_shader_parameter("size", v); mist.material.set_shader_parameter("r0", h * z * .9)
 func _draw_marks() -> void:
