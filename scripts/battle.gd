@@ -120,7 +120,7 @@ func pause_tap(s: float) -> void:
 	while s > 0 and not skip:
 		await get_tree().process_frame; s -= get_process_delta_time()
 func msg(t: String, w := .8) -> void:
-	ml.text = t; clear(); await pause_tap(w * (.55 if G.S.opt.spd == 2 else 1.0))
+	ml.text = t; clear(); await pause_tap(w * [1.35, 1.0, .6, .45][G.dlg.spd()])
 func clear() -> void:
 	slots.clear()
 	for c in grid.get_children(): grid.remove_child(c); c.queue_free()

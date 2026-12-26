@@ -129,7 +129,7 @@ func jinglan() -> void:
 	await tell("world_6"); await say("jinglan", "今天有個穿藍大衣的孩子經過，把手帕摺得好整齊。……是哪一家的孩子呢，教得真好。", "sad" if G.S.ch >= 6 else "calm")
 	if not G.flag("tea"): G.S.f.tea = 1; await tell("world_7"); await give("potion", 3)
 func hanky() -> void:
-	await tell("hanky_0"); G.dlg.cg("hanky"); G.dlg.pl.visible = false; G.dlg.pr.visible = false; await tell("hanky_1"); G.dlg.cg(""); await tell("hanky_2"); hush()
+	await tell("hanky_0"); G.dlg.cg("hanky"); await tell("hanky_1"); G.dlg.cg(""); await tell("hanky_2"); hush()
 	var a := find("aran"); var P: Actor = G.main.player; var v: float = G.main.map.person_height * 1.5; a.solid = 0; await a.walk_to([P.position + Vector2(62 if P.position.x < 470 else -62, 6)], v); P.face(a.position); a.face(P.position); await tell("hanky_3"); hush()
 	await a.walk_to([Vector2(230, 400), Vector2(225, 320), Vector2(320, 250)], v); G.S.ch = 3; await G.fader.to(true); G.main.refresh(); await G.fader.to(false)
 func starter() -> void:

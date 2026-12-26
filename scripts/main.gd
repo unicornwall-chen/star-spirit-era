@@ -43,6 +43,7 @@ func _build_hud(l: Control) -> void:
 	ab.pressed.connect(func(): if near: interact(near)); ab.visible = false; hud.add_child(ab)
 	loc = UI.lab("", 46, Color.WHITE, false, UI.kai); loc.add_theme_stylebox_override("normal", UI.box(Color(UI.DEEP, .8), 50, 0, UI.WOOD, 54, 12)); loc.modulate.a = 0; hud.add_child(loc)
 func _layout() -> void:
+	hud.modulate.a = move_toward(hud.modulate.a, 0.0 if G.dlg.box.visible else 1.0, get_process_delta_time() * 5)
 	var v := view(); goal.size = Vector2(minf(v.x * .66, 720), 0); bm.size = Vector2(96, 96); bm.position = Vector2(v.x - 114, 18)
 	ab.size = Vector2(maxf(160, ab.get_combined_minimum_size().x), 114); ab.position = Vector2(v.x - ab.size.x - 32, v.y - 114 - 44 - safe_bottom); loc.reset_size(); loc.position = Vector2((v.x - loc.size.x) / 2, v.y * .24)
 	toastl.autowrap_mode = TextServer.AUTOWRAP_OFF; toastp.reset_size()
@@ -139,6 +140,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.is_action("ui_accept") or e.keycode == KEY_Z:
 			if G.dlg.active(): G.dlg.next()
 			elif G.busy == 0 and near: interact(near)
+		elif e.keycode == KEY_A and G.dlg.active(): G.dlg.ba.pressed.emit()
 		elif e.keycode in [KEY_ESCAPE, KEY_X] and G.busy == 0 and hud.visible: open_menu()
 		elif e.keycode in [KEY_ESCAPE, KEY_X] and G.pan.visible: G.pan.pick("b" if G.pan.bb.visible else "x") if G.pan.bx.visible or G.pan.bb.visible else null
 ## 用鍵盤時，先幫忙選好第一個按鈕

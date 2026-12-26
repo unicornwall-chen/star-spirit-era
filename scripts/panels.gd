@@ -176,14 +176,15 @@ func logs() -> Variant:
 func sets() -> Variant:
 	while true:
 		var o: Dictionary = G.S.opt
-		var g := grid([key(UI.btn("音樂：" + ("開" if o.bgm else "關")), "bgm"), key(UI.btn("音效：" + ("開" if o.se else "關")), "se"), key(UI.btn("文字：" + ("快" if o.spd == 2 else "普通")), "spd")], 190, 3)
+		var g := grid([key(UI.btn("音樂：" + ("開" if o.bgm else "關")), "bgm"), key(UI.btn("音效：" + ("開" if o.se else "關")), "se"), key(UI.btn("文字速度：" + G.dlg.SPD[G.dlg.spd()]), "spd"), key(UI.btn("劇情自動播放：" + ("開" if o.auto else "關")), "auto")], 250, 2)
 		for b in g.get_children(): b.size_flags_horizontal = SIZE_EXPAND_FILL
 		var df := UI.btn("難度：" + ("故事（受到的傷害少四成）" if o.story else "挑戰（正常傷害）"), false, 82, 29)
 		var k = await ask("設定與存檔", [g, key(df, "story"), key(UI.btn("戰鬥版面：" + G.bat.LAYOUTS[G.bat.lay()], false, 82, 29), "bl"), h3("存檔碼"), text("遊戲會自動存在這台裝置。想換手機，就把存檔碼複製起來，到新手機貼上。"), key(UI.btn("複製我的存檔碼", true), "out"), key(UI.btn("貼上存檔碼來讀取"), "in"), h3("回到標題"), key(UI.btn("存檔並回到標題"), "ti")], true, true)
 		match k:
 			"bgm": o.bgm = 0 if o.bgm else 1; Au.vol()
 			"se": o.se = 0 if o.se else 1
-			"spd": o.spd = 1 if o.spd == 2 else 2
+			"spd": o.spd = (G.dlg.spd() + 1) % 4
+			"auto": o.auto = 0 if o.auto else 1
 			"bl": o.bl = (G.bat.lay() + 1) % 4
 			"story": o.story = 0 if o.story else 1
 			"out": copy_code(G.encode())

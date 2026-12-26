@@ -52,7 +52,9 @@ func _process(dt: float) -> void:
 		if G.dlg.nm.visible: shot("dlg_" + G.dlg.nl.text)
 		if G.dlg.tx.text.length() > 48: shot("long")
 		if shooting: return
-		_fit(); G.dlg.next()
+		_fit()
+		if opt.has("auto"): G.S.opt.auto = 1 # 測試自動播放：不點畫面，等它自己走
+		else: G.dlg.next()
 	elif G.bat.visible: _battle()
 	elif G.busy == 0 and M.map: _walk()
 func _fit() -> void:
