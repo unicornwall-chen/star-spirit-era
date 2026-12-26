@@ -50,6 +50,7 @@ func _process(dt: float) -> void:
 	elif G.dlg.active():
 		if G.dlg.cgv.visible: shot("cg_" + G.dlg.cg_name, .5)
 		if G.dlg.nm.visible: shot("dlg_" + G.dlg.nl.text)
+		if G.dlg.tx.text.contains(opt.get("find", "@@")): G.dlg.typing = false; shot("find%d" % G.dlg.tx.text.length(), .6)
 		if G.dlg.tx.text.length() > 48: shot("long")
 		if shooting: return
 		_fit()
