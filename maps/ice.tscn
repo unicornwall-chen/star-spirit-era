@@ -1,0 +1,114 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/ice.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Ice" type="Node2D"]
+script = ExtResource("1")
+title = "極光聖堂"
+person_height = 84.0
+bgm = "hall"
+battle_bg = "bg/snow"
+foggy = false
+monsters = {}
+level_min = 1
+level_max = 1
+max_wild = 0
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+scale = Vector2(0.5, 0.5)
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(60, 756, 90, 700, 170, 692, 215, 664, 308, 616, 345, 585, 395, 578, 508, 512, 560, 530, 640, 540, 636, 556, 525, 620, 470, 650, 425, 688, 345, 742, 340, 756)
+
+[node name="Walk2" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(505, 515, 525, 490, 525, 440, 500, 415, 560, 400, 600, 415, 700, 412, 790, 425, 825, 450, 850, 495, 880, 515, 940, 525, 985, 530, 1010, 545, 1130, 560, 1200, 570, 1240, 600, 1220, 660, 1150, 690, 1060, 690, 1012, 662, 975, 592, 930, 562, 840, 540, 790, 536, 740, 520, 690, 512, 640, 542, 590, 540)
+
+[node name="Walk3" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(704, 408, 772, 318, 872, 342, 834, 428, 780, 428)
+
+[node name="Walk4" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(760, 325, 790, 295, 840, 278, 900, 274, 960, 284, 1040, 308, 1082, 330, 1112, 360, 1100, 385, 1040, 370, 970, 360, 890, 346, 868, 346)
+
+[node name="Walk5" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(470, 385, 535, 398, 530, 445, 500, 430)
+
+[node name="Walk6" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(332, 338, 410, 316, 470, 375, 502, 398, 480, 422, 430, 405, 395, 398)
+
+[node name="Walk7" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(250, 330, 280, 302, 340, 310, 400, 300, 424, 322, 340, 342, 300, 350)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Block1" type="Polygon2D" parent="Block"]
+color = Color(1, 0.3, 0.3, 0.5)
+polygon = PackedVector2Array(526, 489, 524.1, 493, 519, 495.9, 512, 497, 505, 495.9, 499.9, 493, 498, 489, 499.9, 485, 505, 482.1, 512, 481, 519, 482.1, 524.1, 485)
+
+[node name="Block2" type="Polygon2D" parent="Block"]
+color = Color(1, 0.3, 0.3, 0.5)
+polygon = PackedVector2Array(900, 322, 898.1, 325.5, 893, 328.1, 886, 329, 879, 328.1, 873.9, 325.5, 872, 322, 873.9, 318.5, 879, 315.9, 886, 315, 893, 315.9, 898.1, 318.5)
+
+[node name="Block3" type="Polygon2D" parent="Block"]
+color = Color(1, 0.3, 0.3, 0.5)
+polygon = PackedVector2Array(862, 470, 860.1, 474, 855, 476.9, 848, 478, 841, 476.9, 835.9, 474, 834, 470, 835.9, 466, 841, 463.1, 848, 462, 855, 463.1, 860.1, 466)
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="ToInn" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(190, 738, 330, 738, 330, 756, 190, 756)
+script = ExtResource("3")
+to_map = "inn"
+label = "冰原旅館"
+label_at = Vector2(262, 690)
+arrive_at = Vector2(824, 292)
+arrive_dir = 0
+
+[node name="Spots" type="Node2D" parent="."]
+
+[node name="xueyin" type="Marker2D" parent="Spots"]
+position = Vector2(900, 312)
+gizmo_extents = 24.0
+
+[node name="hero" type="Marker2D" parent="Spots"]
+position = Vector2(830, 330)
+gizmo_extents = 24.0
+
+[node name="chest38" type="Marker2D" parent="Spots"]
+position = Vector2(290, 322)
+gizmo_extents = 24.0
+
+[node name="chest39" type="Marker2D" parent="Spots"]
+position = Vector2(1160, 640)
+gizmo_extents = 24.0
+
+[node name="mural" type="Marker2D" parent="Spots"]
+position = Vector2(960, 300)
+gizmo_extents = 24.0
+
+[node name="star" type="Marker2D" parent="Spots"]
+position = Vector2(670, 470)
+gizmo_extents = 24.0
+
+[node name="aran" type="Marker2D" parent="Spots"]
+position = Vector2(752, 372)
+gizmo_extents = 24.0
+
+[node name="dais" type="Marker2D" parent="Spots"]
+position = Vector2(640, 452)
+gizmo_extents = 24.0

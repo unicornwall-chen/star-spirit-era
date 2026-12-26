@@ -1,7 +1,7 @@
 extends Node
 ## 自動試玩：從頭玩到第二章結束，過程截圖。只給開發測試用，不會匯出。
 ## 用法：godot --path . -- --bot --speed=8 --out=/tmp/shots [--save=存檔.json] [--want=4] [--stop=10]
-var log_lr := ""; var zaps := 0; var opt := {}; var shots := {}; var tick := 0.0; var cool := 0.0; var log_ch := -1; var stuck := 0.0; var lastp := Vector2.ZERO; var tour := 0; var menu_done := false; var fights := 0; var loses := 0; var started := false; var seen_txt := {}; var evo_n := 0; var real := 0.0; var ran := false; var shooting := 0
+var log_lr := ""; var log_map := ""; var sig := ""; var sig_t := 0.0; var zaps := 0; var opt := {}; var shots := {}; var tick := 0.0; var cool := 0.0; var log_ch := -1; var stuck := 0.0; var lastp := Vector2.ZERO; var tour := 0; var menu_done := false; var fights := 0; var loses := 0; var started := false; var seen_txt := {}; var evo_n := 0; var real := 0.0; var ran := false; var shooting := 0
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if "=" in a: opt[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
 	Engine.time_scale = float(opt.get("speed", "1")); process_mode = PROCESS_MODE_ALWAYS; RenderingServer.render_loop_enabled = false
@@ -26,9 +26,17 @@ func _process(dt: float) -> void:
 		thrown_t.clear()
 	tick = .12; var S: Dictionary = G.S; var M = G.main
 	if real > float(opt.get("limit", "6000")): say("逾時！ch=%s map=%s busy=%s" % [S.ch, S.map, G.busy]); shots.erase("timeout"); await shot("timeout"); get_tree().quit(1); return
-	if S.ch != log_ch: log_ch = S.ch; say("進度 ch=%d 地圖=%s 隊伍=%s" % [S.ch, S.map, S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv])]); if S.ch >= int(opt.get("stop", "99")): get_tree().quit(0); return
-	var lr := "湖%s 岩%s 村%s 原%s" % [S.f.get("lk", 0), S.f.get("rk", 0), S.f.get("v", 0), S.f.get("g", 0)]
+	if S.ch != log_ch:
+		log_ch = S.ch; if opt.has("dump"): FileAccess.open("%s_%d.json" % [opt.dump, S.ch], FileAccess.WRITE).store_string(JSON.stringify(S))
+		say("進度 ch=%d 地圖=%s 隊伍=%s" % [S.ch, S.map, S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv])]); if S.ch >= int(opt.get("stop", "99")): get_tree().quit(0); return
+	var lr := "湖%s 岩%s 村%s 原%s 雪%s 裂%s" % [S.f.get("lk", 0), S.f.get("rk", 0), S.f.get("v", 0), S.f.get("g", 0), S.f.get("h", 0), S.f.get("t", 0)]
 	if S.ch >= 9 and lr != log_lr: log_lr = lr; say("%s 隊伍=%s 種=%d 餘球%d" % [lr, S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv]), G.spc(), S.bag.orb])
+	if opt.has("trace") and S.map != log_map: log_map = S.map; say("地圖 %s hp=%s" % [S.map, S.party.map(func(m): return "%d/%d" % [m.hp, G.mx(m)])])
+	if opt.has("every") and not M.ttl.visible: shot("s%04d" % (int(real / float(opt.every)) * int(opt.every))); if shooting: return
+	var sg := "%s|%s|%s|%s|%s|%s|%s" % [S.map, M.player.position if M.player else 0, G.bat.visible, G.bat.ml.text, G.dlg.tx.text, G.busy, G.pan.head.text if G.pan.visible else ""]
+	if sg != sig: sig = sg; sig_t = real
+	elif real - sig_t > 90:
+		var b: Dictionary = G.bat.B; say("沒有動靜！ch=%d %s 選項=%s hp=%s 回合=%s %s 對 %s 招=%s 覆蓋=%s 進化=%s 呼喚=%s 結尾=%s 選擇=%s" % [S.ch, sg.replace("\n", " "), G.bat.slots.map(func(x): return x[1]), S.party.map(func(m): return m.hp), b.get("turn"), b.get("me", {}).get("no"), b.get("foe", {}).get("no"), b.get("foe", {}).get("mv"), G.fader.modulate.a, G.evo.visible, G.hold.visible, M.endc.visible, G.dlg.ch.visible]); get_tree().quit(1); return
 	if M.ttl.visible:
 		if G.busy or started: return
 		shot("title"); if cool < -2.5:
@@ -103,7 +111,10 @@ func _battle() -> void:
 		if not B.called and (G.has_st(m) or m.hp < G.mx(m) * .5): G.bat.act.emit(3 + off); return
 		if B.tr and m.hp < G.mx(m) * .4 and S.bag.soup + S.bag.potion > 0: bagk = "soup" if S.bag.soup else "potion"; G.bat.act.emit(1 + off); return
 	if not mv: G.bat.act.emit(0); return
-	if lose: G.bat.act.emit(m.mv.size() - 1); return
+	if lose:
+		var li: int = m.mv.size() - 1
+		while li > 0 and m.mv[li][1] < 1: li -= 1
+		G.bat.act.emit(li); return
 	var bi := 0; var bv := -1.0; var soft: bool = not B.tr and not B.nc and S.bag.orb > 0 and (not G.has(f.no) or S.party.size() < 4)
 	for i in m.mv.size():
 		var v: Dictionary = G.M[m.mv[i][0]]; if m.mv[i][1] < 1: continue
@@ -125,7 +136,7 @@ func to(m: String) -> void:
 	for e in G.main.map.exits: if e.node.to_map == m:
 		var c := Vector2.ZERO; for v in e.poly: c += v / e.poly.size()
 		G.main.walk_toward(c); return
-const ROADS := {"plaza": ["lane", "road", "market"], "market": ["plaza"], "lane": ["plaza"], "road": ["plaza", "moss", "ford"], "ford": ["road", "hill", "mist"], "hill": ["ford"], "mist": ["ford", "lake"], "lake": ["mist"], "moss": ["road", "ruins", "glade"], "ruins": ["moss", "hall"], "hall": ["ruins"], "glade": ["moss", "deep"], "deep": ["glade", "canyon"], "canyon": ["deep", "forge", "high"], "forge": ["canyon"], "high": ["canyon", "gear"], "gear": ["high", "top"], "top": ["gear"], "gate": ["plaza"], "fog": []}
+const ROADS := {"plaza": ["lane", "road", "market"], "market": ["plaza"], "lane": ["plaza"], "road": ["plaza", "moss", "ford"], "ford": ["road", "hill", "mist"], "hill": ["ford"], "mist": ["ford", "lake"], "lake": ["mist"], "moss": ["road", "ruins", "glade"], "ruins": ["moss", "hall"], "hall": ["ruins"], "glade": ["moss", "deep"], "deep": ["glade", "canyon"], "canyon": ["deep", "forge", "high"], "forge": ["canyon"], "high": ["canyon", "gear", "snow"], "snow": ["high", "inn", "rift"], "inn": ["snow", "ice"], "ice": ["inn"], "rift": ["snow", "tower1"], "tower1": ["rift", "tower2"], "tower2": ["tower1"], "gear": ["high", "top"], "top": ["gear"], "gate": ["plaza"], "fog": []}
 func hop(a: String, b: String) -> String:
 	var q := [[a]]; var done := {a: 1}
 	while q.size():
@@ -136,9 +147,13 @@ func hop(a: String, b: String) -> String:
 func at(m: String) -> bool:
 	if G.S.map == m: return true
 	var n := hop(G.S.map, m)
+	var p: Vector2 = G.main.player.position
 	if G.S.map == "moss" and n == "glade": use("bush")
+	elif G.S.map == "tower1" and inside(p) and n != "tower2": use("out")
+	elif G.S.map == "tower1" and n == "tower2": use("stairs" if inside(p) else "door")
 	else: to(n)
 	return false
+func inside(p: Vector2) -> bool: return p.y < 360 and p.x > 715
 func hurt() -> bool: return G.S.party.filter(func(m): return m.hp > G.mx(m) * .45).size() < maxi(1, G.S.party.size() / 2)
 func hunt(m: String) -> void:
 	if not at(m): return
@@ -164,10 +179,19 @@ func _walk() -> void:
 			if at("canyon"): use("tent")
 		elif S.map in ["high", "gear", "top"]:
 			if at("gear"): use("baker")
+		elif S.map in ["snow", "inn", "ice"]:
+			if at("inn"): use("wen")
+		elif S.map in ["rift", "tower1", "tower2"] and S.f.get("t", 0) >= 2:
+			if at("rift"): use("camp")
+		elif S.map == "rift": at("snow")
 		elif S.map in ["deep", "canyon", "forge"]: at("glade")
 		elif S.map == "ruins" and S.ch >= 8: use("xiaodi")
 		else: at("road")
 		return
+	if opt.has("grind"): # 一直打野生鈴獸，偶爾故意輸
+		if randf() < .02: thrown.clear()
+		fights += 1; if fights % 4000 == 0: say("練功中")
+		hunt(opt.grind); return
 	match int(S.ch):
 		0: if cool < 0: cool = 2; M.walk_toward(Vector2(430, 750))
 		2: if at("lane") and cool < 0: cool = 1; M.walk_toward(Vector2(470, 480))
@@ -209,17 +233,34 @@ func _walk() -> void:
 				1: if at("gear"): use("twins")
 				2: if at("high"): use("leisha2")
 				3: at("top")
-		12: far()
+		12:
+			var h: int = S.f.get("h", 0); if top() < [0, 0, 0, 34, 0][h] + int(opt.get("up", "0")) and h == 3: hunt("snow"); return
+			match h:
+				0: at("snow")
+				1: if at("inn"): use("wen")
+				2, 3: if at("ice"): use("xueyin")
+				_: at("inn")
+		13:
+			var t: int = S.f.get("t", 0); var need: int = [0, 0, 37, 38, 0, 40, 0][t] + int(opt.get("up", "0"))
+			if top() < need and S.map != "tower2": hunt("snow" if t < 2 else "rift"); return
+			match t:
+				0: at("rift")
+				1: if at("rift"): use("wuye")
+				2, 3: if at("tower1"): use("moer" if inside(M.player.position) else "door")
+				4, 5: at("tower2")
+		14: far()
 var doing := ""
 func far() -> void:
 	if G.S.map == "lake" and G.main.player.position.x > 700 and G.main.player.position.y < 400: use("back"); return
 	var S: Dictionary = G.S; var L: int = S.f.get("lk", 0); var R: int = S.f.get("rk", 0); var first: String = opt.get("way", "lake")
 	var go: String = first if (L if first == "lake" else R) < 4 else ("rock" if first == "lake" else "lake"); var need: int = int(opt.get("lv4", "19")) + (4 if L >= 4 or R >= 4 else 0)
 	if L >= 4 and R >= 4:
-		for c in [["ford", "chest12", "c12"], ["ford", "chest13", "c13"], ["ford", "iron0", "ir0"], ["hill", "chest14", "c14"], ["hill", "chest15", "c15"], ["hill", "iron1", "ir1"], ["lake", "chest19", "c19"], ["lake", "chest20", "c20"], ["mist", "chest18", "c18"], ["market", "chest10", "c10"], ["market", "chest11", "c11"], ["deep", "chest16", "c16"], ["deep", "chest17", "c17"], ["deep", "iron2", "ir2"], ["canyon", "chest22", "c22"], ["canyon", "chest23", "c23"], ["canyon", "iron3", "ir3"], ["forge", "chest24", "c24"], ["forge", "chest25", "c25"], ["forge", "iron4", "ir4"], ["forge", "tie", "br12"], ["high", "chest26", "c26"], ["high", "chest27", "c27"], ["high", "chest28", "c28"], ["gear", "chest29", "c29"], ["gear", "chest30", "c30"], ["gear", "chest31", "c31"], ["top", "chest32", "c32"]]:
+		for c in [["ford", "chest12", "c12"], ["ford", "chest13", "c13"], ["ford", "iron0", "ir0"], ["hill", "chest14", "c14"], ["hill", "chest15", "c15"], ["hill", "iron1", "ir1"], ["lake", "chest19", "c19"], ["lake", "chest20", "c20"], ["mist", "chest18", "c18"], ["market", "chest10", "c10"], ["market", "chest11", "c11"], ["deep", "chest16", "c16"], ["deep", "chest17", "c17"], ["deep", "iron2", "ir2"], ["canyon", "chest22", "c22"], ["canyon", "chest23", "c23"], ["canyon", "iron3", "ir3"], ["forge", "chest24", "c24"], ["forge", "chest25", "c25"], ["forge", "iron4", "ir4"], ["forge", "tie", "br12"], ["high", "chest26", "c26"], ["high", "chest27", "c27"], ["high", "chest28", "c28"], ["gear", "chest29", "c29"], ["gear", "chest30", "c30"], ["gear", "chest31", "c31"], ["top", "chest32", "c32"], ["snow", "chest33", "c33"], ["snow", "chest34", "c34"], ["snow", "chest35", "c35"], ["snow", "ice0", "ib0"], ["snow", "ice1", "ib1"], ["inn", "chest36", "c36"], ["inn", "chest37", "c37"], ["ice", "chest38", "c38"], ["ice", "chest39", "c39"], ["rift", "chest40", "c40"], ["rift", "chest41", "c41"], ["rift", "chest42", "c42"], ["tower1", "chest43", "c43"], ["tower1", "chest44", "c44"], ["tower2", "chest45", "c45"]]:
 			if G.flag(c[2]): continue
 			if doing != c[1]: doing = c[1]; say("去拿 " + c[1])
-			if at(c[0]): use(c[1])
+			if at(c[0]):
+				if c[0] == "tower1" and inside(G.main.player.position): use("out")
+				else: use(c[1])
 			return
 		say("完成！結伴 %d 種，隊伍 %s，輸 %d 場" % [G.spc(), S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv]), loses]); get_tree().quit(0); return
 	if go == "lake":

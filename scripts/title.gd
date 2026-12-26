@@ -52,7 +52,7 @@ func build_menu() -> void:
 	else: menu.add_child(_b("開始冒險", true, G.pan.restart, h, w))
 	if s: var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 14); r.add_child(_b("重新開始", false, G.pan.restart, h, (w - 14) / 2)); r.add_child(_b("選擇存檔", false, G.pan.saves, h, (w - 14) / 2)); menu.add_child(r)
 	else: menu.add_child(_b("用存檔碼讀取", false, G.pan.load_code, h, w))
-	var f := UI.lab("序章到第六章 試玩版", 24, Color.WHITE); f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; f.add_theme_constant_override("outline_size", 8); f.add_theme_color_override("font_outline_color", UI.DEEP); menu.add_child(f)
+	var f := UI.lab("序章到第八章 試玩版", 24, Color.WHITE); f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; f.add_theme_constant_override("outline_size", 8); f.add_theme_color_override("font_outline_color", UI.DEEP); menu.add_child(f)
 	_lock()
 func _lock() -> void:
 	for b in menu.find_children("*", "Button", true, false): b.disabled = false; b.mouse_filter = MOUSE_FILTER_STOP if ready_menu else MOUSE_FILTER_IGNORE; b.focus_mode = FOCUS_ALL if ready_menu else FOCUS_NONE

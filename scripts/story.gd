@@ -8,7 +8,9 @@ func nar(t: String) -> void: await G.dlg.nar(t)
 func choose(a: Array) -> int: return await G.dlg.choose(a)
 func hush() -> void: G.dlg.hush()
 func goal() -> Array:
-	var c: int = G.S.ch; var g := {0: "往前走，走到聽不見鐘聲為止", 2: "往南走，去靜蘭家看看", 3: "回到村子的巨樹下", 4: "從村子北邊走進 1 號林道", 5: "在草叢裡找夥伴，準備好再往北走", 6: "從 1 號林道往北，走進翠影林道", 7: "穿過林道，去看看青苔遺跡的石牆", 8: "走進發著綠光的石門", 9: "", 10: ["聽不見村子的鐘聲。回 1 號林道看看", "霧裡有鈴獸迷路了。叫醒牠們（%d／3）" % range(3).filter(func(i): return G.flag("ls%d" % i)).size(), "快去村口！從 1 號林道往南走", "", ""][G.S.f.get("v", 0)], 11: ["從琥珀岩谷往北的山路，去星風高原", "往高原北邊走，去齒輪風車城", "去高原左邊的風車山丘找雷莎", "阿嵐在大風車上。從風車城的大風車上去", ""][G.S.f.get("g", 0)], 12: "幫赤鋼找五塊好鐵（%d／5）" % irons() if irons() < 5 or not G.flag("br12") else "自由探索（第七章製作中）"}
+	var c: int = G.S.ch; var g := {0: "往前走，走到聽不見鐘聲為止", 2: "往南走，去靜蘭家看看", 3: "回到村子的巨樹下", 4: "從村子北邊走進 1 號林道", 5: "在草叢裡找夥伴，準備好再往北走", 6: "從 1 號林道往北，走進翠影林道", 7: "穿過林道，去看看青苔遺跡的石牆", 8: "走進發著綠光的石門", 9: "", 10: ["聽不見村子的鐘聲。回 1 號林道看看", "霧裡有鈴獸迷路了。叫醒牠們（%d／3）" % range(3).filter(func(i): return G.flag("ls%d" % i)).size(), "快去村口！從 1 號林道往南走", "", ""][G.S.f.get("v", 0)], 11: ["從琥珀岩谷往北的山路，去星風高原", "往高原北邊走，去齒輪風車城", "去高原左邊的風車山丘找雷莎", "阿嵐在大風車上。從風車城的大風車上去", ""][G.S.f.get("g", 0)], 12: ["從高原右下角的路，去銀雪冰原", "往東走，去找亮著燈的旅館", "去旅館後面的冰宮，極光聖堂", "準備好了，就去跟雪音說話", ""][G.S.f.get("h", 0)],
+		13: ["從冰原左上角的冰拱門，去暗霧裂谷", "準備好了，就去跟霧夜說話", "往裂谷深處走，去記憶鐘樓", "準備好了，就去跟莫爾說話", "從書庫後面的螺旋梯上去", "去鐘樓頂端找克勞斯", ""][G.S.f.get("t", 0)],
+		14: "幫赤鋼找五塊好鐵（%d／5）" % irons() if irons() < 5 or not G.flag("br12") else "自由探索（第九章製作中）"}
 	if c == 9:
 		var a := lake_goal(); var b := rock_goal(); var L: int = G.S.f.get("lk", 0); var R: int = G.S.f.get("rk", 0)
 		if G.S.map in ["mist", "lake"] and L < 4: return ["琉璃湖", a]
@@ -16,18 +18,23 @@ func goal() -> Array:
 		if L in [1, 2, 3] or R == 4: return ["琉璃湖", a]
 		if R in [1, 2, 3] or L == 4: return ["琥珀岩谷", b]
 		return ["想去哪裡都可以", "琉璃湖：1 號林道往東\n琥珀岩谷：翠影林道左邊的樹叢"]
-	return ["試著捕捉鈴獸" if c == 5 and G.S.party.size() < 2 else "第五章" if c == 10 else "第六章" if c == 11 else "現在", g[c]] if g.has(c) else []
+	return ["試著捕捉鈴獸" if c == 5 and G.S.party.size() < 2 else "第五章" if c == 10 else "第六章" if c == 11 else "第七章" if c == 12 and G.S.f.get("h", 0) else "第八章" if c == 13 and G.S.f.get("t", 0) else "現在", g[c]] if g.has(c) else []
 func lake_goal() -> String: return ["從 1 號林道往東，過溪谷到霧鐘鎮", "從鎮下方的木棧道往琉璃湖畔走", "棧道盡頭有琴聲，去跟清瀾說話", "晚上了。從棧道盡頭渡水，去湖心的祭壇", ""][G.S.f.get("lk", 0)]
 func rock_goal() -> String: return ["從翠影林道左邊的樹叢，一直往北到岩谷", "往山上走，去熔爐找赤鋼師傅", "晚上了。去鐵橋斷掉的地方找赤鋼", "", ""][G.S.f.get("rk", 0)]
 func irons() -> int: return range(5).filter(func(i): return G.flag("ir%d" % i)).size()
 ## 晚上的地圖
-func night(m: String) -> bool: return (m in ["mist", "lake"] and G.S.f.get("lk", 0) == 3) or (m == "canyon" and G.S.f.get("rk", 0) == 2 and scene != "morning")
+func night(m: String) -> bool: return (m == "inn" and scene == "night") or (m in ["mist", "lake"] and G.S.f.get("lk", 0) == 3) or (m == "canyon" and G.S.f.get("rk", 0) == 2 and scene != "morning")
 ## 改道：第五章時，林道和村子之間要先經過村口
 func via(m: String, to: String) -> Array: return ["gate", Vector2(885, 262), 0] if G.S.ch == 10 and G.S.f.get("v", 0) == 2 and [m, to] in [["road", "plaza"], ["plaza", "road"]] else []
 ## 特別的天色：第五章的灰霧、雷雨中的試煉
 func tint(m: String) -> Color:
 	if G.S.ch == 10 and G.S.f.get("v", 0) >= 1 and m in ["road", "gate", "plaza", "ford", "moss"]: return Color(.74, .78, .86)
+	if m == "rift" and G.S.f.get("t", 0) < 2: return Color(.56, .56, .74) # 得到暗月徽章以前，裂谷很暗
 	return Color(.62, .66, .82) if scene == "storm" else Color.WHITE
+## 走在後面的同行夥伴
+func pals(m: String) -> Array:
+	if G.S.ch < 13 or m == "fog" or scene != "": return []
+	return ["walk/xiaoli", "walk/aran"] if m in ["rift", "tower1", "tower2"] and G.S.f.get("t", 0) >= 1 else ["walk/xiaoli"]
 ## 先去的地方輕鬆一點，後去的地方大家都變強了
 func boost(m: String) -> int:
 	if m in ["mist", "lake"] and G.S.f.get("rk", 0) >= 4 and G.S.f.get("lk", 0) < 4: return 5
@@ -49,7 +56,10 @@ func blocked(m: String, to: String) -> String:
 		["gate", "plaza"]: return "（古木翁還站在那裡。不能走。）"
 		["canyon", "high"]: return "（往高原的山路正在清落石，還過不去。）" if c < 11 else ""
 		["high", "gear"]: return "（先聽郵差把話說完吧。）" if G.S.f.get("g", 0) < 1 else ""
-		["high", ""]: return "（往冰原的路積了很厚的雪，還過不去。之後的章節會開放。）"
+		["high", "snow"]: return "（往冰原的路很遠。先把高原上的事做完吧。）" if c < 12 else ""
+		["snow", "rift"]: return "（冰拱門後面又黑又深。現在一個人去，太危險了。）" if c < 13 else ""
+		["inn", "ice"]: return "（冰宮的門關著。先去旅館問問看吧。）" if G.S.f.get("h", 0) < 2 else ""
+		["rift", "tower1"]: return "（太暗了，看不清楚路。先跟霧夜說話吧。）" if G.S.f.get("t", 0) < 2 else ""
 		["gear", "top"]: return "（大風車的門鎖著。門上寫著「試煉通過才能上去」。）" if G.S.f.get("g", 0) < 3 else ""
 	return ""
 
@@ -123,6 +133,12 @@ func build(m: String) -> void:
 		"top":
 			chest("c32", "chest32", func(): await give("soup", 5)); thing("view", "看風景", 70, tell.bind("topview"))
 		"canyon": canyon()
+		"snow": snow()
+		"inn": inn()
+		"ice": ice()
+		"rift": rift()
+		"tower1": tower1()
+		"tower2": tower2()
 		"forge":
 			put("bear", "mon/35", func(): await say("bear", "他昨天晚上有睡。打呼很大聲。" if G.S.f.get("rk", 0) >= 4 else "……你有喝水嗎？他會一直問你有沒有喝水。"), {"r": 1.5, "solid": 44.0, "near": 96.0}); if G.S.f.get("rk", 0) != 2: put("tie", "npc/tiechui", tie, {"r": 1.3, "mark": G.S.f.get("rk", 0) == 1 or (irons() == 5 and not G.flag("br12"))})
 			chest("c24", "chest24", func(): await give("potion", 8)); chest("c25", "chest25", func(): await give("soup", 3)); iron(4); thing("bell3", "敲鐘", 70, func(): Au.bell(); await tell("world_11"))
@@ -142,6 +158,10 @@ func trigger(m: String) -> void:
 		"lane": if S.ch == 2 and p.distance_to(Vector2(540, 520)) < 175: G.main.event(hanky)
 		"gate": if S.ch == 10 and S.f.get("v", 0) == 2: G.main.event(siege)
 		"plaza": if S.ch == 10 and S.f.get("v", 0) == 3: G.main.event(evening) # 中途離開的話，從傍晚點名接回來
+		"snow": if S.ch == 12 and S.f.get("h", 0) == 0: G.main.event(func(): S.f.h = 1; S.heal = ["snow", 870, 224]; await card("第七章　被刮掉的名字"); G.main.refresh(); await tell("snow_in"))
+		"ice", "inn": if S.ch == 12 and S.f.get("h", 0) == 4 and scene == "": G.main.event(soup) # 中途離開的話，從熱湯接回來
+		"rift": if S.ch == 13 and S.f.get("t", 0) == 0: G.main.event(rift_in)
+		"tower2": if S.ch == 13 and S.f.get("t", 0) == 5: G.main.event(klaus)
 		"high": if S.ch == 11 and S.f.get("g", 0) == 0: G.main.event(letter)
 		"top": if S.ch == 11 and S.f.get("g", 0) == 3: G.main.event(summit)
 		"road":
@@ -192,11 +212,12 @@ func meihua() -> void:
 func stall() -> void:
 	if G.S.party: await G.pan.shop()
 	else: await tell("world_1")
-func baiyu() -> void: await tell("baiyu5" if G.S.ch >= 11 else "world_2" if G.S.ch == 2 else "world_3" if G.S.ch >= 6 else "world_4")
+func baiyu() -> void: await tell("baiyu7" if G.S.ch >= 13 else "baiyu5" if G.S.ch >= 11 else "world_2" if G.S.ch == 2 else "world_3" if G.S.ch >= 6 else "world_4")
 func deer() -> void:
 	if G.S.ch == 3: await starter()
 	else: await say("deer", "牠們願意告訴你名字，是因為你先停下來聽。" if G.S.ch >= 6 else "不必急著變強。先記得牠喜歡什麼、怕什麼。")
 func chenghai() -> void:
+	if G.S.ch >= 13 and not G.flag("ch7"): G.S.f.ch7 = 1; await tell("chenghai7"); return
 	if G.S.ch >= 11 and not G.flag("ch5"): G.S.f.ch5 = 1; await tell("chenghai5"); return
 	if G.S.ch == 3: await starter(); return
 	if G.S.ch < 6: await tell("world_5"); return
@@ -262,7 +283,8 @@ func turtle() -> void:
 func xiaodi() -> void:
 	if G.S.ch == 7:
 		Au.play("flute"); await tell("xiaodi_0"); Au.play(""); await tell("xiaodi_1"); hush(); G.dlg.cg("mural"); await tell("xiaodi_2"); hush(); G.dlg.cg(""); G.S.f.clue1 = 1; G.S.ch = 8; Au.play(G.main.map.bgm); Au.se("got"); await tell("xiaodi_3"); return
-	await say("xiaodi", "徽章好漂亮！等我找到最後一句，第一個唱給你聽。" if G.S.ch >= 9 else "要聽歌嗎？累的鈴寶聽了會睡得很香喔。", "smile"); Au.play("flute"); hush(); await G.fader.to(true); G.heal_all(); await G.wait(3.0); await G.fader.to(false); await tell("xiaodi_4"); Au.play(G.main.map.bgm)
+	if G.S.ch >= 13: await tell("xiaodi7")
+	else: await say("xiaodi", "徽章好漂亮！等我找到最後一句，第一個唱給你聽。" if G.S.ch >= 9 else "要聽歌嗎？累的鈴寶聽了會睡得很香喔。", "smile"); Au.play("flute"); hush(); await G.fader.to(true); G.heal_all(); await G.wait(3.0); await G.fader.to(false); await tell("xiaodi_4"); Au.play(G.main.map.bgm)
 func linye() -> void:
 	if G.S.ch >= 9: await say("linye", ["樹叢會幫你讓路了。左邊那條小路後面，住著一些很害羞的孩子。", "你的夥伴今天吃飯了嗎？先問這個，再問牠累不累。", "等的時候什麼都不做，是很難的事。你做得到。"].pick_random(), "smile"); await rest(); await tell("linye_0"); return
 	if not G.flag("l1"): await tell("linye_1"); hush(); await G.wait(2.6); await tell("linye_2"); G.S.f.l1 = 1
@@ -473,3 +495,122 @@ func summit() -> void:
 	if await choose(["（把信拿出來）", "（先安靜坐一下）"]) == 1: hush(); await G.fader.to(true); await G.wait(1.5); await G.fader.to(false); await tell("n_sit")
 	await tell("n3"); hush(); f.walk_to([Vector2(540, 420), Vector2(430, 480), Vector2(280, 600)], v); await a.walk_to([Vector2(545, 415), Vector2(425, 482), Vector2(270, 595)], v); create_tween().tween_property(a, "modulate:a", 0.0, .4); create_tween().tween_property(f, "modulate:a", 0.0, .4); await G.wait(.6)
 	G.S.f.g = 4; G.S.ch = 12; M.refresh(); Au.play(M.map.bgm); await M.ending(6)
+
+# ---------- 第七章　被刮掉的名字 ----------
+func able() -> bool: return G.S.party.any(func(m): return m.hp > 0)
+func hot(k: String, h: Array) -> void: await tell(k); G.S.heal = h; await rest(); await tell("world_13")
+func coins(n: int) -> void: G.S.coin += n; Au.se("got"); await nar("【得到 %d 枚星幣。】" % n)
+func snow() -> void:
+	thing("sign7", "看路標", 56, tell.bind("sign7")); thing("church", "看大門", 56, tell.bind("churchdoor")); thing("spring", "泡溫泉", 62, func(): await hot("spring", ["snow", 870, 224]))
+	chest("c33", "chest33", func(): await give("orb", 15)); chest("c34", "chest34", func(): await give("cure", 5)); chest("c35", "chest35", func(): await give("soup", 4))
+	for i in 2: if not G.flag("ib%d" % i): thing("ice%d" % i, "破冰" if G.flag("badge6") else "看冰塊", 100, icy.bind(i))
+func icy(i: int) -> void:
+	if not G.flag("badge6"): await tell("icewall"); return
+	G.S.f["ib%d" % i] = 1; Au.se("t9"); await tell("icebreak"); if i: await give("orb", 30)
+	else: await coins(1200)
+func inn() -> void:
+	thing("lamp", "看油燈", 40, tell.bind("lamp")); thing("bench", "看腳印", 50, tell.bind("bench")); chest("c36", "chest36", func(): await give("potion", 10)); chest("c37", "chest37", func(): await give("orb", 15))
+	put("wen", "npc/wen", wen if scene == "" else Callable(), {"id": "wen", "r": 1.1, "solid": 16.0, "mark": G.S.ch == 12 and G.S.f.get("h", 0) == 1})
+func wen() -> void:
+	if G.S.ch == 12 and G.S.f.get("h", 0) <= 1: await tell("w0"); G.S.f.h = 2
+	else: await tell("wen1" if G.S.ch == 12 else ["wen2", "wen3"].pick_random())
+	await hot("soup_rest", ["inn", 600, 452])
+	if await choose(["整理隊伍和牧場", "再見"]) == 0: hush(); await G.pan.ranch()
+func ice() -> void:
+	put("xueyin", "npc/xueyin", xueyin, {"id": "xueyin", "r": 1.12, "mark": G.S.ch == 12 and G.S.f.get("h", 0) in [2, 3]}); thing("mural", "看壁畫", 52, tell.bind("mural7"))
+	chest("c38", "chest38", func(): await give("soup", 4)); chest("c39", "chest39", func(): await give("orb", 20))
+func xueyin() -> void:
+	if G.S.ch >= 13: await tell("xy_after"); return
+	if G.S.f.get("h", 0) == 2:
+		Au.play("story"); await tell("x0"); hush(); await G.fader.to(true); G.dlg.pic("mural2"); await G.fader.to(false); await tell("x1"); hush(); await G.fader.to(true); G.dlg.cg(""); await G.fader.to(false)
+		await tell("x_ask" if await choose(["為什麼要刮掉名字？", "（等她自己說）"]) == 0 else "x_wait"); await tell("x2"); await tell("x_why" if await choose(["為什麼現在說？", "妳應該跟大家說。"]) == 0 else "x_tell"); await tell("x3"); G.S.f.h = 3; Au.play(G.main.map.bgm)
+	else: await tell("xy_ask")
+	if await choose(["開始試煉。", "我再準備一下。"]) == 1: await tell("xy_wait"); return
+	hush(); if not able(): await say("hero", "（大家都累了。先回旅館休息。）"); return
+	var r: String = await G.bat.start({"foe": [G.make(29, 33, {"iv": 14}), G.make(149, 34, {"iv": 14}), G.make(164, 34, {"iv": 14}), G.make(30, 36, {"iv": 14})], "tr": "雪音", "bgm": "trial"}); G.heal_all()
+	if r != "win": await tell("xy_lose"); return
+	G.S.f.badge6 = 1; Au.se("got"); await tell("x4"); hush(); await song()
+## 小笛帶來最後一句，小璃在門口接住了旋律
+func song() -> void:
+	var M = G.main; var P: Actor = M.player; var v: float = M.map.person_height * 1.7; var y := find("xueyin"); y.set_mark(""); Au.play("")
+	var d := helper("npc/xiaodi", Vector2(690, 440), 1.0); await d.walk_to([Vector2(740, 400), Vector2(790, 345)], v); P.face(d.position); Au.play("flute"); await tell("x5"); hush()
+	var x := helper("walk/xiaoli", Vector2(640, 500), 1.08, true); x.modulate.a = 0; create_tween().tween_property(x, "modulate:a", 1.0, .8); await x.walk_to([Vector2(700, 440), Vector2(752, 378)], v * .6); x.face(y.position); P.face(x.position); Au.bell(.9); M.tintc.color = Color(1.25, 1.2, 1.05); create_tween().tween_property(M.tintc, "color", Color.WHITE, 2.5)
+	await tell("x6"); await tell("x7"); G.S.f.h = 4; await soup()
+func soup() -> void:
+	var M = G.main; hush(); await G.fader.to(true); scene = "soup"; M.set_map("inn", M.map.spot("hero") if G.S.map == "inn" else Vector2(600, 452), 2); var x := helper("walk/xiaoli", Vector2(604, 474), 1.08, true); x.dir = 2; M.player.position = Vector2(652, 474); M.player.dir = 2; Au.play("inn"); await G.fader.to(false); await tell("so0"); hush()
+	await G.fader.to(true); G.dlg.pic("soup"); await G.fader.to(false); await tell("so1"); hush(); await G.fader.to(true, "夜裡"); G.dlg.cg(""); await G.wait(1.2); scene = "night"; M.refresh(); find("wen").visible = false
+	x = helper("walk/xiaoli", Vector2(712, 462), 1.08, true); x.dir = 2; M.player.position = Vector2(666, 462); M.player.dir = 3; Au.play("flute"); await G.fader.to(false); await tell("so2"); Au.se("got"); hush()
+	await G.fader.to(true, "第二天早上"); await G.wait(1.0); scene = ""; G.S.ch = 13; M.set_map("inn", Vector2(620, 462), 0); G.S.heal = ["inn", 600, 452]; G.heal_all(); await G.fader.to(false); await M.ending(7)
+
+# ---------- 第八章　倒敲的鐘 ----------
+func rift() -> void:
+	var t: int = G.S.f.get("t", 0); put("wuye", "npc/wuye", wuye if t else Callable(), {"id": "wuye", "r": 1.18, "solid": 16.0, "mark": t == 1})
+	if G.S.ch >= 14: put("grave", "walk/klaus", tell.bind("kl_after"), {"r": 1.2})
+	else: thing("grave", "看石碑", 56, tell.bind("grave"))
+	if t < 2: return
+	thing("camp", "休息", 70, func(): await hot("riftcamp", ["rift", 480, 412]))
+	chest("c40", "chest40", func(): await give("orb", 20)); chest("c41", "chest41", func(): await give("soup", 5)); chest("c42", "chest42", func(): await coins(800))
+func rift_in() -> void:
+	var M = G.main; var P: Actor = M.player; var v: float = M.map.person_height * 1.5; G.S.f.t = 1; await card("第八章　倒敲的鐘"); M.refresh(); for p in M.pals: p.visible = false
+	var x := helper("walk/xiaoli", Vector2(30, 726), 1.08, true); await P.walk_to([Vector2(100, 722)], v); x.position = Vector2(56, 716); x.dir = 3; var f := helper("mon/5", Vector2(8, 700), .8); var a := helper("walk/aran", Vector2(4, 706), 1.12, true); f.walk_to([Vector2(120, 692)], v); await a.walk_to([Vector2(82, 698)], v); a.face(P.position); P.face(a.position); await tell("r8in")
+	P.dir = 3; a.dir = 3; x.dir = 3; await tell("q0"); await ask_wuye()
+func wuye() -> void:
+	var t: int = G.S.f.get("t", 0)
+	if t == 1: await tell("q_ask"); await ask_wuye()
+	else: await tell("q_after2" if G.S.ch >= 14 else "q_after")
+func ask_wuye() -> void:
+	if await choose(["開始試煉。", "我再準備一下。"]) == 1: await tell("q_wait"); return
+	hush(); if not able(): await say("hero", "（大家都累了。先休息一下。）"); return
+	var r: String = await G.bat.start({"foe": [G.make(181, 34, {"iv": 14}), G.make(95, 34, {"iv": 14}), G.make(59, 35, {"iv": 14}), G.make(96, 36, {"iv": 14})], "tr": "霧夜", "bgm": "trial"}); G.heal_all()
+	if r != "win": await tell("q_lose"); return
+	G.S.f.badge7 = 1; Au.se("got"); await tell("q1"); hush(); var c := G.main.tintc as CanvasModulate; G.S.f.t = 2; G.S.heal = ["rift", 480, 412]; Au.bell(.6); create_tween().tween_property(c, "color", Color.WHITE, 1.8); await G.wait(1.9); await tell("q2")
+func tower1() -> void:
+	var t: int = G.S.f.get("t", 0); thing("door", "進去", 46, func(): await tell("t_door"); hush(); await ferry("out", 3)); thing("out", "出去", 34, ferry.bind("door", 0))
+	put("moer", "npc/moer", moer if scene == "" else Callable(), {"id": "moer", "r": 1.12, "solid": 14.0, "near": 62.0, "mark": t in [2, 3] and G.S.ch == 13}); thing("stairs", "上樓", 44, climb)
+	chest("c43", "chest43", func(): await give("orb", 20)); chest("c44", "chest44", func(): await give("potion", 12))
+	thing("desk", "看名冊", 30, tell.bind("desk"))
+## 第一隻夥伴（編號最小的那隻）
+func first() -> Dictionary: return (G.S.party + G.S.ranch).reduce(func(a, m): return m if a == null or m.id < a.id else a)
+func moer() -> void:
+	var t: int = G.S.f.get("t", 0)
+	if t >= 4: await tell("m_after"); return
+	if t == 2:
+		var M = G.main; await tell("j0"); hush(); if await choose(["翻開日誌", "先深呼吸一下"]) == 1: hush(); await G.wait(1.4)
+		Au.play("tower"); await G.fader.to(true); G.dlg.pic("tower"); await G.fader.to(false); await G.wait(.6)
+		for l in G.TEXT.j_pages: Au.se("tap", .7); await nar(l[1])
+		hush(); await G.fader.to(true); G.dlg.cg(""); for p in M.pals: p.visible = false
+		M.player.position = M.map.spot("hero") + Vector2(6, -6); M.player.dir = 0; var a := helper("walk/aran", M.map.spot("hero") + Vector2(-30, -10), 1.12, true); a.dir = 3; var f := helper("mon/%d" % first().no, M.map.spot("hero") + Vector2(-6, 10), .6); f.visible = false; Au.play(""); await G.wait(.8); await G.fader.to(false)
+		var L: Array = G.TEXT.j1; for i in 3: await say(L[i][0], L[i][1], L[i][2] if L[i].size() > 2 else "calm")
+		f.visible = true; Au.cry(first().no); await nar(L[3][1]); Au.play("flute"); await tell("j2"); await tell("j3"); G.S.f.t = 3; Au.play(M.map.bgm)
+	else: await tell("m_ask")
+	if await choose(["開始試煉。", "我再準備一下。"]) == 1: await tell("m_wait"); return
+	hush(); if not able(): await say("hero", "（大家都累了。先休息一下。）"); return
+	var r: String = await G.bat.start({"foe": [G.make(41, 36, {"iv": 14}), G.make(119, 36, {"iv": 14}), G.make(285, 37, {"iv": 14}), G.make(42, 38, {"iv": 14})], "tr": "莫爾", "bgm": "trial"}); G.heal_all()
+	if r != "win": await tell("m_lose"); return
+	G.S.f.badge8 = 1; Au.se("got"); await tell("mo1"); G.S.f.t = 4
+func climb() -> void:
+	var t: int = G.S.f.get("t", 0)
+	if t < 4: await tell("m_stair"); return
+	if t == 4:
+		await tell("e0"); hush(); Au.play("story"); await G.fader.to(true); G.dlg.pic("letter"); await G.fader.to(false); await tell("e1"); await tell("e2"); hush(); await G.fader.to(true); G.dlg.cg(""); await G.wait(1.0); await G.fader.to(false); await tell("e3"); G.S.f.t = 5
+	hush(); await G.main.go("tower2", Vector2(706, 696), 1)
+func tower2() -> void:
+	if G.S.ch == 13: put("klaus", "walk/klaus", Callable(), {"id": "klaus", "r": 1.2, "dir": 1}); return
+	thing("anya", "看看安雅", 60, tell.bind("anya_sleep")); thing("rope", "看鐘繩", 56, tell.bind("rope")); chest("c45", "chest45", func(): await give("orb", 25))
+func klaus() -> void:
+	var M = G.main; var P: Actor = M.player; var v: float = M.map.person_height * 1.6; var k := find("klaus"); k.solid = 0; for p in M.pals: p.visible = false
+	var H: Vector2 = M.map.spot("hero"); var a := helper("walk/aran", Vector2(690, 730), 1.12, true); var x := helper("walk/xiaoli", Vector2(724, 734), 1.08, true); var y := helper("mon/5", Vector2(708, 742), .8)
+	a.walk_to([Vector2(660, 600), Vector2(600, 520), M.map.spot("aran")], v); x.walk_to([Vector2(690, 600), Vector2(700, 480), M.map.spot("xiaoli")], v); y.walk_to([Vector2(660, 600), M.map.spot("yan")], v); await P.walk_to([Vector2(665, 590), Vector2(650, 480), H], v)
+	for q in [P, a, x]: q.face(k.position)
+	await tell("k0"); hush(); var o := helper("npc/moer", Vector2(690, 720), 1.12); await o.walk_to([Vector2(650, 590), M.map.spot("moer")], v * .9); k.face(P.position); await tell("k1"); hush(); Au.bell(.5)
+	await a.walk_to([Vector2(720, 390), Vector2(800, 372), Vector2(850, 330)], v * .8); a.dir = 3; Au.play("tower"); await tell("k2"); hush(); await a.walk_to([Vector2(800, 372), Vector2(720, 392), M.map.spot("aran")], v); a.face(k.position); await tell("k_hold"); hush()
+	while true:
+		var r: String = await G.bat.start({"foe": [G.make(245, 37, {"iv": 14}), G.make(199, 37, {"iv": 14}), G.make(138, 38, {"iv": 14}), G.make(156, 38, {"iv": 14}), G.make(120, 39, {"iv": 14}), G.make(57, 41, {"iv": 16})], "tr": "克勞斯", "bgm": "siege", "ally": [G.make(6, 41, {"iv": 20}), "阿嵐的小焰"]}); G.heal_all()
+		if r == "win": break
+		await tell("k_lose"); if await choose(["再試一次。", "先退下去休息。"]) == 1: hush(); await M.go("tower1", Vector2(898, 335), 0); return
+		hush()
+	Au.play(""); k.walk_to([Vector2(846, 326)], v * 1.4); await G.wait(.5); x.face(k.position); Au.play("flute"); await tell("k3"); hush(); await G.fader.to(true); G.dlg.pic("anya"); await G.fader.to(false); await tell("k4"); hush(); await G.fader.to(true); G.dlg.cg("")
+	k.position = Vector2(446, 268); k.dir = 2; x.position = Vector2(486, 300); x.dir = 2; P.position = Vector2(512, 330); P.dir = 2; a.position = Vector2(544, 360); a.dir = 2; y.position = Vector2(570, 392); await G.fader.to(false); await tell("k5"); hush()
+	Au.play("storm"); await G.fader.to(true); k.position = H + Vector2(60, -10); k.dir = 2; P.position = H + Vector2(-14, 6); P.dir = 3; x.position = H + Vector2(-56, 16); x.dir = 3; a.position = H + Vector2(-92, 30); a.dir = 3; y.position = H + Vector2(-120, 50); await G.fader.to(false)
+	var u := helper("npc/wuye", Vector2(700, 710), 1.18); u.walk_to([Vector2(690, 600), Vector2(740, 470)], v * 1.2); await tell("k6"); Au.play("story"); await tell("k7"); hush()
+	await G.fader.to(true); G.S.f.t = 6; G.S.ch = 14; M.refresh(); Au.play(M.map.bgm); await G.fader.to(false); await M.ending(8)

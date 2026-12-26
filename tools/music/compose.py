@@ -207,6 +207,33 @@ if go('storm'):
     for t in range(0,64,4): s.n(2,40,t,2,70);s.n(2,40,t+3,.6,50);s.n(2,40,t+3.5,.6,60)
     for t in range(6,64,16): s.n(9,49,t,2,46)
     s.save('storm')
+# ===== 第七、八章 =====
+if go('snow'):
+    s=Song(80,96);s.inst(0,8,74,76,95);s.inst(1,46,74,44,90);s.inst(2,49,54,64,95);s.inst(3,68,70,56,85);s.inst(4,42,66,80,75);s.inst(5,14,40,96,100);s.inst(6,40,66,52,85)
+    a='b4:1.5 d5:.5 f#5:2 e5 d5 b4:2 a4:1.5 b4:.5 d5:2 b4:4 b4:1.5 d5:.5 f#5:2 a5 f#5 e5:2 d5 e5 c#5 a4 b4:4'
+    b='d5:2 f#5:2 g5:1.5 f#5:.5 d5:2 e5 f#5 g5 b5 a5:4 g5:2 f#5:2 e5 d5 b4:2 c#5 d5 e5 c#5 b4:4'
+    s.mel(0,a,0,72,12);s.mel(6,b,32,70);s.mel(3,a,64,72);s.mel(0,a,64,46,12)
+    c=['Bm','G','D','A','Bm','G','A','Bm'];d=['D','G','A','D','G','Em','A','Bm'];al=c+d+c
+    s.arp(1,al,[0,3,4,5,None,4,3,2],0,v=48,dur=1.9);s.pad(2,al,0,v=42);s.bass(4,al,[(0,0,3),(3,7,1)],0,v=54)
+    for i,t in enumerate(range(3,96,8)): s.n(5,[86,90,83,88][i%4],t,2,32)
+    s.save('snow')
+if go('inn'):
+    s=Song(84,64);s.inst(0,0,80,64,60);s.inst(1,24,70,46,55);s.inst(2,48,48,64,80);s.inst(3,32,74,64,40);s.inst(4,71,72,78,65);s.inst(5,10,44,92,80)
+    s.mel(0,A1,0,72);s.mel(4,'c5:1.5 e5:.5 g5:2 f5 e5 d5:2 e5 f5 g5 a5 g5:4 a5:2 g5 e5 f5 e5 d5:2 c5 d5 e5 d5 c5:4',32,72)
+    c=['C','Am','F','G','C','F','G','C'];al=c+['C','F','Dm','G','F','C','G','C'];s.arp(1,al,[0,2,3,4,2,3,4,3],0,v=48,dur=1.4);s.pad(2,al,0,v=36);s.bass(3,al,[(0,0,2),(2,7,2)],0,v=60);s.arp(5,al[8:],[None,None,5,None,None,None,6,None],32,v=36,dur=1);s.save('inn')
+if go('rift'):
+    s=Song(76,64);s.inst(0,42,80,70,80);s.inst(1,52,56,64,100);s.inst(2,14,56,40,100);s.inst(3,47,84,64,75);s.inst(4,46,60,90,85);s.inst(5,11,54,50,95);s.inst(6,49,50,64,95)
+    s.mel(0,'c3:3 eb3 g3:2 f3:2 eb3 d3 c3 bb2 c3:4 c3:3 eb3 ab3:2 g3:2 f3 eb3 d3 b2 c3:4',0,76);s.mel(5,'g5:1.5 eb5:.5 c5:2 d5 eb5 c5:2 g4:4 -:4 ab5:1.5 g5:.5 eb5:2 f5 eb5 d5:2 b4:4 c5:4',32,58)
+    c=['Cm','Ab','Fm','G','Cm','Ab','G','Cm'];s.pad(1,c+c,0,v=36);s.pad(6,c,32,v=38,o=4);s.arp(4,c+c,[0,None,3,None,4,None,3,None],0,v=42,dur=2.2)
+    for t in range(0,64,8): s.n(3,36,t,2,66);s.n(3,36,t+.6,1,44);s.n(2,[72,75,67,74][t//8%4],t+4,4,44)
+    s.save('rift')
+if go('tower'):
+    s=Song(66,64);s.inst(0,0,78,60,85);s.inst(1,49,54,64,95);s.inst(2,40,70,50,90);s.inst(3,14,50,92,100);s.inst(4,42,70,80,80);s.inst(5,115,40,30,40)
+    s.mel(0,B1.replace('- ',''),0,66);s.mel(2,'a4:1.5 c5:.5 e5:2 d5 c5 b4:2 c5 d5 e5 g5 e5:4 f5:1.5 e5:.5 c5:2 d5 c5 a4:2 b4 c5 d5 b4 a4:4',32,70)
+    c=['Am','F','C','G','Am','F','E','Am'];al=c+c;s.arp(0,al,[0,None,3,None,4,None,3,None],0,v=42,dur=2);s.pad(1,al,0,v=38);s.bass(4,al,[(0,0,4)],0,v=52)
+    for t in range(0,64,16): s.n(3,69,t,6,46)
+    for t in range(64): s.n(5,76 if t%2 else 80,t,.2,26)
+    s.save('tower')
 # ===== 短曲 =====
 def jin(name,bpm,f): 
     if go(name): s=Song(bpm,1);f(s);s.save(name,loop=False)

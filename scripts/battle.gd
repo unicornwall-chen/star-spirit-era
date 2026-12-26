@@ -4,7 +4,7 @@ signal act(i: int)
 const STR := {"atk": "物攻", "matk": "法攻", "def": "物防", "res": "法防", "spd": "速度", "acc": "命中"}
 var B := {}
 ## 原圖臉朝右的鈴獸（其他都朝左）。戰鬥時我方一律朝右、對手一律朝左。
-const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 54, 67, 68, 73, 74, 94, 95, 97, 98, 166, 173, 188, 205, 232, 235, 251, 280, 286]
+const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 40, 54, 67, 68, 70, 71, 73, 74, 85, 94, 95, 97, 98, 118, 119, 124, 125, 166, 173, 187, 188, 205, 211, 214, 223, 226, 232, 235, 251, 262, 280, 281, 286]
 ## 戰鬥版面：0 原版、1 底部細列、2 浮動圓鈕、3 招式牌
 const LAYOUTS := ["原版", "底部細列", "浮動圓鈕", "招式牌"]
 var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: TextureRect
@@ -353,7 +353,7 @@ func start(o: Dictionary) -> String:
 	for m in S.party: if m.hp > 0: lead = m; break
 	if lead == null: G.busy -= 1; return "lose"
 	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": 0.0, "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "calm": 0, "turn": 0}
-	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25); visible = true; G.main.hud.visible = false
+	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25) if G.S.map != "rift" else Color.WHITE; visible = true; G.main.hud.visible = false
 	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
 	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else "野生的%s出現了！" % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
 	if o.get("ally"): await join(o.ally[0], o.ally[1]); await msg("%s也站了出來！" % o.ally[1], .8)

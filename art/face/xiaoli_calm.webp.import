@@ -17,11 +17,11 @@ dest_files=["res://.godot/imported/xiaoli_calm.webp-1b7663e2d37df1bafde1778fe4dd
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.86
+compress/lossy_quality=0.8
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

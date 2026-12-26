@@ -12,7 +12,7 @@ func _ready() -> void:
 	G.bat.clear(); G.bat.ml.text = "熾尾妖狐使出了招式！"
 	for m in opt.get("mv", "").split(",", false):
 		var me: bool = not m.begins_with("-"); m = m.trim_prefix("-"); var v: Dictionary = G.M[m]; G.bat.fx.play(v, G.bat.mm if me else G.bat.fm, G.bat.fm if me else G.bat.mm); G.bat.ml.text = "%s！" % v.n
-		var n := 14 if v.k == "ult" else 7
+		var n := 14 if v.k in ["ult", "m3", "p3", "m2"] else 9
 		for i in n: await get_tree().create_timer(.115 if v.k != "ult" else .14).timeout; if i % (2 if v.k == "ult" else 1) == 0: await shot("m_%s_%02d" % [m, i])
 		await get_tree().create_timer(1.2).timeout
 	get_tree().quit()

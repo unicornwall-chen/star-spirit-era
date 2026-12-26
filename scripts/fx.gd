@@ -2,6 +2,7 @@ class_name Fx extends Control
 ## 招式演出。每一招＝「屬性」決定顏色、形狀、聲音，「種類」決定動作，所以每招看起來都不一樣。
 const COL := [Color("ff7a2a"), Color("3aa0f0"), Color("5fbf3a"), Color("ffd52e"), Color("4fd0b4"), Color("a8794a"), Color("a5e4ff"), Color("ffe27a"), Color("7a3fc0"), Color("b9c4d2"), Color("ff6fb8"), Color("b49af0")]
 const HOT := [Color("fff0a0"), Color("d8f4ff"), Color("e6ffb0"), Color("fffbd8"), Color("eafff8"), Color("e8cfa4"), Color("ffffff"), Color("fffdf0"), Color("d79bff"), Color("ffffff"), Color("ffe4f4"), Color("f4ecff")]
+var mir := 1.0 ## 專屬圖都畫成朝右；敵人出招時左右翻面
 var own := "" ## 這一招的專屬圖（art/fx/招式代號.webp），沒有就用屬性圖
 var bat; var glow := Control.new(); var P := []; var S := []; var beam := {}; var cut := {}; var shake := 0.0; var dim := 0.0; var dim_to := 0.0; var flash := 0.0
 
@@ -24,7 +25,7 @@ func one(p: Vector2, v: Vector2, ty: int, size: float, life: float, g := Vector2
 	P.append({"p": p, "v": v, "ty": ty, "s": size, "life": life, "t": 0.0, "g": g, "drag": drag, "r": randf() * TAU, "w": randf_range(-6, 6), "sh": ty if shape < 0 else shape})
 func burst(p: Vector2, ty: int, n: int, sp: float, size := 22.0, up := 0.0) -> void:
 	for i in n: one(p, Vector2.from_angle(randf() * TAU) * sp * randf_range(.35, 1) - Vector2(0, up), ty, size * randf_range(.6, 1.3), randf_range(.4, .8), Vector2(0, 500 if ty in [1, 2, 5, 9] else -160 if ty == 0 else 0), .95)
-func pic(ty: int, p: Vector2, a: float, b: float, life := .6, spin := .5) -> void: S.append({"k": "pic", "tex": own if own else "fx/%d" % ty, "ty": ty, "p": p, "a": a, "b": b, "life": life, "t": 0.0, "r": randf_range(-.4, .2), "w": spin})
+func pic(ty: int, p: Vector2, a: float, b: float, life := .6, spin := .5) -> void: S.append({"k": "pic", "tex": own if own else "fx/%d" % ty, "ty": ty, "p": p, "a": a, "b": b, "life": life, "t": 0.0, "r": randf_range(-.07, .07) if own else randf_range(-.4, .2), "w": spin * (.1 if own else 1.0), "m": mir if own else 1.0})
 func ring(ty: int, p: Vector2, a: float, b: float, life := .45, flat := 1.0, width := 14.0) -> void: S.append({"k": "ring", "ty": ty, "p": p, "a": a, "b": b, "life": life, "t": 0.0, "f": flat, "w": width})
 func slash(ty: int, p: Vector2, r: float, ang: float, life := .26) -> void: S.append({"k": "slash", "ty": ty, "p": p, "a": r, "r": ang, "life": life, "t": 0.0})
 func lines(ty: int, a: Vector2, b: Vector2) -> void:
@@ -59,7 +60,7 @@ func _draw_glow() -> void:
 		var k: float = s.t / s.life; var c: Color = COL[s.ty]; var h: Color = HOT[s.ty]
 		match s.k:
 			"pic":
-				var r: float = lerpf(s.a, s.b, 1 - pow(1 - k, 2.5)); glow.draw_set_transform(s.p, s.r + s.w * k); glow.draw_texture_rect(UI.tex(s.tex), Rect2(-r / 2, -r / 2, r, r), false, Color(1, 1, 1, smoothstep(0, .12, k) * (1 - smoothstep(.62, 1, k)))); glow.draw_set_transform(Vector2.ZERO)
+				var r: float = lerpf(s.a, s.b, 1 - pow(1 - k, 2.5)); glow.draw_set_transform(s.p, s.r + s.w * k, Vector2(s.m, 1)); glow.draw_texture_rect(UI.tex(s.tex), Rect2(-r / 2, -r / 2, r, r), false, Color(1, 1, 1, smoothstep(0, .12, k) * (1 - smoothstep(.62, 1, k)))); glow.draw_set_transform(Vector2.ZERO)
 			"fly":
 				for g in [[.16, .25], [.08, .5], [0.0, 1.0]]: # 後面拖兩個淡淡的殘影
 					var u := clampf(k - g[0], 0, 1); glow.draw_set_transform(s.p.lerp(s.q, u), s.r); glow.draw_texture_rect(UI.tex(s.tex), Rect2(-s.a / 2, -s.a / 2, s.a, s.a), false, Color(1, 1, 1, g[1] * smoothstep(0, .1, k))); glow.draw_set_transform(Vector2.ZERO)
@@ -103,6 +104,7 @@ func dash(a, d, k := .56) -> Vector2: return (mid(d) - mid(a)) / a.size * k
 ## 播放一招；回傳時剛好是「打中」的瞬間
 func play(v: Dictionary, a: Control, d: Control) -> void:
 	var ty: int = v.t; var A := mid(a); var B := mid(d); var z := d.size.x; var k: String = v.k; dim_to = .38; own = "fx/" + v.id if ResourceLoader.exists("res://art/fx/%s.webp" % v.get("id", "")) else ""
+	mir = 1.0 if A.x <= B.x else -1.0
 	match k:
 		"m1" when own: # 有專屬圖：整張圖飛過去
 			a.go({"glow": 1.6}, .12); Au.se("t%d" % ty); pic(ty, A, a.size.x * .25, a.size.x * .6, .3, 0); await w(.12); fly(v.id, A, B, z * .72, .34); await w(.3); a.go({"glow": 1.0}, .2); hit(ty, B, z * .95)
@@ -115,7 +117,8 @@ func play(v: Dictionary, a: Control, d: Control) -> void:
 			for i in 3: slash(ty, B + Vector2(0, (i - 1) * z * .1), z * .56, [-.5, .6, -.1][i] + (PI if i == 1 else 0.0)); burst(B, ty, 5, 420, z * .05); Au.se("weak", .9 + i * .15); shake = 5; await w(.09)
 			Au.se("t%d" % ty); pic(ty, B, z * .3, z * .9, .4); a.go({"off": Vector2.ZERO}, .26)
 		"prio": # 瞬間穿過
-			a.go({"a": .15, "glow": 2.4}, .06); lines(ty, A, B); Au.se("run", 1.5); await w(.12); a.go({"off": dash(a, d, .7), "a": 1.0, "glow": 1.0}, .05); await w(.06)
+			a.go({"a": .15, "glow": 2.4}, .06); lines(ty, A, B); if own: fly(v.id, A, B, z * .8, .2)
+			Au.se("run", 1.5); await w(.12); a.go({"off": dash(a, d, .7), "a": 1.0, "glow": 1.0}, .05); await w(.06)
 			slash(ty, B, z * .7, -.6, .3); slash(ty, B, z * .7, .7 + PI, .3); Au.se("t%d" % ty, 1.3); extra(B, z); burst(B, ty, 10, 700, z * .045); shake = 7; a.go({"off": Vector2.ZERO}, .2)
 		"m2": # 蓄力後從天而降
 			_gather(ty, A, a.size.x); a.go({"glow": 1.7, "k": 1.06}, .28); Au.se("buff"); await w(.36); a.go({"glow": 1.0, "k": 1.0}, .2); Au.se("t%d" % ty)

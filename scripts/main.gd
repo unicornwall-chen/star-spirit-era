@@ -1,7 +1,7 @@
 extends Node2D
 ## 世界：地圖、人物、相機、操作。
 const RUN := 2.3
-var map; var ents: Array[Actor] = []; var wild: Array[Actor] = []; var player: Actor; var buddy: Actor; var trail: Array[Vector2] = []; var signs := []
+var map; var ents: Array[Actor] = []; var wild: Array[Actor] = []; var player: Actor; var buddy: Actor; var pals: Array[Actor] = []; var trail: Array[Vector2] = []; var signs := []
 var actors := Node2D.new(); var marks := Node2D.new(); var tintc := CanvasModulate.new()
 var cam := Vector2.ZERO; var z := 1.0; var step := 0.0; var moving := false; var near: Actor; var spawn_t := 0.0; var dusk := false; var hide_buddy := false
 var talk := 0.0; var joy := {}; var target := {}; var kb := false; var safe_bottom := 0.0; var clock := 0.0; var bell_t := 0.0; var map_cache := {}
@@ -89,11 +89,14 @@ func refresh() -> void:
 	for e in ents: e.queue_free()
 	ents.clear(); near = null; tint(); G.story.build(G.S.map)
 	for e in ents: actors.add_child(e)
-	var g: Array = G.story.goal(); goal.visible = g.size() > 0
+	var g: Array = G.story.goal(); goal.visible = g.size() > 0 and g[1] != ""
 	if g: goal_a.text = g[0]; goal_b.text = g[1]
 	if buddy: buddy.queue_free(); buddy = null
 	if G.S.party.size() and G.S.map != "fog":
 		buddy = Actor.new(); buddy.setup("mon/%d" % G.S.party[0].no, map.person_height * .58, false, .3); buddy.visible = false; actors.add_child(buddy)
+	for p in pals: p.queue_free()
+	pals.clear()
+	for n in G.story.pals(G.S.map): var a := Actor.new(); a.setup(n, map.person_height * (1.08 if "xiaoli" in n else 1.12), true); a.visible = false; actors.add_child(a); pals.append(a)
 	for s in signs: s[0].queue_free()
 	signs.clear()
 	if G.S.ch > 1:
@@ -197,9 +200,10 @@ func clear_line(a: Vector2, b: Vector2) -> bool:
 	return true
 func interact(e: Actor) -> void:
 	if G.busy or not e.act.is_valid(): return
-	G.busy += 1; target = {}; joy = {}; moving = false; Au.se("ok")
+	var m0: String = G.S.map; G.busy += 1; target = {}; joy = {}; moving = false; Au.se("ok")
 	if e.npc: player.face(e.position); if e.sheet: e.face(player.position)
 	await e.act.call(); G.dlg.hush(); G.busy -= 1; refresh(); G.save()
+	if G.S.map != m0: G.story.trigger(G.S.map)
 func event(f: Callable) -> void:
 	if G.busy: return
 	G.busy += 1; target = {}; joy = {}; moving = false; await f.call(); G.dlg.hush(); G.busy -= 1; refresh(); G.save()
@@ -220,7 +224,7 @@ func _process(dt: float) -> void:
 			if d < e.near and d < b: b = d; near = e
 		ab.visible = near != null; if near and ab.text != near.lb: ab.text = near.lb
 	player.going = moving; _buddy(); _camera(); marks.queue_redraw(); joyv.queue_redraw()
-	for s in signs: var sd := player.position.distance_to(s[1] + Vector2(0, 24)); s[0].modulate.a = clampf(1.7 - sd / 330, 0, 1) * clampf((sd - 34) / 40, .12, 1)
+	for s in signs: var sd := player.position.distance_to(s[1] + Vector2(0, 24)); s[0].modulate.a = clampf(1.7 - sd / 330, 0, 1) * clampf((sd - 34) / 40, .12, 1) * (0.0 if G.dlg.box.visible else 1.0)
 	var m := int(rest45 / 2700); rest45 += dt; if int(rest45 / 2700) > m: toast("玩 45 分鐘了，看看遠方，休息一下吧。")
 func _move(dt: float) -> void:
 	var v := Input.get_vector("left", "right", "up", "down"); var exact := false; var S: Dictionary = G.S; var p := player.position
@@ -253,7 +257,7 @@ func _move(dt: float) -> void:
 	if moving:
 		var s0 := int(step * 3.4); step += dt; if int(step * 3.4) != s0: Au.se("step", randf_range(.9, 1.1), -8)
 		if trail.is_empty() or trail[-1].distance_to(p) > 4:
-			trail.append(p); if trail.size() > 40: trail.pop_front()
+			trail.append(p); if trail.size() > 60: trail.pop_front()
 	for e in map.exits:
 		if not Geometry2D.is_point_in_polygon(p, e.poly): continue
 		var w: String = G.story.blocked(S.map, e.node.to_map); player.position = o if w else p
@@ -286,6 +290,10 @@ func _buddy() -> void:
 	if not buddy: return
 	var q := trail[maxi(0, trail.size() - 14)] if trail.size() else player.position; var h: float = map.person_height; buddy.visible = q.distance_to(player.position) > h * .2 and not hide_buddy
 	buddy.position = q - Vector2(0, .5); buddy.hop = absf(sin(step * 11)) * 4 if moving else 0.0; if absf(q.x - player.position.x) > 4: buddy.spr.flip_h = q.x < player.position.x
+	for i in pals.size(): # 同行夥伴跟在後面
+		var a := pals[i]; var n := trail.size() - 26 - i * 13; if n < 0 or G.busy and not a.visible: a.visible = false; continue
+		var p := trail[n]; if a.position.distance_to(p) > .5 and moving: a.face(trail[mini(n + 3, trail.size() - 1)])
+		a.visible = not hide_buddy; a.position = p - Vector2(0, .7 + i * .1); a.going = moving
 func _camera() -> void:
 	var v := view(); var h: float = map.person_height; z = maxf(maxf(v.x / 1344, v.y / 756), 118 / h); var w := v / z; var p := player.position
 	cam.x = clampf(p.x - w.x / 2, 0, maxf(0, 1344 - w.x)); talk = move_toward(talk, 1.0 if G.dlg.box.visible and not G.dlg.cgv.visible else 0.0, get_process_delta_time() * 2.4); var tk := smoothstep(0.0, 1.0, talk)
@@ -317,7 +325,7 @@ func ending(n: int) -> void:
 	var bg := ColorRect.new(); bg.color = Color(UI.DEEP, .93); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.add_child(bg); var S: Dictionary = G.S; var mons := HFlowContainer.new(); mons.alignment = FlowContainer.ALIGNMENT_CENTER
 	var wide := view().x > view().y
 	for p in S.party: mons.add_child(UI.img(UI.mon(p.no), 150 if wide else 170))
-	var a := [UI.lab("第%s章　完" % ["一", "二", "三", "四", "五", "六"][n - 1], 62 if wide else 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab(["", "第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。", "接下來要去哪裡，由你決定。\n琉璃湖：1 號林道往東，過了溪谷就是霧鐘鎮。\n琥珀岩谷：翠影林道左邊的樹叢會讓路，一直往北走。", "琉璃湖這一頁寫完了。", "琥珀岩谷這一頁寫完了。", "每天傍晚，風鈴村的點名多了三個名字。\n阿嵐往高原去了。從琥珀岩谷的山路往北，去找他。", "第七章正在製作，會去銀雪冰原。\n在那之前，可以把 %d 種鈴獸收集完整。" % G.D.size()][n] + (["\n另一邊還有人在等你。", "\n該回風鈴村看看了。"][int(S.ch >= 10)] if n in [3, 4] else ""), 30, Color("d9e6df"), true)]
+	var a := [UI.lab("第%s章　完" % ["一", "二", "三", "四", "五", "六", "七", "八"][n - 1], 62 if wide else 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab(["", "第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。", "接下來要去哪裡，由你決定。\n琉璃湖：1 號林道往東，過了溪谷就是霧鐘鎮。\n琥珀岩谷：翠影林道左邊的樹叢會讓路，一直往北走。", "琉璃湖這一頁寫完了。", "琥珀岩谷這一頁寫完了。", "每天傍晚，風鈴村的點名多了三個名字。\n阿嵐往高原去了。從琥珀岩谷的山路往北，去找他。", "阿嵐先回家了一趟。前面的路，還有人在等。\n從高原右下角的路往東，去銀雪冰原。", "小璃跟你一起走了。\n從冰原左上角的冰拱門，可以去暗霧裂谷。", "第九章正在製作，會去雲上的聖壇。\n在那之前，可以把 %d 種鈴獸收集完整。" % G.D.size()][n] + (["\n另一邊還有人在等你。", "\n該回風鈴村看看了。"][int(S.ch >= 10)] if n in [3, 4] else ""), 30, Color("d9e6df"), true)]
 	for l in a: if l is Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var b := UI.btn("繼續探索", true, 88 if wide else 104, 36); a.append(b); var v := UI.col(a, 16 if wide else 30); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; var mg := maxf(50, (view().x - (1140 if wide else 1000)) / 2); v.offset_left = mg; v.offset_right = -mg; endc.add_child(v)
 	endc.visible = true; Au.play("ending"); if kb: b.grab_focus()

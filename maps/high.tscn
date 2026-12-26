@@ -9,7 +9,7 @@ script = ExtResource("1")
 title = "星風高原"
 person_height = 62.0
 bgm = "high"
-battle_bg = "bg/meadow"
+battle_bg = "bg/high"
 foggy = false
 monsters = {73: 7,
 124: 8,
@@ -148,15 +148,15 @@ label_at = Vector2(862, 30)
 arrive_at = Vector2(672, 712)
 arrive_dir = 1
 
-[node name="ToIce" type="Polygon2D" parent="Exits"]
+[node name="ToSnow" type="Polygon2D" parent="Exits"]
 color = Color(1, 0.85, 0.2, 0.5)
 polygon = PackedVector2Array(1331, 712, 1344, 712, 1344, 756, 1331, 756)
 script = ExtResource("3")
-to_map = ""
+to_map = "snow"
 label = "銀雪冰原"
 label_at = Vector2(1290, 712)
-arrive_at = Vector2(0, 0)
-arrive_dir = 0
+arrive_at = Vector2(58, 690)
+arrive_dir = 3
 
 [node name="Spots" type="Node2D" parent="."]
 

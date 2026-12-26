@@ -130,7 +130,7 @@ func detail(m: Dictionary) -> Variant:
 	return "x"
 func where(n: int) -> String:
 	var w := []
-	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"], ["ford", "溪谷"], ["hill", "瞭望丘"], ["deep", "林道深處"], ["lake", "琉璃湖畔"], ["canyon", "琥珀岩谷"], ["high", "星風高原"]]:
+	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"], ["ford", "溪谷"], ["hill", "瞭望丘"], ["deep", "林道深處"], ["lake", "琉璃湖畔"], ["canyon", "琥珀岩谷"], ["high", "星風高原"], ["snow", "銀雪冰原"], ["rift", "暗霧裂谷"]]:
 		if n in G.main.mon_table(k[0]): w.append(k[1])
 	return "、".join(w) if w else "從前一個型態進化"
 func dex() -> Variant:
@@ -154,7 +154,8 @@ func bag() -> Variant:
 		var S: Dictionary = G.S; var a := [text("星幣 %d 枚" % S.coin)]
 		for k in G.ITEMS: a.append(item(k, "%s × %d" % [G.ITEMS[k][0], S.bag[k]], G.ITEMS[k][1], null if k == "orb" else dis(key(UI.btn("使用"), k), S.bag[k] < 1 or S.party.is_empty())))
 		a.append(item("charm", "星形吊飾", "掛在背包上很久了。背面好像刻了什麼，磨得看不清楚。"))
-		if G.flag("badge1"): a.append(item("badge", "翠影徽章", "林葉給的。拿著它，濃密的樹叢會讓出一條路。"))
+		var B := [["翠影徽章", "林葉給的。拿著它，濃密的樹叢會讓出一條路。"], ["潮汐徽章", "清瀾給的。給聽得見別人說累的人。"], ["熾爐徽章", "赤鋼給的。摸起來永遠溫溫的。"], ["風車徽章", "小風和小輪給的。背面刻著「不用錢」。"], ["天雷徽章", "雷莎給的。慢一點到，也是到。"], ["極光徽章", "雪音給的。可以讓厚厚的冰裂開。"], ["暗月徽章", "霧夜給的。光很小，照得很遠。"], ["魂鈴徽章", "莫爾給的。給害怕，還是把日誌翻完的人。"]]
+		for i in B.size(): if G.flag("badge%d" % (i + 1)): a.append(item("badge", B[i][0], B[i][1]))
 		if G.flag("clue1"): a.append(item("book", "線索：刮掉的名字", "遺跡的壁畫上，大家把發光的東西交給一個巨大的影子。影子的臉和名字，被人刮掉了。"))
 		var k = await ask("背包", a, true, true)
 		if k in ["x", "b"]: return k
@@ -207,7 +208,9 @@ func chap(s: Dictionary) -> String:
 	if s.ch < 6: return "第一章　名字"
 	if s.ch < 9: return "第二章　先聽，再說"
 	var L: int = s.f.get("lk", 0); var R: int = s.f.get("rk", 0)
-	if s.ch >= 12: return "第六章　完"
+	if s.ch >= 14: return "第八章　完"
+	if s.ch == 13: return "第八章　倒敲的鐘" if s.f.get("t", 0) > 0 else "第七章　完"
+	if s.ch == 12: return "第七章　被刮掉的名字" if s.f.get("h", 0) > 0 else "第六章　完"
 	if s.ch == 11: return "第六章　沒有關的窗" if s.f.get("g", 0) > 0 else "第五章　完"
 	if L >= 4 and R >= 4: return "第五章　古木翁" if s.f.get("v", 0) > 0 else "第四章　完"
 	if L >= 1 and L < 4: return "第三章　不認得的水獺"
