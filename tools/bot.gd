@@ -6,7 +6,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if "=" in a: opt[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
 	Engine.time_scale = float(opt.get("speed", "1")); process_mode = PROCESS_MODE_ALWAYS; RenderingServer.render_loop_enabled = false
 	G.S.opt.bl = int(opt.get("bl", "1"))
-	if FileAccess.file_exists("user://save.json"): DirAccess.remove_absolute("user://save.json")
+	for i in G.SLOTS: G.wipe(i)
 func say(s: String) -> void: print("[bot %4d] %s" % [int(real), s])
 func shot(n: String, delay := 0.0) -> void:
 	if shots.has(n) or not opt.has("out"): return

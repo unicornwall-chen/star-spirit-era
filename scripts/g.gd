@@ -37,28 +37,44 @@ func fresh() -> Dictionary:
 		"bag": {"orb": 0, "potion": 0, "cure": 0, "soup": 0}, "coin": 0, "seen": {}, "caught": {},
 		"opt": {"bgm": 1, "se": 1, "story": 1, "spd": 1, "auto": 0, "bl": 1}, "heal": ["plaza", 1060, 540], "log": [], "play": 0}
 func flag(k: String) -> bool: return bool(S.f.get(k, 0))
-func save() -> void:
-	if S.party.is_empty() and S.ch < 2: return
-	var c: Dictionary = S.duplicate(); c.log = S.log.slice(-60)
-	var t := JSON.stringify(c)
+## 三格存檔。第 1 格沿用以前的位置，舊進度會自動出現在第 1 格。
+const SLOTS := 3
+var slot := 0
+func _where(i: int) -> String:
+	if OS.has_feature("web"): return KEY if i == 0 else "%s-%d" % [KEY, i + 1]
+	return "user://save.json" if i == 0 else "user://save%d.json" % (i + 1)
+func put(i: int, s: Dictionary) -> void:
+	var c: Dictionary = s.duplicate(); c.log = s.log.slice(-60); c.at = int(Time.get_unix_time_from_system()); var t := JSON.stringify(c)
 	if OS.has_feature("web"):
 		var ls = JavaScriptBridge.get_interface("localStorage")
-		if ls: ls.setItem(KEY, t)
+		if ls: ls.setItem(_where(i), t)
 	else:
-		var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+		var f := FileAccess.open(_where(i), FileAccess.WRITE)
 		if f: f.store_string(t)
-func read_save() -> Dictionary:
+func save() -> void:
+	if S.party.is_empty() and S.ch < 2: return
+	put(slot, S)
+func read_save(i := -1) -> Dictionary:
+	if i < 0: i = slot
 	var t = null
 	if OS.has_feature("web"):
 		var ls = JavaScriptBridge.get_interface("localStorage")
-		if ls: t = ls.getItem(KEY)
-	elif FileAccess.file_exists("user://save.json"): t = FileAccess.get_file_as_string("user://save.json")
+		if ls: t = ls.getItem(_where(i))
+	elif FileAccess.file_exists(_where(i)): t = FileAccess.get_file_as_string(_where(i))
 	return check(t if t is String else "")
-func wipe() -> void:
+func wipe(i := -1) -> void:
+	if i < 0: i = slot
 	if OS.has_feature("web"):
 		var ls = JavaScriptBridge.get_interface("localStorage")
-		if ls: ls.removeItem(KEY)
-	elif FileAccess.file_exists("user://save.json"): DirAccess.remove_absolute("user://save.json")
+		if ls: ls.removeItem(_where(i))
+	elif FileAccess.file_exists(_where(i)): DirAccess.remove_absolute(_where(i))
+## 最近玩的是哪一格；都沒有就回傳 -1
+func last_slot() -> int:
+	var b := -1; var at := -1
+	for i in SLOTS:
+		var s := read_save(i)
+		if s and int(s.get("at", 0)) > at: at = int(s.get("at", 0)); b = i
+	return b
 func encode() -> String:
 	var c: Dictionary = S.duplicate(); c.log = []
 	return Marshalls.utf8_to_base64(JSON.stringify(c))

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8smihe4wlmhq"
-path="res://.godot/imported/logo.webp-52c8dee707882963169c6ec12113b466.ctex"
+uid="uid://byp57qcqhq4pt"
+path="res://.godot/imported/m2.webp-3876cc1c1466cb0ee9ae8fd40e464d7b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/logo.webp"
-dest_files=["res://.godot/imported/logo.webp-52c8dee707882963169c6ec12113b466.ctex"]
+source_file="res://art/title/m2.webp"
+dest_files=["res://.godot/imported/m2.webp-3876cc1c1466cb0ee9ae8fd40e464d7b.ctex"]
 
 [params]
 
@@ -21,7 +21,7 @@ compress/lossy_quality=0.86
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

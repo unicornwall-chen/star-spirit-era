@@ -27,7 +27,6 @@ func _ready() -> void:
 func _resize() -> void:
 	var w := get_window(); var s := Vector2(w.size)
 	w.content_scale_factor = .84 if s.x > s.y and not DisplayServer.is_touchscreen_available() else 1.0
-	if ttl.visible and G.pan and not G.pan.visible: title.call_deferred()
 	var p := s.y / s.x > 2.0 and DisplayServer.is_touchscreen_available(); safe_bottom = 26.0 if p else 0.0
 func view() -> Vector2: return get_viewport_rect().size
 
@@ -288,40 +287,13 @@ func _draw_marks() -> void:
 # ---------- 標題 ----------
 func title() -> void:
 	hud.visible = false; ttl.visible = true; mist.visible = false; for c in ttl.get_children(): c.queue_free()
-	var land := view().x > view().y; var back := ColorRect.new(); back.color = UI.DEEP; back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ttl.add_child(back)
-	var bg := TextureRect.new(); bg.texture = UI.tex("bg/title"); bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ttl.add_child(bg)
-	if not land: # 直式：畫面對準主角，下方漸層留給按鈕
-		var h := view().y * .84; var w := h * 1344 / 756; bg.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT); bg.size = Vector2(w, h); bg.position = Vector2(clampf(view().x * .5 - w * .295, view().x - w, 0), 0)
-		var gr := Gradient.new(); gr.colors = PackedColorArray([Color(UI.DEEP, 0), UI.DEEP]); var gt := GradientTexture2D.new(); gt.gradient = gr; gt.width = 4; gt.height = 64; gt.fill_from = Vector2.ZERO; gt.fill_to = Vector2(0, 1)
-		var sh := TextureRect.new(); sh.texture = gt; sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sh.stretch_mode = TextureRect.STRETCH_SCALE; ttl.add_child(sh); sh.position = Vector2(0, h * .8); sh.size = Vector2(view().x, h * .2 + 1)
-	var s: Dictionary = G.read_save(); if s: G.S.opt = s.opt
-	Au.play("title"); var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_top = 36; v.offset_bottom = -26 - safe_bottom; v.alignment = BoxContainer.ALIGNMENT_CENTER; ttl.add_child(v)
-	if land: v.offset_left = view().x * .56; v.offset_right = -view().x * .03
-	var lg := UI.img(UI.tex("ui/logo"), 0); lg.custom_minimum_size = Vector2(0, view().y * .34 if land else minf(view().x * .8 / 2, view().y * .42)); v.add_child(lg); var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(sp)
-	var m := GridContainer.new(); m.columns = 1; m.add_theme_constant_override("v_separation", 14 if land else 18)
-	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_theme_constant_override("separation", 14); v.add_child(m); var bwid := minf(480, view().x * .38) if land else minf(560, view().x * .8)
-	if s: m.add_child(_tb("繼續冒險\n%s，%d 隻夥伴" % [map_title(s.map), s.party.size()], true, start_game.bind(s), 108 if land else 128))
-	m.add_child(_tb("從頭開始", s.is_empty(), _new.bind(not s.is_empty()), 82 if land else 104)); m.add_child(_tb("輸入存檔碼", false, _code, 82 if land else 104))
-	var f := UI.lab("序章到第二章 試玩版", 26, Color.WHITE); f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; f.add_theme_constant_override("outline_size", 8); f.add_theme_color_override("font_outline_color", UI.DEEP); v.add_child(f)
-	for b in m.get_children(): b.custom_minimum_size.x = bwid
-func _tb(t: String, pri: bool, f: Callable, h := 104) -> Button:
-	var b := UI.btn(t, pri, h, 36); b.pressed.connect(func(): if G.busy == 0: Au.se("ok"); f.call()); return b
-func _new(old: bool) -> void:
-	if old:
-		var k = await G.pan.ask("從頭開始？", [G.pan.text("原本的進度會被新的冒險蓋掉。", 31), G.pan.key(UI.btn("從頭開始", true), "y"), G.pan.key(UI.btn("取消"), "n")], false, false, true)
-		if k != "y": return
-		G.wipe()
-	G.story.prologue()
-func _code() -> void:
-	var t: String = await G.pan.input_text("貼上存檔碼", ""); if t == "": return
-	var s: Dictionary = G.decode(t); if s: start_game(s)
-	else: toast("這個存檔碼讀不出來，請確認有整段貼上。")
+	Au.play("title"); ttl.add_child(TitleScreen.new())
 func start_game(s: Dictionary) -> void:
 	G.busy += 1; await G.fader.to(true); G.S = s; Au.vol()
 	if s.ch < 2: G.busy -= 1; G.fader.modulate.a = 0; G.story.prologue(); return
 	ttl.visible = false; hud.visible = true; bm.visible = true; dusk = false; set_map(s.map, Vector2(s.x, s.y), s.dir)
 	if not map.on_walk(player.position): set_map(s.heal[0], Vector2(s.heal[1], s.heal[2]), 0)
-	await G.fader.to(false); G.busy -= 1
+	G.save(); await G.fader.to(false); G.busy -= 1
 func ending(n: int) -> void:
 	G.save(); for c in endc.get_children(): c.queue_free()
 	var bg := ColorRect.new(); bg.color = Color(UI.DEEP, .93); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.add_child(bg); var S: Dictionary = G.S; var mons := HFlowContainer.new(); mons.alignment = FlowContainer.ALIGNMENT_CENTER

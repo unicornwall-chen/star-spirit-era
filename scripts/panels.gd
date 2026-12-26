@@ -179,7 +179,7 @@ func sets() -> Variant:
 		var g := grid([key(UI.btn("音樂：" + ("開" if o.bgm else "關")), "bgm"), key(UI.btn("音效：" + ("開" if o.se else "關")), "se"), key(UI.btn("文字速度：" + G.dlg.SPD[G.dlg.spd()]), "spd"), key(UI.btn("劇情自動播放：" + ("開" if o.auto else "關")), "auto")], 250, 2)
 		for b in g.get_children(): b.size_flags_horizontal = SIZE_EXPAND_FILL
 		var df := UI.btn("難度：" + ("故事（受到的傷害少四成）" if o.story else "挑戰（正常傷害）"), false, 82, 29)
-		var k = await ask("設定與存檔", [g, key(df, "story"), key(UI.btn("戰鬥版面：" + G.bat.LAYOUTS[G.bat.lay()], false, 82, 29), "bl"), h3("存檔碼"), text("遊戲會自動存在這台裝置。想換手機，就把存檔碼複製起來，到新手機貼上。"), key(UI.btn("複製我的存檔碼", true), "out"), key(UI.btn("貼上存檔碼來讀取"), "in"), h3("回到標題"), key(UI.btn("存檔並回到標題"), "ti")], true, true)
+		var k = await ask("設定與存檔", [g, key(df, "story"), key(UI.btn("戰鬥版面：" + G.bat.LAYOUTS[G.bat.lay()], false, 82, 29), "bl"), h3("存檔"), text("現在玩的是第 %d 格，會自動存檔。" % (G.slot + 1)), key(UI.btn("複製一份到別格"), "cp"), h3("存檔碼"), text("想換手機，就把存檔碼複製起來，到新手機貼上。"), key(UI.btn("複製我的存檔碼", true), "out"), key(UI.btn("貼上存檔碼來讀取"), "in"), h3("回到標題"), key(UI.btn("存檔並回到標題"), "ti")], true, true)
 		match k:
 			"bgm": o.bgm = 0 if o.bgm else 1; Au.vol()
 			"se": o.se = 0 if o.se else 1
@@ -188,13 +188,58 @@ func sets() -> Variant:
 			"bl": o.bl = (G.bat.lay() + 1) % 4
 			"story": o.story = 0 if o.story else 1
 			"out": copy_code(G.encode())
+			"cp": G.save(); await copy_slot(G.slot)
 			"in":
-				var s: Dictionary = G.decode(await input_text("貼上存檔碼", ""))
-				if s.is_empty(): G.toast("這個存檔碼讀不出來，請確認有整段貼上。")
-				else: G.main.start_game.call_deferred(s); return "x"
+				var d := await paste_code()
+				if d: var t := await pick_slot("放到哪一格？"); if t >= 0: G.put(t, d); G.slot = t; G.main.start_game.call_deferred(G.read_save(t)); return "x"
 			"ti": G.save(); G.main.title.call_deferred(); return "x"
 			_: return k
 	return "x"
+# ---------- 三格存檔 ----------
+func chap(s: Dictionary) -> String: return "第一章　名字" if s.ch < 6 else "第二章　先聽，再說" if s.ch < 9 else "第二章　完成"
+func slot_card(i: int, hint := "從這裡開始新的冒險") -> Button:
+	var s: Dictionary = G.read_save(i); var hd := UI.row([UI.lab("第 %d 格" % (i + 1), 34, UI.TEAL, false, UI.kai)]); var a := [hd]
+	if s.is_empty(): a.append_array([UI.img(UI.tex("item/orb"), 96), clabel("空的", 30, UI.MUTE), clabel(hint, 25, UI.MUTE)]); hd.modulate.a = .8
+	else:
+		if i == G.last_slot():
+			var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL; var tg := UI.lab("上次玩的", 23, Color.WHITE); tg.add_theme_stylebox_override("normal", UI.box(UI.TEAL, 14, 0, UI.TEAL, 14, 2)); tg.size_flags_vertical = SIZE_SHRINK_CENTER; hd.add_child(sp); hd.add_child(tg)
+		var r := UI.row([], 2); r.alignment = BoxContainer.ALIGNMENT_CENTER; for m in s.party: r.add_child(UI.img(UI.mon(m.no), 62))
+		var mi := int(s.play / 60.0); var tm := "玩了 %d 分鐘" % maxi(1, mi) if mi < 60 else "玩了 %d 小時 %d 分" % [mi / 60, mi % 60]; var at := int(s.get("at", 0))
+		if at: var d := Time.get_datetime_dict_from_unix_time(at + int(Time.get_time_zone_from_system().bias) * 60); tm += "・%d/%d %02d:%02d" % [d.month, d.day, d.hour, d.minute]
+		a.append_array([r, clabel(chap(s), 30, UI.INK, UI.bold), clabel("%s・%d 種鈴獸" % [G.main.map_title(s.map), s.caught.size()], 26), clabel(tm, 24, UI.MUTE)])
+	var b := UI.card(UI.col(a, 6), 16); b.size_flags_vertical = SIZE_EXPAND_FILL; return key(b, i)
+func saves() -> void:
+	while true:
+		var a := []; for i in G.SLOTS: a.append(slot_card(i))
+		var k = await ask("選擇存檔", [grid(a, 330, 3), text("遊戲會自動存到正在玩的那一格，三格互不影響。", 26, UI.MUTE)], true, false, true)
+		if k is String: return
+		var s: Dictionary = G.read_save(k); var n := "第 %d 格" % (k + 1)
+		if s.is_empty():
+			match await ask(n, [key(UI.btn("從這格開始新的冒險", true, 96, 34), "new"), key(UI.btn("用存檔碼讀取", false, 90), "code")], true, true, true):
+				"new": G.slot = k; G.story.prologue(); return
+				"code": var d := await paste_code(); if d: G.put(k, d); G.slot = k; G.main.start_game(G.read_save(k)); return
+				"x": return
+			continue
+		match await ask(n, [text("%s，%s，%d 隻夥伴" % [chap(s), G.main.map_title(s.map), s.party.size()], 30), key(UI.btn("繼續這個冒險", true, 96, 34), "go"), grid([key(UI.btn("複製到別格"), "cp"), key(UI.btn("這格重新開始"), "new"), key(UI.btn("刪除這格"), "del")], 220, 3)], true, true, true):
+			"go": G.slot = k; G.main.start_game(s); return
+			"cp": await copy_slot(k)
+			"new": if await sure("%s重新開始？" % n, "這格原本的進度會消失。", "重新開始"): G.wipe(k); G.slot = k; G.story.prologue(); return
+			"del": if await sure("刪除%s？" % n, "刪掉以後就找不回來了。", "刪除"): G.wipe(k); G.toast("%s已經清空。" % n); G.main.ttl.get_child(-1).build_menu()
+			"x": return
+func sure(t: String, m: String, yes: String) -> bool: return await ask(t, [text(m, 31), key(UI.btn(yes, true), "y"), key(UI.btn("取消"), "n")], false, false, true) == "y"
+## 選一格來放，有東西的話會先問。回傳 -1 表示取消
+func pick_slot(t: String, skip := -1) -> int:
+	var a := []; for i in G.SLOTS: if i != skip: a.append(slot_card(i, "放到這一格"))
+	var k = await ask(t, [grid(a, 330, 3)], false, true, true); if k is String: return -1
+	if G.read_save(k) and not await sure("蓋掉第 %d 格？" % (k + 1), "第 %d 格原本的進度會消失。" % (k + 1), "蓋掉"): return -1
+	return k
+func copy_slot(from: int) -> void:
+	var t := await pick_slot("複製到哪一格？", from); if t < 0: return
+	G.put(t, G.read_save(from)); G.toast("已經複製到第 %d 格。" % (t + 1))
+func paste_code() -> Dictionary:
+	var c: String = await input_text("貼上存檔碼", ""); if c == "": return {}
+	var d: Dictionary = G.decode(c); if d.is_empty(): G.toast("這個存檔碼讀不出來，請確認有整段貼上。")
+	return d
 func copy_code(c: String) -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("(()=>{const c=%s,f=()=>window.prompt('長按選取這段文字來複製',c);navigator.clipboard?navigator.clipboard.writeText(c).catch(f):f()})()" % JSON.stringify(c))

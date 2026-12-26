@@ -40,6 +40,7 @@
 | `scripts/g.gd` | 資料、存檔、傷害與經驗公式 |
 | `scripts/main.gd` | 世界、相機、走路、標題、章末 |
 | `scripts/battle.gd` | 戰鬥、捕捉、升級、學招式 |
+| `scripts/title.gd` | 標題畫面：動態背景、逐字登場的標題、選單。標題字與背景素材的產生程式在 `tools/title/` |
 | `scripts/fx.gd` | 招式演出：屬性決定顏色、形狀、聲音，種類決定動作 |
 | `scripts/panels.gd` | 選單、隊伍、名冊、背包、牧場、商店、設定 |
 | `scripts/dialog.gd`、`hold.gd`、`evolve.gd`、`fader.gd` | 對話、呼喚名字、進化、轉場 |
@@ -57,5 +58,5 @@
 
 ## 授權
 
-- 字型：Noto Sans CJK TC、霞鶩文楷 TC（皆為 SIL Open Font License 1.1）
+- 字型：Noto Sans CJK TC、霞鶩文楷 TC、標題字底字 Kaisei Decol（皆為 SIL Open Font License 1.1）
 - 配樂音色：FluidR3 GM 音色庫（MIT）
