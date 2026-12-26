@@ -8,7 +8,7 @@ func choose(a: Array) -> int: return await G.dlg.choose(a)
 func hush() -> void: G.dlg.hush()
 func goal() -> Array:
 	var c: int = G.S.ch; var g := {0: "往前走，走到聽不見鐘聲為止", 2: "往南走，去靜蘭家看看", 3: "回到村子的巨樹下", 4: "從村子北邊走進 1 號林道", 5: "在草叢裡找夥伴，準備好再往北走", 6: "從 1 號林道往北，走進翠影林道", 7: "穿過林道，去看看青苔遺跡的石牆", 8: "走進發著綠光的石門", 9: "自由探索，林道裡的樹叢會讓路了"}
-	return ["試著捕捉星靈" if c == 5 and G.S.party.size() < 2 else "現在", g[c]] if g.has(c) else []
+	return ["試著捕捉鈴獸" if c == 5 and G.S.party.size() < 2 else "現在", g[c]] if g.has(c) else []
 ## 出口不能走時回傳原因，可以走就回傳空字串
 func blocked(m: String, to: String) -> String:
 	var c: int = G.S.ch
@@ -113,7 +113,7 @@ func meihua() -> void:
 		if G.S.party: await tell("meihua_1")
 	else: await say("meihua", ["累了就回來。輸贏是外面的事，喝湯是這裡的事。", "湯是熱的，慢慢喝。", "有好好睡覺嗎？騙人的話，湯會知道喔。"].pick_random(), "smile")
 	await rest(); await tell("meihua_2")
-	if await choose(["整理隊伍和牧場" if G.S.ranch or G.S.party.size() > 5 else "看看星靈牧場", "再見"]) == 0: hush(); await G.pan.ranch()
+	if await choose(["整理隊伍和牧場" if G.S.ranch or G.S.party.size() > 5 else "看看鈴獸牧場", "再見"]) == 0: hush(); await G.pan.ranch()
 func stall() -> void:
 	if G.S.party: await G.pan.shop()
 	else: await tell("world_1")
@@ -161,7 +161,7 @@ func kalu() -> void:
 			8: await give("orb", 10); await give("soup", 2)
 			_: G.S.coin += 300; Au.se("got"); await tell("kalu_3")
 		return
-	for n in [3, 8, 16]: if G.spc() < n: await say("kalu", "跟 %d 種星靈結伴的時候來找我，有好東西。現在是 %d 種。" % [n, G.spc()], "smile"); return
+	for n in [3, 8, 16]: if G.spc() < n: await say("kalu", "跟 %d 種鈴獸結伴的時候來找我，有好東西。現在是 %d 種。" % [n, G.spc()], "smile"); return
 	await say("kalu", "這一帶的照片，你幫我補齊好多。謝啦。", "smile")
 func rival() -> void:
 	if not G.S.party.any(func(m): return m.hp > 0): await tell("rival_0"); return
@@ -183,7 +183,7 @@ func turtle() -> void:
 func xiaodi() -> void:
 	if G.S.ch == 7:
 		Au.play("flute"); await tell("xiaodi_0"); Au.play(""); await tell("xiaodi_1"); hush(); G.dlg.cg("mural"); await tell("xiaodi_2"); hush(); G.dlg.cg(""); G.S.f.clue1 = 1; G.S.ch = 8; Au.play(G.main.map.bgm); Au.se("got"); await tell("xiaodi_3"); return
-	await say("xiaodi", "徽章好漂亮！等我找到最後一句，第一個唱給你聽。" if G.S.ch >= 9 else "要聽歌嗎？累的星靈聽了會睡得很香喔。", "smile"); Au.play("flute"); hush(); await G.fader.to(true); G.heal_all(); await G.wait(3.0); await G.fader.to(false); await tell("xiaodi_4"); Au.play(G.main.map.bgm)
+	await say("xiaodi", "徽章好漂亮！等我找到最後一句，第一個唱給你聽。" if G.S.ch >= 9 else "要聽歌嗎？累的鈴獸聽了會睡得很香喔。", "smile"); Au.play("flute"); hush(); await G.fader.to(true); G.heal_all(); await G.wait(3.0); await G.fader.to(false); await tell("xiaodi_4"); Au.play(G.main.map.bgm)
 func linye() -> void:
 	if G.S.ch >= 9: await say("linye", ["樹叢會幫你讓路了。左邊那條小路後面，住著一些很害羞的孩子。", "你的夥伴今天吃飯了嗎？先問這個，再問牠累不累。", "等的時候什麼都不做，是很難的事。你做得到。"].pick_random(), "smile"); await rest(); await tell("linye_0"); return
 	if not G.flag("l1"): await tell("linye_1"); hush(); await G.wait(2.6); await tell("linye_2"); G.S.f.l1 = 1
@@ -192,5 +192,5 @@ func linye() -> void:
 	hush(); var r: String = await G.bat.start({"foe": [G.make(16, 11, {"iv": 16}), G.make(168, 12, {"iv": 16}), G.make(2, 14, {"iv": 16})], "tr": "林葉", "bgm": "trial"}); G.heal_all()
 	if r != "win": await tell("linye_5"); return
 	await tell("linye_6"); G.S.f.badge1 = 1; Au.se("got"); await tell("linye_7"); hush(); await G.fader.to(true, "黃昏"); await G.wait(.9); Au.play("story"); G.dlg.cg("two"); await G.fader.to(false); await tell("linye_8")
-	var w := await choose(["先去琉璃湖。", "先去琥珀岩谷。"]); G.S.f.way = w; await say("hero", "橋斷了，那邊的人回不了家。我先去岩谷。" if w else "被自己的星靈忘記，一定很難過。我先去湖邊。", "firm"); hush()
+	var w := await choose(["先去琉璃湖。", "先去琥珀岩谷。"]); G.S.f.way = w; await say("hero", "橋斷了，那邊的人回不了家。我先去岩谷。" if w else "被自己的鈴獸忘記，一定很難過。我先去湖邊。", "firm"); hush()
 	await G.fader.to(true); G.dlg.cg(""); G.S.ch = 9; G.main.player.position = Vector2(700, 640); G.main.player.dir = 0; G.S.x = 700; G.S.y = 640; G.main.trail.clear(); G.main.refresh(); await G.fader.to(false); await G.main.ending(2)

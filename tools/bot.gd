@@ -44,7 +44,7 @@ func _process(dt: float) -> void:
 		var b = G.dlg.ch.get_children().map(func(x): return x.text); shot("choice_" + b[0].left(4)); if shooting: return
 		var i := 0
 		if b[0] == "整理隊伍和牧場": i = 1
-		if b[0] == "看看星靈牧場": i = 1
+		if b[0] == "看看鈴獸牧場": i = 1
 		if b[0] == "我來跟牠打。": i = 0 if opt.has("fightturtle") else 1
 		G.dlg.chosen.emit(i)
 	elif G.dlg.active():

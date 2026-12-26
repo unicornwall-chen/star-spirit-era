@@ -139,7 +139,7 @@ func dex() -> Variant:
 			var b := small_card(UI.mon(n) if s else UI.tex("item/orb"), G.D[n].n if o else "見過" if s else "？？？", "%03d" % n, n)
 			if not o: b.get_child(0).get_child(0).modulate = Color(0, 0, 0, .3)
 			c.append(dis(b, not s))
-		var k = await ask("名冊", [text("風鈴村與約定之森：見過 %d 種，結伴 %d／%d 種。全遊戲共 300 種。" % [DEX.filter(G.seen).size(), G.spc(), DEX.size()]), grid(c, 150)], true, true)
+		var k = await ask("名冊", [text("風鈴村與喚名之森：見過 %d 種，結伴 %d／%d 種。全遊戲共 300 種。" % [DEX.filter(G.seen).size(), G.spc(), DEX.size()]), grid(c, 150)], true, true)
 		if k is String: return k
 		var d: Dictionary = G.D[k]; var o: bool = G.has(k); var im := UI.img(UI.mon(k), minf(320, bw() * .42)); if not o: im.modulate = Color(0, 0, 0, .3)
 		var inf := [text("出現地點：" + where(k))]
@@ -228,8 +228,8 @@ func ranch() -> void:
 		for i in R.size(): r.append(small_card(UI.mon(R[i].no), G.nm(R[i]), "Lv.%d" % R[i].lv, ["r", i]))
 		var v := [text("先點隊伍裡的一隻，再點牧場裡的一隻，就能交換。" if a < 0 else "再點一隻要交換的，或用下面的按鈕。"), h3("隊伍"), grid(c, 150)]
 		if a >= 0: v.append(dis(key(UI.btn("把%s送去牧場" % G.nm(P[a])), ["s", 0]), P.size() < 2))
-		v.append(h3("牧場")); v.append(grid(r, 150) if r else text("現在沒有星靈在牧場。隊伍滿 6 隻以後，新夥伴會來這裡。"))
-		var k = await ask("星靈牧場（%d 隻）" % R.size(), v)
+		v.append(h3("牧場")); v.append(grid(r, 150) if r else text("現在沒有鈴獸在牧場。隊伍滿 6 隻以後，新夥伴會來這裡。"))
+		var k = await ask("鈴獸牧場（%d 隻）" % R.size(), v)
 		if k is String: return
 		if k[0] == "p": a = -1 if a == k[1] else k[1]
 		elif k[0] == "s": var m = P[a]; P.remove_at(a); G.heal(m); R.append(m); a = -1

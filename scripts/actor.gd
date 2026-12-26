@@ -1,5 +1,5 @@
 class_name Actor extends Node2D
-## 地圖上的人物、星靈、寶箱，或看不見的互動點。
+## 地圖上的人物、鈴獸、寶箱，或看不見的互動點。
 var id := ""
 var lb := ""                 # 互動按鈕文字
 var act := Callable()        # 互動時做的事
@@ -16,7 +16,7 @@ var shadow := 0.0
 var base := 1.0
 var mark: Label
 var t := randf() * 6.0
-# 野生星靈用
+# 野生鈴獸用
 var no := 0; var lv := 0; var area: PackedVector2Array; var vel := Vector2.ZERO; var wait := 0.0; var cool := 0.0
 
 func setup(path: String, h: float, is_sheet := false, sh := 0.22) -> Actor:

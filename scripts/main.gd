@@ -326,7 +326,7 @@ func ending(n: int) -> void:
 	G.save(); for c in endc.get_children(): c.queue_free()
 	var bg := ColorRect.new(); bg.color = Color(UI.DEEP, .93); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.add_child(bg); var S: Dictionary = G.S; var mons := HFlowContainer.new(); mons.alignment = FlowContainer.ALIGNMENT_CENTER
 	for p in S.party: mons.add_child(UI.img(UI.mon(p.no), 170))
-	var a := [UI.lab("第%s章　完" % ["一", "二"][n - 1], 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種星靈。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab("第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的星靈比較強，記得先休息。" if n == 1 else "試玩版到這裡。翠影林道左邊的樹叢現在會讓路，後面的林間密徑住著比較少見的星靈，可以把 42 種收集完整。", 30, Color("d9e6df"), true)]
+	var a := [UI.lab("第%s章　完" % ["一", "二"][n - 1], 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab("第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。" if n == 1 else "試玩版到這裡。翠影林道左邊的樹叢現在會讓路，後面的林間密徑住著比較少見的鈴獸，可以把 42 種收集完整。", 30, Color("d9e6df"), true)]
 	for l in a: if l is Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var b := UI.btn("繼續探索", true, 104, 36); a.append(b); var v := UI.col(a, 30); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; var mg := maxf(50, (view().x - 1000) / 2); v.offset_left = mg; v.offset_right = -mg; endc.add_child(v)
 	endc.visible = true; Au.play("ending"); if kb: b.grab_focus()

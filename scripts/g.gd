@@ -4,10 +4,10 @@ const KEY := "starspirit-demo"
 const NAMES := ["炎", "水", "草", "雷", "風", "岩", "冰", "光", "暗", "鋼", "晶", "靈"]
 const ST_NAME := {"brn": "灼傷", "par": "麻痺", "slp": "睡眠"}
 const ITEMS := {
-	"orb": ["星露球", "裝著巨樹晨露的球，星靈在裡面不會被霧影響。丟向野生星靈，邀牠一起走。戰鬥中使用。", 20],
+	"orb": ["晨露球", "裝著巨樹晨露的球，是鈴獸休息的小房子。丟向野生鈴獸，邀牠一起走。戰鬥中使用。", 20],
 	"potion": ["星果回復藥", "恢復 30 點體力。", 15],
 	"cure": ["晨露解毒劑", "解除灼傷、麻痺、睡眠。", 15],
-	"soup": ["梅花星靈湯", "體力全滿，異常全消。", 60]}
+	"soup": ["梅花暖心湯", "體力全滿，異常全消。", 60]}
 var C: Array; var M: Dictionary; var D := {}; var TEXT: Dictionary
 var S := {}
 var busy := 0
@@ -80,7 +80,7 @@ func check(t: String) -> Dictionary:
 		if not D.has(int(m.no)): return {}
 	return o
 
-# ---------- 星靈 ----------
+# ---------- 鈴獸 ----------
 func stats(m: Dictionary) -> Array:
 	var o := []
 	for i in 6: o.append(int((2 * D[m.no].b[i] + m.iv[i]) * m.lv / 100.0) + (5 if i else m.lv + 10))

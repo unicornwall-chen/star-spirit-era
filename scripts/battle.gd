@@ -3,7 +3,7 @@ extends Control
 signal act(i: int)
 const STR := {"atk": "物攻", "matk": "法攻", "def": "物防", "res": "法防", "spd": "速度", "acc": "命中"}
 var B := {}
-## 原圖臉朝右的星靈（其他都朝左）。戰鬥時我方一律朝右、對手一律朝左。
+## 原圖臉朝右的鈴獸（其他都朝左）。戰鬥時我方一律朝右、對手一律朝左。
 const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 166, 251, 286]
 ## 戰鬥版面：0 原版、1 底部細列、2 浮動圓鈕、3 招式牌
 const LAYOUTS := ["原版", "底部細列", "浮動圓鈕", "招式牌"]
@@ -11,7 +11,7 @@ var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: T
 var fm: Mo; var mm: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
 var pan := Panel.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := Control.new(); var skip := false; var slots := []
 
-## 場上的一隻星靈
+## 場上的一隻鈴獸
 class Mo extends Control:
 	var im := TextureRect.new(); var me := false; var t := randf() * 3; var off := Vector2.ZERO; var k := 1.0; var glow := 1.0; var a := 1.0; var top := 0.0; var tw: Tween
 	func _init(mine: bool) -> void:
@@ -60,7 +60,7 @@ func _process(_dt: float) -> void:
 		else: pan.size = Vector2(W, 470 + sb); pan.position = Vector2(0, H - 470 - sb); A.size.y = H - 470 - sb
 	else: bot = sb + ([0, 204, 96, 206] if land else [0, 296, 100, 262])[l]
 	bg.position = k - Vector2(26, 26); bg.size = A.size + Vector2(52, 52)
-	# 每隻星靈的情報都放在牠自己頭上：對手在右上、我方在左下
+	# 每隻鈴獸的情報都放在牠自己頭上：對手在右上、我方在左下
 	var cw := minf(400, A.size.x * (.46 if l == 0 or not land else .3)); fc.size = Vector2(cw, 0); mc.size = Vector2(cw, 0)
 	var fh := fc.size.y; var ch := mc.size.y; var f: float; var q: float; var av := A.size.y - bot
 	if land:
@@ -210,7 +210,7 @@ func foe_move() -> int:
 func chance(m: Dictionary) -> float:
 	return clampf((3 - 2.0 * m.hp / G.mx(m)) / 3 * G.D[m.no].r * (1.5 if G.has_st(m) else 1.0) / 255 + B.pity, 0, 1)
 func throw_orb() -> bool:
-	var m: Dictionary = B.foe; G.S.bag.orb -= 1; ml.text = "丟出了星露球！"; clear(); Au.se("thr")
+	var m: Dictionary = B.foe; G.S.bag.orb -= 1; ml.text = "丟出了晨露球！"; clear(); Au.se("thr")
 	var a := mm.position + Vector2(mm.size.x / 2 - 59, 0); var b := fm.position + Vector2(fm.size.x / 2 - 59, fm.size.y * .3); orb.position = a; orb.rotation = 0; orb.visible = true
 	var w := create_tween(); w.tween_method(func(t: float): orb.position = a.lerp(b, t) - Vector2(0, sin(t * PI) * 150); orb.rotation = t * TAU, 0.0, 1.0, .5); await w.finished
 	fm.go({"k": .05, "glow": 3.0}, .25); Au.se("find"); await G.wait(.32); fm.a = 0
@@ -293,8 +293,8 @@ func ask_act() -> Dictionary:
 	var S: Dictionary = G.S
 	while true:
 		var m: Dictionary = B.me; var can: bool = not B.called and (G.has_st(m) or m.hp < G.mx(m) * .5)
-		ml.text = ("卡魯：先用招式，讓牠的體力少一點。" if B.foe.hp > G.mx(B.foe) * .55 else "卡魯：就是現在，打開背包丟星露球！") if B.tut else G.nm(m) + "要怎麼做？"
-		var no: bool = B.tr != "" or B.tut; var run := {"cls": "cmd", "h": "逃跑", "off": no}; var o := [{"cls": "cmd", "h": "招式", "pri": 1}, {"cls": "cmd", "h": "背包"}, {"cls": "cmd", "h": "星靈"}, {"cls": "cmd", "h": "呼喚名字" if lay() == 0 else "呼喚"} if can else run]
+		ml.text = ("卡魯：先用招式，讓牠的體力少一點。" if B.foe.hp > G.mx(B.foe) * .55 else "卡魯：就是現在，打開背包丟晨露球！") if B.tut else G.nm(m) + "要怎麼做？"
+		var no: bool = B.tr != "" or B.tut; var run := {"cls": "cmd", "h": "逃跑", "off": no}; var o := [{"cls": "cmd", "h": "招式", "pri": 1}, {"cls": "cmd", "h": "背包"}, {"cls": "cmd", "h": "鈴獸"}, {"cls": "cmd", "h": "呼喚名字" if lay() == 0 else "呼喚"} if can else run]
 		if can and not no: o.append(run)
 		var a := 0
 		if lay() == 3: # 招式牌：招式直接攤在底部，少按一次
@@ -384,9 +384,9 @@ func caught(m: Dictionary) -> void:
 	var S: Dictionary = G.S; var neu: bool = not G.has(m.no); G.own(m.no); m.bond = 5; m.st = 0; S.f.catches = S.f.get("catches", 0) + 1; m.nick = await G.pan.ask_name(m, neu)
 	if S.party.size() < 6: S.party.append(m); G.toast(G.nm(m) + "加入了隊伍"); return
 	var c := []; for i in 6: c.append(G.pan.mon_card(S.party[i], i))
-	var k = await G.pan.ask("隊伍已經有 6 隻了", [G.pan.text("%s要去哪裡？" % G.nm(m), 31), G.pan.key(UI.btn("送去星靈牧場", true), "r"), G.pan.text("或是跟隊伍裡的一隻交換："), G.pan.grid(c, 270)])
-	if k is String: G.heal(m); S.ranch.append(m); G.toast(G.nm(m) + "去了星靈牧場")
-	else: var o: Dictionary = S.party[k]; S.party[k] = m; G.heal(o); S.ranch.append(o); G.toast(G.nm(o) + "去了星靈牧場")
+	var k = await G.pan.ask("隊伍已經有 6 隻了", [G.pan.text("%s要去哪裡？" % G.nm(m), 31), G.pan.key(UI.btn("送去鈴獸牧場", true), "r"), G.pan.text("或是跟隊伍裡的一隻交換："), G.pan.grid(c, 270)])
+	if k is String: G.heal(m); S.ranch.append(m); G.toast(G.nm(m) + "去了鈴獸牧場")
+	else: var o: Dictionary = S.party[k]; S.party[k] = m; G.heal(o); S.ranch.append(o); G.toast(G.nm(o) + "去了鈴獸牧場")
 func lost() -> void:
 	await G.fader.to(true, "夥伴們都累了。\n你抱著牠們，跑回梅花婆婆那裡。"); await G.wait(1.8); G.heal_all(); var h: Array = G.S.heal; await G.main.set_map(h[0], Vector2(h[1], h[2]), 0); await G.fader.to(false)
 	await G.dlg.say("meihua", "先別說話，把湯喝完。輸了沒關係，跑回來了就好。"); Au.se("rest"); await G.dlg.nar("【夥伴們的體力都恢復了。】"); G.dlg.hush()

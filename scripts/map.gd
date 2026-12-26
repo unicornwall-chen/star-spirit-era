@@ -1,13 +1,13 @@
 extends Node2D
 ## 一張地圖。在編輯器裡可以直接拉動：
-## Walk＝可以走的地方（藍）、Block＝障礙（紅）、Grass＝會出現星靈的草叢（綠）、
+## Walk＝可以走的地方（藍）、Block＝障礙（紅）、Grass＝會出現鈴獸的草叢（綠）、
 ## Exits＝出口（黃）、Spots＝人物和寶箱的位置。遊戲中這些輔助色塊會自動隱藏。
 @export var title := ""
 @export var person_height := 90.0   ## 人物高度（地圖像素）
 @export var bgm := "village"
 @export var battle_bg := "bg/meadow"
 @export var foggy := false
-@export var monsters := {}          ## 星靈編號: 出現比重
+@export var monsters := {}          ## 鈴獸編號: 出現比重
 @export var level_min := 1
 @export var level_max := 1
 @export var max_wild := 0
