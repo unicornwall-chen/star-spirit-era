@@ -12,6 +12,8 @@ bgm = "road"
 battle_bg = "bg/meadow"
 foggy = false
 monsters = {
+258: 3,
+61: 4,
 13: 12,
 14: 5,
 238: 10,

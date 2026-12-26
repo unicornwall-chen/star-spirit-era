@@ -79,10 +79,11 @@ func dis(b: Button, off: bool) -> Button: b.disabled = off; return b
 
 # ---------- 選單 ----------
 func menu() -> void:
-	G.busy += 1
+	G.busy += 1; var jump := -1
 	while true:
 		var S: Dictionary = G.S; var c := []
-		for a in [["team", "隊伍", UI.mon(S.party[0].no) if S.party else UI.tex("item/orb"), "%d／6 隻" % S.party.size()], ["dex", "名冊", UI.tex("item/book"), "已結伴 %d 種" % G.spc() if S.ch >= 6 else "還沒拿到"], ["bag", "背包", UI.tex("item/potion"), "%d 枚星幣" % S.coin], ["log", "對話回顧", UI.tex("item/hanky"), "再看一次"], ["set", "設定與存檔", UI.tex("item/compass"), "已玩 %d 分鐘" % int(S.play / 60.0) if S.play >= 60 else "自動存檔中"]]:
+		for a in [["team", "隊伍", UI.mon(S.party[0].no) if S.party else UI.tex("item/orb"), "%d／6 隻" % S.party.size()], ["dex", "名冊", UI.tex("item/book"), "已結伴 %d 種" % G.spc() if S.ch >= 6 else "還沒拿到"], ["bag", "背包", UI.tex("item/potion"), "%d 枚星幣" % S.coin], ["log", "對話回顧", UI.tex("item/hanky"), "再看一次"], ["set", "設定與存檔", UI.tex("item/compass"), "已玩 %d 分鐘" % int(S.play / 60.0) if S.play >= 60 else "自動存檔中"], ["heart", "城鎮心事", UI.tex("item/letter"), "%d／6" % G.story.HEARTS.filter(func(h): return G.story.st(h[0]) >= h[2]).size()], ["go", "鐘聲之路", UI.tex("item/bell"), "去各地走走"]]:
+			if a[0] == "heart" and S.ch < 9 or a[0] == "go" and (S.ch < 15 or S.f.get("e", 0) == 0): continue
 			c.append(key(UI.card(UI.col([UI.img(a[2], 150), clabel(a[1], 34, UI.INK, UI.bold), clabel(a[3], 26, UI.MUTE)], 2)), a[0]))
 		var k = await ask("選單", [grid(c, 230)])
 		var r = "x"
@@ -93,9 +94,13 @@ func menu() -> void:
 				else: G.toast("完成第一章就會拿到名冊。"); r = "b"
 			"bag": r = await bag()
 			"log": r = await logs()
+			"heart": r = await G.story.hearts()
+			"go": r = await G.story.routes()
 			"set": r = await sets()
+		if k is String and k == "go" and r is int: jump = r; break
 		if not (r is String and r == "b"): break
 	G.busy -= 1; G.main.refresh(); G.save()
+	if jump >= 0: var t: Array = G.story.ROUTES[jump]; Au.bell(.8); G.main.go(t[0], t[2], 0)
 func team() -> Variant:
 	while true:
 		var c := []; for i in G.S.party.size(): c.append(mon_card(G.S.party[i], i))
@@ -130,9 +135,10 @@ func detail(m: Dictionary) -> Variant:
 	return "x"
 func where(n: int) -> String:
 	var w := []
-	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"], ["ford", "溪谷"], ["hill", "瞭望丘"], ["deep", "林道深處"], ["lake", "琉璃湖畔"], ["canyon", "琥珀岩谷"], ["high", "星風高原"], ["snow", "銀雪冰原"], ["rift", "暗霧裂谷"]]:
+	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"], ["ford", "溪谷"], ["hill", "瞭望丘"], ["deep", "林道深處"], ["lake", "琉璃湖畔"], ["canyon", "琥珀岩谷"], ["high", "星風高原"], ["snow", "銀雪冰原"], ["rift", "暗霧裂谷"], ["stairs", "雲上的階梯"]]:
 		if n in G.main.mon_table(k[0]): w.append(k[1])
-	return "、".join(w) if w else "從前一個型態進化"
+	if G.story.LEGENDS.has(n): return "守著一個地方。旅程走完以後，牠會醒來。" if G.S.ch < 16 else "%s的深處，牠在等你" % G.main.map_title(G.story.LEGENDS[n][0])
+	return "、".join(w) if w else "只在旅途的故事裡" if n in [286, 294, 297] else "從前一個型態進化"
 func dex() -> Variant:
 	while true:
 		var c := []
@@ -141,7 +147,7 @@ func dex() -> Variant:
 			var b := small_card(UI.mon(n) if s else UI.tex("item/orb"), G.D[n].n if o else "見過" if s else "？？？", "%03d" % n, n)
 			if not o: b.get_child(0).get_child(0).modulate = Color(0, 0, 0, .3)
 			c.append(dis(b, not s))
-		var k = await ask("名冊", [text("到目前為止的旅程：見過 %d 種，結伴 %d／%d 種。全遊戲共 300 種。" % [DEX.filter(G.seen).size(), G.spc(), DEX.size()]), grid(c, 150)], true, true)
+		var k = await ask("名冊", [text("到目前為止的旅程：見過 %d 種，結伴 %d／300 種。" % [DEX.filter(G.seen).size(), G.spc()]), grid(c, 150)], true, true)
 		if k is String: return k
 		var d: Dictionary = G.D[k]; var o: bool = G.has(k); var im := UI.img(UI.mon(k), minf(320, bw() * .42)); if not o: im.modulate = Color(0, 0, 0, .3)
 		var inf := [text("出現地點：" + where(k))]
@@ -152,10 +158,11 @@ func dex() -> Variant:
 func bag() -> Variant:
 	while true:
 		var S: Dictionary = G.S; var a := [text("星幣 %d 枚" % S.coin)]
-		for k in G.ITEMS: a.append(item(k, "%s × %d" % [G.ITEMS[k][0], S.bag[k]], G.ITEMS[k][1], null if k == "orb" else dis(key(UI.btn("使用"), k), S.bag[k] < 1 or S.party.is_empty())))
+		for k in G.ITEMS: if k != "stew" or S.bag[k] > 0: a.append(item(k, "%s × %d" % [G.ITEMS[k][0], S.bag[k]], G.ITEMS[k][1], null if k == "orb" else dis(key(UI.btn("使用"), k), S.bag[k] < 1 or S.party.is_empty())))
 		a.append(item("charm", "星形吊飾", "掛在背包上很久了。背面好像刻了什麼，磨得看不清楚。"))
 		var B := [["翠影徽章", "林葉給的。拿著它，濃密的樹叢會讓出一條路。"], ["潮汐徽章", "清瀾給的。給聽得見別人說累的人。"], ["熾爐徽章", "赤鋼給的。摸起來永遠溫溫的。"], ["風車徽章", "小風和小輪給的。背面刻著「不用錢」。"], ["天雷徽章", "雷莎給的。慢一點到，也是到。"], ["極光徽章", "雪音給的。可以讓厚厚的冰裂開。"], ["暗月徽章", "霧夜給的。光很小，照得很遠。"], ["魂鈴徽章", "莫爾給的。給害怕，還是把日誌翻完的人。"]]
 		for i in B.size(): if G.flag("badge%d" % (i + 1)): a.append(item("badge", B[i][0], B[i][1]))
+		if G.flag("sq4"): a.append(item("charm", "慢慢來鈴", "阿密送的。隊伍裡沒有上場的夥伴，會得到更多經驗。"))
 		if G.flag("clue1"): a.append(item("book", "線索：刮掉的名字", "遺跡的壁畫上，大家把發光的東西交給一個巨大的影子。影子的臉和名字，被人刮掉了。"))
 		var k = await ask("背包", a, true, true)
 		if k in ["x", "b"]: return k
@@ -208,7 +215,9 @@ func chap(s: Dictionary) -> String:
 	if s.ch < 6: return "第一章　名字"
 	if s.ch < 9: return "第二章　先聽，再說"
 	var L: int = s.f.get("lk", 0); var R: int = s.f.get("rk", 0)
-	if s.ch >= 14: return "第八章　完"
+	if s.ch >= 16: return "喚名之森　完"
+	if s.ch == 15: return "終章　一年後"
+	if s.ch == 14: return "第九章　阿斯特" if s.f.get("n", 0) > 0 else "第八章　完"
 	if s.ch == 13: return "第八章　倒敲的鐘" if s.f.get("t", 0) > 0 else "第七章　完"
 	if s.ch == 12: return "第七章　被刮掉的名字" if s.f.get("h", 0) > 0 else "第六章　完"
 	if s.ch == 11: return "第六章　沒有關的窗" if s.f.get("g", 0) > 0 else "第五章　完"
@@ -311,7 +320,7 @@ func ranch() -> void:
 func shop() -> void:
 	while true:
 		var a := [text("攤子上貼著紙條：「老闆去釣魚了，錢放罐子裡就好。」\n你有 %d 枚星幣。" % G.S.coin)]
-		for k in G.ITEMS: a.append(item(k, G.ITEMS[k][0], "%d 枚星幣，你有 %d 個" % [G.ITEMS[k][2], G.S.bag[k]], dis(key(UI.btn("買一個"), k), G.S.coin < G.ITEMS[k][2])))
+		for k in G.ITEMS: if k != "stew" or G.flag("sq1"): a.append(item(k, G.ITEMS[k][0], "%d 枚星幣，你有 %d 個" % [G.ITEMS[k][2], G.S.bag[k]], dis(key(UI.btn("買一個"), k), G.S.coin < G.ITEMS[k][2])))
 		var k = await ask("雜貨攤", a)
 		if k == "x": return
 		G.S.coin -= G.ITEMS[k][2]; G.S.bag[k] += 1; Au.se("coin")

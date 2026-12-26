@@ -65,6 +65,16 @@ polygon = PackedVector2Array(909, 388, 905.8, 394, 897, 398.4, 885, 400, 873, 39
 
 [node name="Exits" type="Node2D" parent="."]
 
+[node name="ToStairs" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(296, 470, 340, 452, 352, 492, 302, 506)
+script = ExtResource("3")
+to_map = "stairs"
+label = "雲上的階梯"
+label_at = Vector2(330, 452)
+arrive_at = Vector2(560, 724)
+arrive_dir = 1
+
 [node name="ToTower" type="Polygon2D" parent="Exits"]
 color = Color(1, 0.85, 0.2, 0.5)
 polygon = PackedVector2Array(655, 732, 765, 732, 765, 748, 655, 748)
@@ -76,6 +86,18 @@ arrive_at = Vector2(898, 335)
 arrive_dir = 0
 
 [node name="Spots" type="Node2D" parent="."]
+
+[node name="sky" type="Marker2D" parent="Spots"]
+position = Vector2(400, 520)
+gizmo_extents = 24.0
+
+[node name="anya2" type="Marker2D" parent="Spots"]
+position = Vector2(720, 420)
+gizmo_extents = 24.0
+
+[node name="lg296" type="Marker2D" parent="Spots"]
+position = Vector2(800, 335)
+gizmo_extents = 24.0
 
 [node name="klaus" type="Marker2D" parent="Spots"]
 position = Vector2(800, 335)

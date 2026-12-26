@@ -21,7 +21,8 @@ monsters = {7: 9,
 218: 5,
 238: 4,
 280: 2,
-10: 5}
+10: 5,
+76: 5}
 level_min = 5
 level_max = 8
 max_wild = 5

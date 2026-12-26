@@ -97,6 +97,14 @@ arrive_dir = 0
 
 [node name="Spots" type="Node2D" parent="."]
 
+[node name="anya2" type="Marker2D" parent="Spots"]
+position = Vector2(560, 372)
+gizmo_extents = 24.0
+
+[node name="klaus" type="Marker2D" parent="Spots"]
+position = Vector2(640, 440)
+gizmo_extents = 24.0
+
 [node name="door" type="Marker2D" parent="Spots"]
 position = Vector2(724, 408)
 gizmo_extents = 24.0

@@ -24,7 +24,13 @@ monsters = {67: 9,
 8: 3,
 68: 2,
 143: 2,
-205: 1}
+205: 1,
+79: 5,
+174: 5,
+240: 4,
+248: 3,
+265: 2,
+259: 1}
 level_min = 15
 level_max = 19
 max_wild = 6
@@ -101,6 +107,14 @@ arrive_at = Vector2(400, 708)
 arrive_dir = 1
 
 [node name="Spots" type="Node2D" parent="."]
+
+[node name="ticket" type="Marker2D" parent="Spots"]
+position = Vector2(190, 520)
+gizmo_extents = 24.0
+
+[node name="lg288" type="Marker2D" parent="Spots"]
+position = Vector2(905, 292)
+gizmo_extents = 24.0
 
 [node name="jie" type="Marker2D" parent="Spots"]
 position = Vector2(520, 498)

@@ -44,6 +44,16 @@ func _process(dt: float) -> void:
 			if opt.has("save"): M.start_game(G.check(FileAccess.get_file_as_string(opt.save)))
 			else: G.story.prologue()
 		return
+	for l in M.get_children(): if l is CanvasLayer:
+		for q in l.get_child(0).get_children():
+			if q is Lights:
+				shot("lights%d" % q.got, .9); if shooting: return
+				if q.L and cool < 0: cool = .3; q.reach(q.L[0].p, 60)
+				return
+			if q is Credits:
+				for k in [6, 20, 40, 60, 76]: if q.t > k: shot("credits%d" % k)
+				if not shooting and q.t > (78 if opt.has("out") else 4): q.finish()
+				return
 	if G.evo.visible: shot("evolve", 1.0); return
 	if M.endc.visible:
 		shot("end%d" % S.ch, .6); if shooting: return
@@ -54,6 +64,7 @@ func _process(dt: float) -> void:
 		var b = G.dlg.ch.get_children().map(func(x): return x.text); shot("choice_" + b[0].left(4)); if shooting: return
 		var i := 0
 		if b[0] == "整理隊伍和牧場": i = 1
+		if opt.has("alt") and b[0] in ["會。", "對不起。", "要不要跟我走？", "我把牠帶出來。", "我幫妳特訓，贏比賽。", "把照片放回去"]: i = 1
 		if b[0] == "看看鈴獸牧場": i = 1
 		if b[0] == "你不壞。" and opt.has("alt"): i = 1
 		if b[0] == "第三座橋墩怎麼了？" and opt.has("alt"): i = 1
@@ -89,9 +100,15 @@ func _panel() -> void:
 	elif t == "背包": G.pan.pick(bagk if bagk else "x"); bagk = ""
 	elif t == "要給誰用？": G.pan.pick(maxi(0, G.S.party.find(G.bat.B.me)))
 	elif t == "雜貨攤": G.pan.pick("orb" if G.S.coin >= 20 and G.S.bag.orb < 15 else "potion" if G.S.coin >= 15 and G.S.bag.potion < 6 else "x")
+	elif t == "聽聲音，挑壞鐵":
+		var cs: Array = G.pan.body.find_children("*", "GridContainer", true, false)[0].get_children().map(func(b): return " ".join(b.find_children("*", "Label", true, false).map(func(l): return l.text)))
+		var bad: int = cs.filter(func(x): return "壞的" in x).size()
+		if plq >= 0 and "咚" in cs[plq] and not "壞的" in cs[plq]: G.pan.pick("m"); return
+		if bad == 3: plq = -1; G.pan.pick("ok"); return
+		plq = (plq + 1) % 8; G.pan.pick(plq)
 	elif tourq.size(): cool = .4; G.pan.pick(tourq.pop_front())
 	else: G.pan.pick("x")
-var thrown := {}; var thrown_t := {}; var bagk := ""; var tourq := []
+var plq := -1; var thrown := {}; var thrown_t := {}; var bagk := ""; var tourq := []
 func _battle() -> void:
 	var sl: Array = G.bat.slots; if sl.is_empty(): return
 	var B: Dictionary = G.bat.B; var m: Dictionary = B.me; var f: Dictionary = B.foe; var S: Dictionary = G.S
@@ -104,6 +121,8 @@ func _battle() -> void:
 		shot("learn")
 		if not shooting: G.bat.act.emit(0)
 		return
+	if G.forgot.has(m.id) and cmd: shot("forget"); if not shooting: G.bat.act.emit(0)
+	if G.forgot.has(m.id) and cmd: return
 	if cmd and not lose:
 		if B.core == f.no and not opt.has("alt"): G.bat.act.emit(sl.filter(func(x): return x[1] in ["cmd", "move"]).size() - 1); return
 		var want: bool = not B.tr and not B.nc and S.bag.orb > 0 and (B.tut or not G.has(f.no) or S.party.size() < 4)
@@ -113,11 +132,11 @@ func _battle() -> void:
 	if not mv: G.bat.act.emit(0); return
 	if lose:
 		var li: int = m.mv.size() - 1
-		while li > 0 and m.mv[li][1] < 1: li -= 1
+		while li > 0 and (m.mv[li][1] < 1 or li == B.fogi): li -= 1
 		G.bat.act.emit(li); return
 	var bi := 0; var bv := -1.0; var soft: bool = not B.tr and not B.nc and S.bag.orb > 0 and (not G.has(f.no) or S.party.size() < 4)
 	for i in m.mv.size():
-		var v: Dictionary = G.M[m.mv[i][0]]; if m.mv[i][1] < 1: continue
+		var v: Dictionary = G.M[m.mv[i][0]]; if m.mv[i][1] < 1 or i == B.fogi: continue
 		var d: float = 0.5 if v.c == "s" else G.dmg(m, B.mb, f, B.fb, v, false, .92) * v.a / 100.0
 		if soft and d >= f.hp: d = 1.0 / d
 		if d > bv: bv = d; bi = i
@@ -127,6 +146,7 @@ func ent(sp: String) -> Actor:
 	for e in G.main.ents: if e.position.distance_to(p) < 1 and e.act.is_valid(): return e
 	return null
 func use(sp: String) -> void:
+	if opt.has("dbg"): say("use %s ent=%s d=%s busy=%d talk=%s" % [sp, ent(sp), ent(sp).position.distance_to(G.main.player.position) if ent(sp) else -1, G.busy, G.dlg.active()])
 	var e := ent(sp); if e == null: say("找不到 " + sp + " @" + G.S.map); return
 	if e.position.distance_to(G.main.player.position) < e.near * .95: G.main.interact(e)
 	elif cool < 0: cool = 1.5; if not G.main.walk_toward(e.position + Vector2(0, 30 if e.position.y < G.main.player.position.y else -14), e): say("走不到 " + sp)
@@ -136,7 +156,7 @@ func to(m: String) -> void:
 	for e in G.main.map.exits: if e.node.to_map == m:
 		var c := Vector2.ZERO; for v in e.poly: c += v / e.poly.size()
 		G.main.walk_toward(c); return
-const ROADS := {"plaza": ["lane", "road", "market"], "market": ["plaza"], "lane": ["plaza"], "road": ["plaza", "moss", "ford"], "ford": ["road", "hill", "mist"], "hill": ["ford"], "mist": ["ford", "lake"], "lake": ["mist"], "moss": ["road", "ruins", "glade"], "ruins": ["moss", "hall"], "hall": ["ruins"], "glade": ["moss", "deep"], "deep": ["glade", "canyon"], "canyon": ["deep", "forge", "high"], "forge": ["canyon"], "high": ["canyon", "gear", "snow"], "snow": ["high", "inn", "rift"], "inn": ["snow", "ice"], "ice": ["inn"], "rift": ["snow", "tower1"], "tower1": ["rift", "tower2"], "tower2": ["tower1"], "gear": ["high", "top"], "top": ["gear"], "gate": ["plaza"], "fog": []}
+const ROADS := {"plaza": ["lane", "road", "market"], "market": ["plaza"], "lane": ["plaza"], "road": ["plaza", "moss", "ford"], "ford": ["road", "hill", "mist"], "hill": ["ford"], "mist": ["ford", "lake"], "lake": ["mist"], "moss": ["road", "ruins", "glade"], "ruins": ["moss", "hall"], "hall": ["ruins"], "glade": ["moss", "deep"], "deep": ["glade", "canyon"], "canyon": ["deep", "forge", "high"], "forge": ["canyon"], "high": ["canyon", "gear", "snow"], "snow": ["high", "inn", "rift"], "inn": ["snow", "ice"], "ice": ["inn"], "rift": ["snow", "tower1"], "tower1": ["rift", "tower2"], "tower2": ["tower1", "stairs"], "stairs": ["tower2", "altar"], "altar": ["stairs"], "gear": ["high", "top"], "top": ["gear"], "gate": ["plaza"], "fog": []}
 func hop(a: String, b: String) -> String:
 	var q := [[a]]; var done := {a: 1}
 	while q.size():
@@ -183,6 +203,8 @@ func _walk() -> void:
 			if at("inn"): use("wen")
 		elif S.map in ["rift", "tower1", "tower2"] and S.f.get("t", 0) >= 2:
 			if at("rift"): use("camp")
+		elif S.map in ["stairs", "altar"]:
+			if at("altar"): use("bench")
 		elif S.map == "rift": at("snow")
 		elif S.map in ["deep", "canyon", "forge"]: at("glade")
 		elif S.map == "ruins" and S.ch >= 8: use("xiaodi")
@@ -248,17 +270,74 @@ func _walk() -> void:
 				1: if at("rift"): use("wuye")
 				2, 3: if at("tower1"): use("moer" if inside(M.player.position) else "door")
 				4, 5: at("tower2")
-		14: far()
-var doing := ""
+		14:
+			if not opt.has("quick") and not hearts(): return
+			match int(S.f.get("n", 0)):
+				0: at("stairs")
+				1: at("altar")
+				_:
+					if top() < 41 + int(opt.get("up", "0")): hunt("stairs")
+					elif at("altar"): use("eclipse")
+		15:
+			if not menu2: menu2 = true; tourq = ["heart", "b", "dex", "b", "go", 4]; M.open_menu(); return
+			for c in [["canyon", "", "y1"], ["gear", "twins", "y2"], ["ice", "xueyin", "y3"], ["inn", "wen", "y4"], ["tower1", "klaus", "y5"], ["lake", "jie", "y6"], ["mist", "fisher", "y7"]]:
+				if G.flag(c[2]): continue
+				if fly(c[0]) and c[1] != "":
+					if c[0] == "tower1" and inside(M.player.position): use("out")
+					else: use(c[1])
+				return
+			fly("altar")
+		16:
+			for n in G.story.LEGENDS:
+				if legs.has(n) or (n == 300 and G.story.legends() < 11): continue
+				var L: Array = G.story.LEGENDS[n]
+				if G.has(n) or tries.get(n, 0) > int(opt.get("tries", "3")): legs[n] = 1; say("守護鈴獸 %d %s 試了 %d 次" % [n, "結伴" if G.has(n) else "沒抓到", tries.get(n, 0)]); return
+				if S.bag.orb < 12: S.bag.orb = 40
+				if hurt(): G.heal_all()
+				if fly(L[0]): tries[n] = tries.get(n, 0) + (1 if poke(L[1] if L[1] is Vector2 else M.map.spot(L[1])) else 0)
+				return
+			if not photo_ok and G.flag("photo"):
+				if fly("road"): photo_ok = poke(Vector2(500, 655))
+				return
+			far()
+var doing := ""; var menu2 := false; var legs := {}; var tries := {}; var photo_ok := false
+## 用鐘聲之路飛到最近的地方，再走過去
+func fly(m: String) -> bool:
+	if G.S.map == m: return true
+	var best := -1; var bd := 99
+	for i in G.story.ROUTES.size():
+		var a: String = G.story.ROUTES[i][0]; var d := 0; while a != m and d < 30: a = hop(a, m); d += 1
+		if d < bd: bd = d; best = i
+	var e: String = G.S.map; var k := 0; while e != m and k < 30: e = hop(e, m); k += 1
+	if k <= bd + 1: return at(m)
+	if cool < 0: cool = 2; var t: Array = G.story.ROUTES[best]; G.main.go(t[0], t[2], 0)
+	return false
+func poke(p: Vector2) -> bool:
+	for e in G.main.ents: if e.position.distance_to(p) < 1 and e.act.is_valid():
+		if e.position.distance_to(G.main.player.position) < e.near * .95: G.main.interact(e); return true
+		if cool < 0: cool = 1.5; if not G.main.walk_toward(e.position + Vector2(0, 30 if e.position.y < G.main.player.position.y else -14), e): say("走不到 %s@%s" % [p, G.S.map])
+		return false
+	say("沒有東西 %s@%s" % [p, G.S.map]); return true
+## 六則城鎮心事
+func hearts() -> bool:
+	var S: Dictionary = G.S
+	for c in [["plaza", "baiyu", "sq1", 1], ["mist", "fisher", "sq2", 1], ["mist", "tailor", "p1", 1], ["lake", "ticket", "p2", 1], ["road", "kalu", "p3", 1], ["mist", "fisher", "sq2", 2], ["canyon", "fore", "sq3", 1], ["gear", "ami", "sq4", 1], ["snow", "kalu", "sq5", 1], ["snow", "film", "fmok", 1], ["snow", "kalu", "sq5", 2], ["rift", "cage", "sq6", 1]]:
+		if int(S.f.get(c[2], 0)) >= c[3]: continue
+		if doing != c[2] + str(c[3]): doing = c[2] + str(c[3]); say("心事 " + doing)
+		if not at(c[0]): return false
+		if c[1] == "film": for i in 3: if not G.flag("fm%d" % i): use("film%d" % i); return false
+		if c[1] == "kalu" and c[0] == "road": poke(Vector2(855, 640)); return false
+		use(c[1]); return false
+	return true
 func far() -> void:
 	if G.S.map == "lake" and G.main.player.position.x > 700 and G.main.player.position.y < 400: use("back"); return
 	var S: Dictionary = G.S; var L: int = S.f.get("lk", 0); var R: int = S.f.get("rk", 0); var first: String = opt.get("way", "lake")
 	var go: String = first if (L if first == "lake" else R) < 4 else ("rock" if first == "lake" else "lake"); var need: int = int(opt.get("lv4", "19")) + (4 if L >= 4 or R >= 4 else 0)
 	if L >= 4 and R >= 4:
-		for c in [["ford", "chest12", "c12"], ["ford", "chest13", "c13"], ["ford", "iron0", "ir0"], ["hill", "chest14", "c14"], ["hill", "chest15", "c15"], ["hill", "iron1", "ir1"], ["lake", "chest19", "c19"], ["lake", "chest20", "c20"], ["mist", "chest18", "c18"], ["market", "chest10", "c10"], ["market", "chest11", "c11"], ["deep", "chest16", "c16"], ["deep", "chest17", "c17"], ["deep", "iron2", "ir2"], ["canyon", "chest22", "c22"], ["canyon", "chest23", "c23"], ["canyon", "iron3", "ir3"], ["forge", "chest24", "c24"], ["forge", "chest25", "c25"], ["forge", "iron4", "ir4"], ["forge", "tie", "br12"], ["high", "chest26", "c26"], ["high", "chest27", "c27"], ["high", "chest28", "c28"], ["gear", "chest29", "c29"], ["gear", "chest30", "c30"], ["gear", "chest31", "c31"], ["top", "chest32", "c32"], ["snow", "chest33", "c33"], ["snow", "chest34", "c34"], ["snow", "chest35", "c35"], ["snow", "ice0", "ib0"], ["snow", "ice1", "ib1"], ["inn", "chest36", "c36"], ["inn", "chest37", "c37"], ["ice", "chest38", "c38"], ["ice", "chest39", "c39"], ["rift", "chest40", "c40"], ["rift", "chest41", "c41"], ["rift", "chest42", "c42"], ["tower1", "chest43", "c43"], ["tower1", "chest44", "c44"], ["tower2", "chest45", "c45"]]:
+		for c in [["ford", "chest12", "c12"], ["ford", "chest13", "c13"], ["ford", "iron0", "ir0"], ["hill", "chest14", "c14"], ["hill", "chest15", "c15"], ["hill", "iron1", "ir1"], ["lake", "chest19", "c19"], ["lake", "chest20", "c20"], ["mist", "chest18", "c18"], ["market", "chest10", "c10"], ["market", "chest11", "c11"], ["deep", "chest16", "c16"], ["deep", "chest17", "c17"], ["deep", "iron2", "ir2"], ["canyon", "chest22", "c22"], ["canyon", "chest23", "c23"], ["canyon", "iron3", "ir3"], ["forge", "chest24", "c24"], ["forge", "chest25", "c25"], ["forge", "iron4", "ir4"], ["forge", "tie", "br12"], ["high", "chest26", "c26"], ["high", "chest27", "c27"], ["high", "chest28", "c28"], ["gear", "chest29", "c29"], ["gear", "chest30", "c30"], ["gear", "chest31", "c31"], ["top", "chest32", "c32"], ["snow", "chest33", "c33"], ["snow", "chest34", "c34"], ["snow", "chest35", "c35"], ["snow", "ice0", "ib0"], ["snow", "ice1", "ib1"], ["inn", "chest36", "c36"], ["inn", "chest37", "c37"], ["ice", "chest38", "c38"], ["ice", "chest39", "c39"], ["rift", "chest40", "c40"], ["rift", "chest41", "c41"], ["rift", "chest42", "c42"], ["tower1", "chest43", "c43"], ["tower1", "chest44", "c44"], ["tower2", "chest45", "c45"], ["stairs", "chest46", "c46"], ["stairs", "chest47", "c47"], ["stairs", "chest48", "c48"], ["altar", "chest49", "c49"], ["altar", "chest50", "c50"], ["altar", "chest51", "c51"], ["altar", "chest52", "c52"], ["canyon", "left", "c53"]]:
 			if G.flag(c[2]): continue
 			if doing != c[1]: doing = c[1]; say("去拿 " + c[1])
-			if at(c[0]):
+			if (fly(c[0]) if S.ch >= 15 else at(c[0])):
 				if c[0] == "tower1" and inside(G.main.player.position): use("out")
 				else: use(c[1])
 			return

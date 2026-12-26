@@ -234,6 +234,33 @@ if go('tower'):
     for t in range(0,64,16): s.n(3,69,t,6,46)
     for t in range(64): s.n(5,76 if t%2 else 80,t,.2,26)
     s.save('tower')
+# ===== 第九章、終章 =====
+if go('sky'):
+    s=Song(72,64);s.inst(0,46,76,64,95);s.inst(1,52,50,64,105);s.inst(2,73,64,50,95);s.inst(3,14,40,96,100);s.inst(4,42,56,64,85);s.inst(5,49,48,64,100)
+    c=['F','C','Dm','Bb','F','Am','Bb','C'];d=['Dm','Am','Bb','F','Gm','Dm','Bb','C'];al=c+d
+    s.arp(0,al,[0,2,3,4,5,4,3,2],0,v=44,dur=2.2);s.pad(1,al,0,v=36);s.pad(5,d,32,v=34,o=4);s.bass(4,al,[(0,0,4)],0,v=46)
+    s.mel(2,'a4:3 c5:1 g4:4 f4:2 a4 d5:2 f5 e5 d5:4 c5:3 a4:1 e5:2 c5 d5:3 f5:1 e5:4',0,62);s.mel(2,'f5:3 d5:1 e5:2 c5 d5:3 bb4:1 c5:4 bb4:2 d5 f5:2 a5 g5:2 f5 d5 g5:4',32,66)
+    for i,t in enumerate(range(6,64,8)): s.n(3,[84,79,81,86][i%4],t,2,30)
+    s.save('sky')
+if go('final'):
+    s=Song(132,96);s.inst(0,48,86,64,75);s.inst(1,49,60,64,80);s.inst(2,60,80,50,70);s.inst(3,47,96,64,70);s.inst(4,42,84,80,60);s.inst(5,52,62,64,95);s.inst(6,14,48,90,95)
+    c=['Dm','Bb','Gm','A','Dm','C','Bb','A'];d=['F','C','Gm','Dm','Bb','F','Gm','A'];al=c+d+c
+    s.arp(0,al,[0,0,3,0,2,0,3,2],0,v=50,dur=.45);s.pad(1,al,0,v=40);s.bass(4,al,[(0,0,1),(1,0,.5),(1.5,7,.5),(2,0,1),(3,7,1)],0,v=66);s.pad(5,d+c,32,v=44,o=5)
+    a='d4:1.5 f4:.5 a4:2 bb4:1.5 a4:.5 f4:2 g4 bb4 d5:1.5 bb4:.5 a4:4'.replace('g4 bb4','g4:1 bb4:1');b='d5:1.5 e5:.5 f5:2 e5:1.5 d5:.5 c5:2 d5:1.5 c5:.5 bb4:2 a4:4'
+    s.mel(2,a+' '+b,0,78);s.mel(2,'f5:2 a5 g5:1.5 f5:.5 e5:2 d5 bb4 a4:4 bb4:2 d5 c5 f5 g5:1.5 f5:.5 d5:2 e5:4',32,82);s.mel(2,a+' '+b,64,84)
+    for t in range(0,96,4): s.n(3,38,t,1,84);s.n(3,38,t+1.5,.5,56);s.n(3,43,t+2,1,70);s.n(3,38,t+3.5,.5,60)
+    for t in range(0,96,16): s.n(6,74,t,6,48)
+    s.save('final')
+if go('credits'):
+    s=Song(92,136);s.inst(0,0,84,60,75);s.inst(1,48,60,64,90);s.inst(2,73,76,50,85);s.inst(3,42,72,80,75);s.inst(4,46,56,84,85);s.inst(5,52,50,64,100);s.inst(6,60,64,44,80);s.inst(7,14,46,96,95)
+    c=['C','G','Am','F','C','G','F','G'];d=['Am','Em','F','C','F','C','Dm','G'];e=['F','G','Em','Am','F','G','C','C'];al=c+d+c+e+['C','C']
+    s.arp(0,al,[0,2,3,4,3,2,3,2],0,v=50,dur=1.2);s.pad(1,al[8:],32,v=40);s.bass(3,al,[(0,0,2),(2,7,2)],0,v=58);s.pad(5,c+e,64,v=40,o=5)
+    m='g4:1 c5 e5:2 d5:1.5 c5:.5 b4:2 c5:1 b4 a4:2 a4:1 c5 f5:2 e5:1.5 d5:.5 c5:2 d5:1 b4 g4:2 a4:1 c5 f5 e5 d5:4'
+    n='e5:2 a5 g5:1.5 e5:.5 b4:2 a4:1 c5 f5:2 e5:4 f5:1.5 e5:.5 c5:2 e5:1.5 d5:.5 c5:2 d5 f5 g5:4';k='a5:2 f5 g5:1.5 f5:.5 d5:2 e5 g5 a5:4 f5:1 a5 g5 f5 d5:2 b4 c5:8'
+    s.mel(2,m,0,70);s.mel(6,n,32,70);s.mel(2,m,64,76);s.mel(6,m,64,54);s.mel(2,k,96,80)
+    s.arp(4,al[8:],[None,None,5,None,None,None,6,None],32,v=34,dur=1)
+    for t in range(0,136,16): s.n(7,79,t,5,36)
+    s.save('credits')
 # ===== 短曲 =====
 def jin(name,bpm,f): 
     if go(name): s=Song(bpm,1);f(s);s.save(name,loop=False)

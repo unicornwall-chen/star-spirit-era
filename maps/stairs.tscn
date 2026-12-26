@@ -1,0 +1,177 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/stairs.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Stairs" type="Node2D"]
+script = ExtResource("1")
+title = "雲上的階梯"
+person_height = 66.0
+bgm = "sky"
+battle_bg = "bg/altar"
+foggy = false
+monsters = {91: 8,
+151: 6,
+178: 8,
+182: 8,
+208: 8,
+256: 6,
+264: 5,
+271: 5,
+252: 6,
+163: 3,
+127: 3,
+152: 2,
+92: 2,
+179: 2,
+209: 2,
+254: 4,
+263: 3,
+285: 3}
+level_min = 37
+level_max = 40
+max_wild = 6
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+scale = Vector2(0.5, 0.5)
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(400, 756, 430, 726, 500, 706, 640, 700, 680, 726, 700, 756)
+
+[node name="Walk2" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(525, 710, 566, 585, 632, 585, 634, 710)
+
+[node name="Walk3" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(829, 497, 800.6, 553, 723, 594, 617, 609, 511, 594, 433.4, 553, 405, 497, 433.4, 441, 511, 400, 617, 385, 723, 400, 800.6, 441)
+
+[node name="Walk4" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(600, 432, 700, 478, 972, 158, 868, 112)
+
+[node name="Walk5" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(1125, 98, 1106.2, 120, 1055, 136.1, 985, 142, 915, 136.1, 863.8, 120, 845, 98, 863.8, 76, 915, 59.9, 985, 54, 1055, 59.9, 1106.2, 76)
+
+[node name="Walk6" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(250, 505, 440, 498, 445, 530, 252, 542)
+
+[node name="Walk7" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(135, 512, 170, 487, 236, 490, 264, 505, 262, 542, 236, 566, 172, 586, 125, 590, 155, 545)
+
+[node name="Walk8" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(735, 570, 780, 548, 948, 680, 915, 702)
+
+[node name="Walk9" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(1033, 727, 1023.9, 742, 999, 753, 965, 757, 931, 753, 906.1, 742, 897, 727, 906.1, 712, 931, 701, 965, 697, 999, 701, 1023.9, 712)
+
+[node name="Walk10" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(418, 372, 455, 372, 545, 440, 510, 465)
+
+[node name="Walk11" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(408, 335, 450, 325, 462, 376, 415, 376)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Block1" type="Polygon2D" parent="Block"]
+color = Color(1, 0.3, 0.3, 0.5)
+polygon = PackedVector2Array(518, 565, 516.3, 569, 511.5, 571.9, 505, 573, 498.5, 571.9, 493.7, 569, 492, 565, 493.7, 561, 498.5, 558.1, 505, 557, 511.5, 558.1, 516.3, 561)
+
+[node name="Block2" type="Polygon2D" parent="Block"]
+color = Color(1, 0.3, 0.3, 0.5)
+polygon = PackedVector2Array(740, 575, 738.3, 579, 733.5, 581.9, 727, 583, 720.5, 581.9, 715.7, 579, 714, 575, 715.7, 571, 720.5, 568.1, 727, 567, 733.5, 568.1, 738.3, 571)
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Grass1" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(430, 470, 540, 415, 590, 440, 520, 560, 440, 530)
+
+[node name="Grass2" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(720, 470, 800, 450, 815, 520, 730, 560)
+
+[node name="Grass3" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(165, 500, 235, 498, 240, 555, 165, 575)
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="ToTower" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(462, 745, 650, 745, 650, 756, 462, 756)
+script = ExtResource("3")
+to_map = "tower2"
+label = "鐘樓頂端"
+label_at = Vector2(560, 738)
+arrive_at = Vector2(405, 540)
+arrive_dir = 0
+
+[node name="ToAltar" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(925, 54, 1045, 54, 1045, 66, 925, 66)
+script = ExtResource("3")
+to_map = "altar"
+label = "星穹聖壇"
+label_at = Vector2(1000, 52)
+arrive_at = Vector2(440, 700)
+arrive_dir = 1
+
+[node name="Spots" type="Node2D" parent="."]
+
+[node name="sign1" type="Marker2D" parent="Spots"]
+position = Vector2(604, 452)
+gizmo_extents = 24.0
+
+[node name="sign2" type="Marker2D" parent="Spots"]
+position = Vector2(760, 300)
+gizmo_extents = 24.0
+
+[node name="sign3" type="Marker2D" parent="Spots"]
+position = Vector2(872, 176)
+gizmo_extents = 24.0
+
+[node name="empty" type="Marker2D" parent="Spots"]
+position = Vector2(985, 108)
+gizmo_extents = 24.0
+
+[node name="wreath" type="Marker2D" parent="Spots"]
+position = Vector2(716, 520)
+gizmo_extents = 24.0
+
+[node name="chest46" type="Marker2D" parent="Spots"]
+position = Vector2(150, 560)
+gizmo_extents = 24.0
+
+[node name="chest47" type="Marker2D" parent="Spots"]
+position = Vector2(985, 735)
+gizmo_extents = 24.0
+
+[node name="chest48" type="Marker2D" parent="Spots"]
+position = Vector2(436, 346)
+gizmo_extents = 24.0
+
+[node name="hero" type="Marker2D" parent="Spots"]
+position = Vector2(960, 120)
+gizmo_extents = 24.0
+
+[node name="aran" type="Marker2D" parent="Spots"]
+position = Vector2(1010, 130)
+gizmo_extents = 24.0
+
+[node name="xiaoli" type="Marker2D" parent="Spots"]
+position = Vector2(920, 112)
+gizmo_extents = 24.0

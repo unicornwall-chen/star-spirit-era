@@ -7,11 +7,12 @@ const CH := {"hero": ["星羽", "hero", 0], "kid": ["小星羽", "kid", 0], "wom
 	"fisher": ["老漁夫", "fisherman", 1], "jie": ["小杰", "xiaojie", 1], "otter": ["水獺的心聲", "otter", 1], "qinglan": ["清瀾", "qinglan", 1], "klaus": ["克勞斯", "klaus", 1], "xiaoli": ["小璃", "xiaoli", 1],
 	"fore": ["女工頭", "forewoman", 1], "tie": ["赤鋼", "tiechui", 1], "bear": ["黑岩巨熊的心聲", "bear", 1],
 	"yan": ["小焰的心聲", "fox", 1], "mom": ["媽媽", "suqing", 1], "dad": ["爸爸", "luyuan", 1], "leisha": ["雷莎", "leisha", 1], "feng": ["小風", "twins", 1], "lun": ["小輪", "twins", 1], "baker": ["麵包店老闆娘", "baker", 1],
-	"wen": ["溫奶奶", "wen", 1], "xueyin": ["雪音", "xueyin", 1], "wuye": ["霧夜", "wuye", 1], "moer": ["莫爾", "moer", 1], "anya": ["安雅的聲音", "", 1], "pal": ["夥伴的心聲", "", 1]}
+	"wen": ["溫奶奶", "wen", 1], "xueyin": ["雪音", "xueyin", 1], "wuye": ["霧夜", "wuye", 1], "moer": ["莫爾", "moer", 1], "anya": ["安雅的聲音", "", 1], "anya2": ["安雅", "anya", 1], "aster": ["阿斯特", "aster", 1], "eclipse": ["蝕夜", "eclipse", 1], "all": ["所有人", "", 1], "ami": ["阿密", "", 1], "judge": ["裁判", "", 1], "tailor": ["裁縫師", "", 1], "shade": ["幽影狼的心聲", "", 1], "pal": ["夥伴的心聲", "", 1]}
 ## 劇情圖：[直式一開始看哪裡, 直式最後看哪裡]
-const CGS := {"mist": [.28, .72], "deer": [.36, .44], "roll": [.47, .47], "hanky": [.47, .52], "mural": [.2, .62], "two": [.12, .88], "again": [.2, .75], "bridge": [.25, .85], "ayue": [.35, .6], "brow": [.95, .6], "tower": [.4, .62], "foxhand": [.25, .6], "window": [.3, .55], "mural2": [.15, .8], "soup": [.2, .75], "letter": [.42, .62], "anya": [.35, .68]}
+const CGS := {"mist": [.28, .72], "deer": [.36, .44], "roll": [.47, .47], "hanky": [.47, .52], "mural": [.2, .62], "two": [.12, .88], "again": [.2, .75], "bridge": [.25, .85], "ayue": [.35, .6], "brow": [.95, .6], "tower": [.4, .62], "foxhand": [.25, .6], "window": [.3, .55], "mural2": [.15, .8], "soup": [.2, .75], "letter": [.42, .62], "anya": [.35, .68], "lights": [.5, .5], "catch": [.1, .85], "dawn": [.2, .8], "hug": [.35, .5], "climb": [.3, .9]}
 ## 橫式時把圖往上移多少（重點在畫面下方、會被對話框蓋住的圖）
-const CGUP := {"brow": .17, "foxhand": .2, "again": -.03, "bridge": -.1, "ayue": -.2, "tower": .1, "letter": .16}
+const CGUP := {"brow": .17, "foxhand": .2, "again": -.03, "bridge": -.1, "ayue": -.2, "tower": .1, "letter": .16, "climb": .2}
+const CGDROP := ["climb"] ## 反過來：先看下面的人，再慢慢往上帶
 const CGPAN := ["letter", "foxhand", "again", "bridge", "ayue"] ## 先看上半（臉），再慢慢往下帶到手和地上
 var cgm := ShaderMaterial.new()
 ## 文字速度：每個字幾秒、自動播放時每個字多留幾秒
@@ -72,7 +73,7 @@ func _process(dt: float) -> void:
 	var cw := minf(W * .86, 720); ch.size = Vector2(cw, 0); ch.position = Vector2((W - cw) / 2, maxf(20, (H * .5 if not land else H * .4) - ch.get_combined_minimum_size().y / 2))
 	if cgv.visible:
 		cg_t += dt; var c: Array = CGS.get(cg_name, [.3, .7]) # 劇情圖永遠全畫面，不放大頭照
-		if land: var s := maxf(W / 1344, H / 756) * (1.02 + .1 * minf(1, cg_t / 26)); cgi.size = Vector2(1344, 756) * s; var up: float = CGUP.get(cg_name, 0.0); cgi.position = Vector2((W - cgi.size.x) / 2, ((H - cgi.size.y) * (.5 if up == 0 else 1.0) - H * up) * (smoothstep(1.6, 6.5, cg_t) if cg_name in CGPAN else 1.0)); cgi.material = cgm if up > 0 else null
+		if land: var s := maxf(W / 1344, H / 756) * (1.02 + .1 * minf(1, cg_t / 26)); cgi.size = Vector2(1344, 756) * s; var up: float = CGUP.get(cg_name, 0.0); cgi.position = Vector2((W - cgi.size.x) / 2, ((H - cgi.size.y) * (.5 if up == 0 else 1.0) - H * up) * (smoothstep(1.6, 6.5, cg_t) if cg_name in CGPAN else 1.0 - smoothstep(5.0, 11.0, cg_t) if cg_name in CGDROP else 1.0)); cgi.material = cgm if up > 0 else null
 		else: cgi.material = null; var h := box.position.y + 14; cgi.size = Vector2(1344, 756) * h / 756; cgi.position = Vector2(-(cgi.size.x - W) * lerpf(c[0], c[1], smoothstep(2.5, 16.0, cg_t)), 0)
 
 func _dim(p: TextureRect, d: bool) -> void: p.modulate = Color(.5, .5, .5) if d else Color.WHITE

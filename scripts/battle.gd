@@ -72,6 +72,7 @@ func _process(_dt: float) -> void:
 		var up := 112.0 if l == 2 else 14.0; f = W * .56; q = W * .68; av -= up; var room := av - fh - 24 - ch - 8
 		if f + q > room: f = minf(f, W * .97 - cw - 26); q = minf(q, (av - fh - 24) * .56); f = minf(f, av - fh - 24 - q)
 		fm.position = Vector2(W * .97 - f, 24 + fh + maxf(0, room - f - q) * .4); mm.position = Vector2(W * .01, av - q)
+	if B.foe.no == 294 and land: fm.position -= Vector2(f * .22, f * .12); f *= 1.34 # 蝕夜特別大
 	fm.size = Vector2(f, f); mm.size = Vector2(q, q)
 	fc.position = Vector2(clampf(fm.position.x + (f - cw) / 2, 14, A.size.x - cw - 14), maxf(14, fm.position.y + fm.top * f - fh - 8))
 	am.visible = B.get("ally") != null # 一起作戰的夥伴站在我方斜後面
@@ -260,7 +261,7 @@ func award(f: Dictionary) -> void:
 	var live := 0
 	for m in G.S.party:
 		if m.hp <= 0: continue
-		live += 1; var full: bool = B.used.has(m.id); var x := int(G.xp_gain(f, m) * (1.0 if full else .6) * (1.5 if B.tr else 1.0)); m.bond = mini(100, m.bond + (2 if full else 1))
+		live += 1; var full: bool = B.used.has(m.id); var x := int(G.xp_gain(f, m) * (1.0 if full else .8 if G.flag("sq4") else .6) * (1.5 if B.tr else 1.0)); m.bond = mini(100, m.bond + (2 if full else 1))
 		if is_same(m, B.me): await msg("%s得到 %d 點經驗！" % [G.nm(m), x], .85)
 		await add_xp(m, x)
 	if live > 1: await msg("隊伍裡的夥伴也得到了經驗。", .7)
@@ -304,10 +305,16 @@ func _move_btn(b: Button, o: Dictionary, tall: bool, l: int) -> void:
 	if b.disabled: c.modulate.a = .5
 func _moves(m: Dictionary) -> Array:
 	var L := []
-	for w in m.mv: var v: Dictionary = G.M[w[0]]; L.append({"cls": "move", "h": v.n, "t": v.t, "s": ("%s %d" % ["威力", v.w] if v.w else "變化") + "・剩%d" % w[1] if lay() != 3 or size.x > size.y else ("威力%d" % v.w if v.w else "變化"), "e": G.eff(v.t, B.foe.no) if v.w else 1.0, "off": w[1] <= 0})
+	for w in m.mv:
+		if L.size() == B.fogi: L.append({"cls": "move", "h": "？？？", "t": 8, "s": "被霧蓋住了", "e": 1.0, "off": true}); continue
+		var v: Dictionary = G.M[w[0]]; L.append({"cls": "move", "h": v.n, "t": v.t, "s": ("%s %d" % ["威力", v.w] if v.w else "變化") + "・剩%d" % w[1] if lay() != 3 or size.x > size.y else ("威力%d" % v.w if v.w else "變化"), "e": G.eff(v.t, B.foe.no) if v.w else 1.0, "off": w[1] <= 0})
 	return L
 func ask_act() -> Dictionary:
-	var S: Dictionary = G.S
+	var S: Dictionary = G.S; B.fogi = -1
+	if B.forget and G.forgot.has(B.me.id): await recall()
+	if B.fog and randf() < B.fog: # 霧會蓋住一招（至少留一招能用）
+		var c := range(B.me.mv.size()).filter(func(i): return B.me.mv[i][1] > 0)
+		if c.size() > 1: B.fogi = c.pick_random(); await msg("霧蓋住了「%s」。這一回合想不起來怎麼用。" % G.M[B.me.mv[B.fogi][0]].n, .9)
 	while true:
 		var m: Dictionary = B.me; var can: bool = not B.called and (G.has_st(m) or m.hp < G.mx(m) * .5)
 		ml.text = ("卡魯：先用招式，讓牠的體力少一點。" if B.foe.hp > G.mx(B.foe) * .55 else "卡魯：就是現在，打開背包丟晨露球！") if B.tut else G.nm(m) + "要怎麼做？"
@@ -328,6 +335,7 @@ func ask_act() -> Dictionary:
 		elif a == 1:
 			var L := []
 			for k in G.ITEMS:
+				if k == "stew" and S.bag[k] < 1: continue
 				var x: bool = k == "orb" and (B.tr != "" or B.nc); var ds: String = G.ITEMS[k][1]
 				if k == "orb": ds = ("牠現在不想跟任何人走。" if B.nc else "這是別人的夥伴，不能丟。") if x else "等牠體力少一點再丟，比較容易成功。"
 				L.append(G.pan.item(k, "%s × %d" % [G.ITEMS[k][0], S.bag[k]], ds, G.pan.dis(G.pan.key(UI.btn("使用"), k), S.bag[k] < 1 or x)))
@@ -344,6 +352,9 @@ func ask_act() -> Dictionary:
 			B.called = true; await G.hold.call_name("呼喚\n「%s」" % G.nm(m)); m.st = 0; var h := int(G.mx(m) * (.1 + .15 * minf(1, m.bond / 40.0))); m.hp = mini(G.mx(m), m.hp + h); Au.se("heal"); cards(); await msg("%s聽見了你的聲音！體力恢復 %d。" % [G.nm(m), h], 1.3)
 		else: return {"t": "run"}
 	return {}
+## 最終戰：夥伴忘了自己是誰，喊牠的名字
+func recall() -> void:
+	var m: Dictionary = B.me; var n: String = m.nick if m.nick else G.D[m.no].n; ml.text = "牠看著你，不知道自己是誰。"; await pick([{"cls": "cmd", "h": "喊名字", "pri": 1}]); await G.hold.call_name("喊牠的名字\n「%s」" % n); G.forgot.erase(m.id); m.st = 0; m.hp = mini(G.mx(m), m.hp + int(G.mx(m) * .25)); Au.cry(m.no); mm.go({"glow": 2.2}, .12); cards(); await msg("%s想起來了！" % n, 1.1); mm.go({"glow": 1.0}, .2)
 func swap(i: int) -> void:
 	var m: Dictionary = G.S.party[i]; mm.go({"a": 0.0, "off": Vector2(0, .18)}, .24); await G.wait(.26); B.me = m; B.mb = new_st(); B.used[m.id] = 1; cards(); await set_mon(mm, m); await msg("去吧，%s！" % G.nm(m), .6)
 func down(e: Mo) -> void: Au.se("faint"); e.go({"a": 0.0, "off": Vector2(0, .18), "k": .8}, .35)
@@ -352,7 +363,7 @@ func start(o: Dictionary) -> String:
 	var S: Dictionary = G.S; G.busy += 1; var lead = null
 	for m in S.party: if m.hp > 0: lead = m; break
 	if lead == null: G.busy -= 1; return "lose"
-	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": 0.0, "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "calm": 0, "turn": 0}
+	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": o.get("pity", 0.0), "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "fog": o.get("fog", 0.0), "fogi": -1, "forget": o.get("forget", false), "end": "", "calm": 0, "turn": 0}
 	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25) if G.S.map != "rift" else Color.WHITE; visible = true; G.main.hud.visible = false
 	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
 	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else "野生的%s出現了！" % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
@@ -382,6 +393,7 @@ func start(o: Dictionary) -> String:
 		if B.turn == 2 and B.mid.is_valid() and B.me.hp > 0: await B.mid.call(); G.dlg.hush()
 		if B.tick.is_valid() and B.foe.hp > 0 and B.me.hp > 0: await B.tick.call()
 		if B.core == B.foe.no and B.foe.hp > 0: B.foe.hp = maxi(0, B.foe.hp - maxi(1, G.mx(B.foe) / 12)); cards(); fm.go({"glow": 1.8}, .1); await msg("星核燒著牠自己。牠好痛。", .7); fm.go({"glow": 1.0}, .2)
+		if B.end != "": res = B.end; break
 		for m in [B.me, B.foe]:
 			if m.hp > 0 and G.has_st(m) and m.st == "brn": m.hp = maxi(0, m.hp - maxi(1, G.mx(m) / 14)); cards(); await msg(G.nm(m) + "因為灼傷有點痛。", .62)
 		if B.foe.hp <= 0:

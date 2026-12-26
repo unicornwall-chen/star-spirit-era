@@ -21,6 +21,8 @@ func goal() -> Array:
 	return ["試著捕捉鈴獸" if c == 5 and G.S.party.size() < 2 else "第五章" if c == 10 else "第六章" if c == 11 else "第七章" if c == 12 and G.S.f.get("h", 0) else "第八章" if c == 13 and G.S.f.get("t", 0) else "現在", g[c]] if g.has(c) else []
 func lake_goal() -> String: return ["從 1 號林道往東，過溪谷到霧鐘鎮", "從鎮下方的木棧道往琉璃湖畔走", "棧道盡頭有琴聲，去跟清瀾說話", "晚上了。從棧道盡頭渡水，去湖心的祭壇", ""][G.S.f.get("lk", 0)]
 func rock_goal() -> String: return ["從翠影林道左邊的樹叢，一直往北到岩谷", "往山上走，去熔爐找赤鋼師傅", "晚上了。去鐵橋斷掉的地方找赤鋼", "", ""][G.S.f.get("rk", 0)]
+func kalu_away() -> bool: return false
+func closed(_m: String, _to: String) -> bool: return false
 func irons() -> int: return range(5).filter(func(i): return G.flag("ir%d" % i)).size()
 ## 晚上的地圖
 func night(m: String) -> bool: return (m == "inn" and scene == "night") or (m in ["mist", "lake"] and G.S.f.get("lk", 0) == 3) or (m == "canyon" and G.S.f.get("rk", 0) == 2 and scene != "morning")
@@ -65,7 +67,7 @@ func blocked(m: String, to: String) -> String:
 
 # ---------- 地圖上的人與物 ----------
 func put(spot: String, img: String, act := Callable(), o := {}) -> Actor:
-	var a := Actor.new(); a.position = G.main.map.spot(spot); a.id = o.get("id", ""); a.lb = o.get("lb", "說話"); a.near = o.get("near", 78.0); a.solid = o.get("solid", 22.0); a.npc = o.get("npc", true); a.dir = o.get("dir", 0); a.act = act
+	var a := Actor.new(); a.position = o.pos if o.has("pos") else G.main.map.spot(spot); a.id = o.get("id", ""); a.lb = o.get("lb", "說話"); a.near = o.get("near", 78.0); a.solid = o.get("solid", 22.0); a.npc = o.get("npc", true); a.dir = o.get("dir", 0); a.act = act
 	if img: a.setup(img, G.main.map.person_height * o.get("r", 1.15), img.begins_with("walk/")); a.spr.flip_h = o.get("flip", false)
 	if o.get("mark"): a.set_mark("！")
 	G.main.ents.append(a); return a
@@ -101,7 +103,7 @@ func build(m: String) -> void:
 		"road":
 			thing("camp", "休息", 95, camp.bind("world_8")); chest("c2", "chest2", func(): await give("potion", 3)); chest("c3", "chest3", func(): await give("soup", 1))
 			if c == 10 and G.S.f.get("v", 0) == 1: for i in 3: if not G.flag("ls%d" % i): put("lost%d" % i, "mon/%d" % [244, 139, 228][i], lost.bind(i), {"lb": "喊住牠", "near": 78.0, "solid": 20.0, "r": .85, "mark": true})
-			put("kalu_first" if c < 5 else "kalu", "npc/kalu", kalu, {"r": 1.2, "mark": c < 5 or quest() != []})
+			if not kalu_away(): put("kalu_first" if c < 5 else "kalu", "npc/kalu", kalu, {"r": 1.2, "mark": c < 5 or quest() != []})
 			if c == 5: put("aran", "walk/aran", rival, {"id": "aran", "r": 1.1, "mark": true}); put("fox", "mon/4", Callable(), {"id": "fox", "r": .62})
 		"moss":
 			chest("c4", "chest4", func(): await give("cure", 2); await give("orb", 5)); chest("c5", "chest5", func(): await give("soup", 2)); thing("bush", "撥開樹叢" if G.flag("badge1") else "查看", 104, bush)
@@ -284,7 +286,8 @@ func xiaodi() -> void:
 	if G.S.ch == 7:
 		Au.play("flute"); await tell("xiaodi_0"); Au.play(""); await tell("xiaodi_1"); hush(); G.dlg.cg("mural"); await tell("xiaodi_2"); hush(); G.dlg.cg(""); G.S.f.clue1 = 1; G.S.ch = 8; Au.play(G.main.map.bgm); Au.se("got"); await tell("xiaodi_3"); return
 	if G.S.ch >= 13: await tell("xiaodi7")
-	else: await say("xiaodi", "徽章好漂亮！等我找到最後一句，第一個唱給你聽。" if G.S.ch >= 9 else "要聽歌嗎？累的鈴寶聽了會睡得很香喔。", "smile"); Au.play("flute"); hush(); await G.fader.to(true); G.heal_all(); await G.wait(3.0); await G.fader.to(false); await tell("xiaodi_4"); Au.play(G.main.map.bgm)
+	else: await say("xiaodi", "徽章好漂亮！等我找到最後一句，第一個唱給你聽。" if G.S.ch >= 9 else "要聽歌嗎？累的鈴寶聽了會睡得很香喔。", "smile")
+	Au.play("flute"); hush(); await G.fader.to(true); G.heal_all(); await G.wait(3.0); await G.fader.to(false); await tell("xiaodi_4"); Au.play(G.main.map.bgm)
 func linye() -> void:
 	if G.S.ch >= 9: await say("linye", ["樹叢會幫你讓路了。左邊那條小路後面，住著一些很害羞的孩子。", "你的夥伴今天吃飯了嗎？先問這個，再問牠累不累。", "等的時候什麼都不做，是很難的事。你做得到。"].pick_random(), "smile"); await rest(); await tell("linye_0"); return
 	if not G.flag("l1"): await tell("linye_1"); hush(); await G.wait(2.6); await tell("linye_2"); G.S.f.l1 = 1
@@ -545,7 +548,7 @@ func soup() -> void:
 # ---------- 第八章　倒敲的鐘 ----------
 func rift() -> void:
 	var t: int = G.S.f.get("t", 0); put("wuye", "npc/wuye", wuye if t else Callable(), {"id": "wuye", "r": 1.18, "solid": 16.0, "mark": t == 1})
-	if G.S.ch >= 14: put("grave", "walk/klaus", tell.bind("kl_after"), {"r": 1.2})
+	if G.S.ch == 14: put("grave", "walk/klaus", tell.bind("kl_after"), {"r": 1.2})
 	else: thing("grave", "看石碑", 56, tell.bind("grave"))
 	if t < 2: return
 	thing("camp", "休息", 70, func(): await hot("riftcamp", ["rift", 480, 412]))
@@ -596,7 +599,8 @@ func climb() -> void:
 	hush(); await G.main.go("tower2", Vector2(706, 696), 1)
 func tower2() -> void:
 	if G.S.ch == 13: put("klaus", "walk/klaus", Callable(), {"id": "klaus", "r": 1.2, "dir": 1}); return
-	thing("anya", "看看安雅", 60, tell.bind("anya_sleep")); thing("rope", "看鐘繩", 56, tell.bind("rope")); chest("c45", "chest45", func(): await give("orb", 25))
+	if G.S.ch == 14: thing("anya", "看看安雅", 60, tell.bind("anya_sleep"))
+	thing("rope", "看鐘繩", 56, tell.bind("rope")); chest("c45", "chest45", func(): await give("orb", 25))
 func klaus() -> void:
 	var M = G.main; var P: Actor = M.player; var v: float = M.map.person_height * 1.6; var k := find("klaus"); k.solid = 0; for p in M.pals: p.visible = false
 	var H: Vector2 = M.map.spot("hero"); var a := helper("walk/aran", Vector2(690, 730), 1.12, true); var x := helper("walk/xiaoli", Vector2(724, 734), 1.08, true); var y := helper("mon/5", Vector2(708, 742), .8)

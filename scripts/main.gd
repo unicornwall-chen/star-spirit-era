@@ -19,7 +19,7 @@ func _ready() -> void:
 		var n: Control = load("res://scripts/%s.gd" % a[2]).new(); G.set(a[1], n); layer(a[0]).add_child(n)
 	layer(10).add_child(ttl); layer(13).add_child(endc); ttl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.visible = false
 	var tl := layer(30); toastp.add_theme_stylebox_override("panel", UI.box(Color(UI.DEEP, .92), 22, 0, UI.WOOD, 34, 14)); toastl = UI.lab("", 30, Color.WHITE); toastl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; toastp.add_child(toastl); toastp.modulate.a = 0; toastp.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(toastp)
-	G.story = load("res://scripts/story.gd").new(); add_child(G.story)
+	G.story = load("res://scripts/finale.gd").new(); add_child(G.story)
 	title()
 	if "--bot" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tools/bot.gd"): add_child(load("res://tools/bot.gd").new())
 	if "--show" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tools/show.gd"): add_child(load("res://tools/show.gd").new())
@@ -71,13 +71,16 @@ func set_map(n: String, p: Vector2, d := 0) -> void:
 	for w in wild: w.queue_free()
 	wild.clear(); trail.clear(); target = {}; near = null
 	if map: map.queue_free()
-	map = _scene(n).instantiate(); add_child(map); move_child(map, 0)
+	map = _scene(n).instantiate()
+	if n == "canyon" and G.S.ch >= 15: # 鐵橋通車了，可以走到對岸
+		map.get_node("Ground").texture = UI.tex("map/canyon2"); var w := Polygon2D.new(); w.polygon = PackedVector2Array([Vector2(860, 330), Vector2(860, 352), Vector2(800, 376), Vector2(690, 425), Vector2(560, 470), Vector2(420, 505), Vector2(340, 545), Vector2(250, 610), Vector2(170, 640), Vector2(180, 590), Vector2(300, 525), Vector2(390, 472), Vector2(540, 428), Vector2(640, 392), Vector2(770, 350)]); map.get_node("Walk").add_child(w)
+	add_child(map); move_child(map, 0)
 	if n == "plaza" and G.S.ch >= 11: map.get_node("Ground").texture = UI.tex("map/plaza2")
 	G.S.map = n; G.S.x = p.x; G.S.y = p.y; G.S.dir = d
 	if player: player.queue_free()
 	player = Actor.new(); player.setup("walk/kid" if n == "fog" else "walk/hero", map.person_height, true, .24); player.position = p; player.dir = d; actors.add_child(player)
 	mist.visible = map.foggy; RenderingServer.set_default_clear_color(Color("8e9c8c") if map.foggy else UI.DEEP); tint()
-	refresh(); Au.play(map.bgm)
+	refresh(); if not G.story.quiet: Au.play(map.bgm)
 	for i in 4: spawn(true)
 	_camera()
 func tint() -> void: tintc.color = Color(1, .74, .58) if dusk else Color(.52, .6, .92) if G.story.night(G.S.map) else G.story.tint(G.S.map)
@@ -101,7 +104,7 @@ func refresh() -> void:
 	signs.clear()
 	if G.S.ch > 1:
 		for e in map.exits:
-			if e.node.label == "": continue
+			if e.node.label == "" or G.story.closed(G.S.map, e.node.to_map): continue
 			var l := UI.lab(e.node.label, 36, UI.INK, false, UI.bold); l.add_theme_stylebox_override("normal", UI.box(Color("fbf4e2f0"), 16, 4, UI.WOOD, 22, 3)); l.scale = Vector2(.5, .5); l.reset_size(); l.position = e.node.label_at - l.get_combined_minimum_size() * .25; l.theme = UI.theme; marks.add_child(l); signs.append([l, e.node.label_at])
 func free_at(p: Vector2) -> bool:
 	if not map.ground_ok(p): return false
@@ -120,6 +123,7 @@ func spawn(first := false) -> void:
 		for m in map.monsters:
 			q -= map.monsters[m]
 			if q < 0: no = m; break
+		if no == 216 and not G.flag("sq4"): continue # 鐵錨龜：聽完阿密的心事才會出現
 		var a := Actor.new(); a.setup("mon/%d" % no, map.person_height * .72, false, .28); a.no = no; a.area = g; a.position = p; a.wait = randf() * 3; a.cool = 0.0 if first else 1.2; a.modulate.a = 1.0 if first else 0.0
 		a.lv = map.level_max + randi() % 2 if G.D[no].tt > 360 else randi_range(map.level_min, map.level_max); a.lv += G.story.boost(G.S.map); wild.append(a); actors.add_child(a); return
 
@@ -259,7 +263,7 @@ func _move(dt: float) -> void:
 		if trail.is_empty() or trail[-1].distance_to(p) > 4:
 			trail.append(p); if trail.size() > 60: trail.pop_front()
 	for e in map.exits:
-		if not Geometry2D.is_point_in_polygon(p, e.poly): continue
+		if not Geometry2D.is_point_in_polygon(p, e.poly) or G.story.closed(S.map, e.node.to_map): continue
 		var w: String = G.story.blocked(S.map, e.node.to_map); player.position = o if w else p
 		if w == "":
 			var u: Array = G.story.via(S.map, e.node.to_map); if u: go(u[0], u[1], u[2])
@@ -317,7 +321,10 @@ func start_game(s: Dictionary) -> void:
 	G.busy += 1; await G.fader.to(true); G.S = s; G.story.scene = ""; Au.vol()
 	if s.ch < 2: G.busy -= 1; G.fader.modulate.a = 0; G.story.prologue(); return
 	if s.ch >= 10 and s.map == "fog": s.map = "plaza"; s.x = 640; s.y = 440 # 在回憶裡離開遊戲的話，從傍晚接回來
-	ttl.visible = false; hud.visible = true; bm.visible = true; dusk = false; set_map(s.map, Vector2(s.x, s.y), s.dir)
+	if s.ch == 14 and s.f.get("n", 0) == 3: s.map = "altar"; s.x = 722; s.y = 272 # 決戰之後的演出中離開的話，從鐘聲接回來
+	if s.ch == 15 and s.f.get("e", 0) == 0: s.map = "lane"; s.x = 470; s.y = 540
+	if s.ch == 15 and s.f.get("e", 0) == 2: s.map = "plaza"; s.x = 700; s.y = 440
+	hide_buddy = false; G.forgot.clear(); ttl.visible = false; hud.visible = true; bm.visible = true; dusk = false; set_map(s.map, Vector2(s.x, s.y), s.dir)
 	if not map.on_walk(player.position): set_map(s.heal[0], Vector2(s.heal[1], s.heal[2]), 0)
 	G.save(); await G.fader.to(false); G.busy -= 1; G.story.trigger(G.S.map)
 func ending(n: int) -> void:
@@ -325,7 +332,7 @@ func ending(n: int) -> void:
 	var bg := ColorRect.new(); bg.color = Color(UI.DEEP, .93); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.add_child(bg); var S: Dictionary = G.S; var mons := HFlowContainer.new(); mons.alignment = FlowContainer.ALIGNMENT_CENTER
 	var wide := view().x > view().y
 	for p in S.party: mons.add_child(UI.img(UI.mon(p.no), 150 if wide else 170))
-	var a := [UI.lab("第%s章　完" % ["一", "二", "三", "四", "五", "六", "七", "八"][n - 1], 62 if wide else 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab(["", "第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。", "接下來要去哪裡，由你決定。\n琉璃湖：1 號林道往東，過了溪谷就是霧鐘鎮。\n琥珀岩谷：翠影林道左邊的樹叢會讓路，一直往北走。", "琉璃湖這一頁寫完了。", "琥珀岩谷這一頁寫完了。", "每天傍晚，風鈴村的點名多了三個名字。\n阿嵐往高原去了。從琥珀岩谷的山路往北，去找他。", "阿嵐先回家了一趟。前面的路，還有人在等。\n從高原右下角的路往東，去銀雪冰原。", "小璃跟你一起走了。\n從冰原左上角的冰拱門，可以去暗霧裂谷。", "第九章正在製作，會去雲上的聖壇。\n在那之前，可以把 %d 種鈴獸收集完整。" % G.D.size()][n] + (["\n另一邊還有人在等你。", "\n該回風鈴村看看了。"][int(S.ch >= 10)] if n in [3, 4] else ""), 30, Color("d9e6df"), true)]
+	var a := [UI.lab("喚名之森　完" if n == 10 else "第%s章　完" % ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][n - 1], 62 if wide else 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab(["", "第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。", "接下來要去哪裡，由你決定。\n琉璃湖：1 號林道往東，過了溪谷就是霧鐘鎮。\n琥珀岩谷：翠影林道左邊的樹叢會讓路，一直往北走。", "琉璃湖這一頁寫完了。", "琥珀岩谷這一頁寫完了。", "每天傍晚，風鈴村的點名多了三個名字。\n阿嵐往高原去了。從琥珀岩谷的山路往北，去找他。", "阿嵐先回家了一趟。前面的路，還有人在等。\n從高原右下角的路往東，去銀雪冰原。", "小璃跟你一起走了。\n從冰原左上角的冰拱門，可以去暗霧裂谷。", "安雅睡得很安穩。克勞斯和霧夜守著裂谷。\n雲裡的階梯，落在記憶鐘樓的頂端。", "光點都回家了。\n有一扇門，還沒有人敲。", "謝謝你陪星羽走到這裡。\n旅程還沒有結束：守護各地的鈴獸醒了，名冊也還有空白頁。"][n] + (["\n另一邊還有人在等你。", "\n該回風鈴村看看了。"][int(S.ch >= 10)] if n in [3, 4] else ""), 30, Color("d9e6df"), true)]
 	for l in a: if l is Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var b := UI.btn("繼續探索", true, 88 if wide else 104, 36); a.append(b); var v := UI.col(a, 16 if wide else 30); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; var mg := maxf(50, (view().x - (1140 if wide else 1000)) / 2); v.offset_left = mg; v.offset_right = -mg; endc.add_child(v)
 	endc.visible = true; Au.play("ending"); if kb: b.grab_focus()

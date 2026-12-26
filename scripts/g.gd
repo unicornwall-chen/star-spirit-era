@@ -7,7 +7,8 @@ const ITEMS := {
 	"orb": ["晨露球", "裝著巨樹晨露的球，是鈴獸休息的小房子。丟向野生鈴獸，邀牠一起走。戰鬥中使用。", 20],
 	"potion": ["星果回復藥", "恢復 30 點體力。", 15],
 	"cure": ["晨露解毒劑", "解除灼傷、麻痺、睡眠。", 15],
-	"soup": ["梅花暖心湯", "體力全滿，異常全消。", 60]}
+	"soup": ["梅花暖心湯", "體力全滿，異常全消。", 60],
+	"stew": ["沒有藏的湯", "隊伍裡每一隻的體力都恢復，累倒的也會站起來。紅蘿蔔切得很大塊。", 150]}
 var C: Array; var M: Dictionary; var D := {}; var TEXT: Dictionary
 var S := {}
 var busy := 0
@@ -35,9 +36,11 @@ func norm(v: Variant) -> Variant:
 # ---------- 狀態與存檔（格式跟舊網頁版相同，進度可以沿用）----------
 func fresh() -> Dictionary:
 	return {"v": 1, "map": "fog", "x": 662, "y": 40, "dir": 0, "ch": 0, "f": {}, "party": [], "ranch": [],
-		"bag": {"orb": 0, "potion": 0, "cure": 0, "soup": 0}, "coin": 0, "seen": {}, "caught": {},
+		"bag": {"orb": 0, "potion": 0, "cure": 0, "soup": 0, "stew": 0}, "coin": 0, "seen": {}, "caught": {},
 		"opt": {"bgm": 1, "se": 1, "story": 1, "spd": 1, "auto": 0, "bl": 1}, "heal": ["plaza", 1060, 540], "log": [], "play": 0}
-func flag(k: String) -> bool: return bool(S.f.get(k, 0))
+func flag(k: String) -> bool:
+	var v = S.f.get(k, 0)
+	return not v.is_empty() if v is Array or v is String or v is Dictionary else bool(v)
 ## 三格存檔。第 1 格沿用以前的位置，舊進度會自動出現在第 1 格。
 const SLOTS := 3
 var slot := 0
@@ -103,7 +106,8 @@ func stats(m: Dictionary) -> Array:
 	for i in 6: o.append(int((2 * D[m.no].b[i] + m.iv[i]) * m.lv / 100.0) + (5 if i else m.lv + 10))
 	return o
 func mx(m: Dictionary) -> int: return stats(m)[0]
-func nm(m: Dictionary) -> String: return m.nick if m.nick else D[m.no].n
+var forgot := {} ## 最終戰：忘記自己名字的夥伴
+func nm(m: Dictionary) -> String: return "？？？" if forgot.has(m.id) else m.nick if m.nick else D[m.no].n
 func make(no: int, lv: int, o := {}) -> Dictionary:
 	var iv := []
 	for i in 6: iv.append(o.get("iv", randi() % 31))
@@ -142,6 +146,7 @@ func dmg(a: Dictionary, ab: Dictionary, d: Dictionary, db: Dictionary, v: Dictio
 func xp_gain(foe: Dictionary, m: Dictionary) -> int:
 	return maxi(3, int(D[foe.no].tt / 5.0 * foe.lv / 5.0 * pow((2.0 * foe.lv + 10) / (foe.lv + m.lv + 10), 2.5)))
 func item_no(k: String, m: Dictionary) -> String:
+	if k == "stew": return "" if S.party.any(func(q): return q.hp < mx(q) or has_st(q)) else "大家現在都很好。"
 	if k == "cure": return "" if has_st(m) else "牠沒有異常狀態。"
 	if m.hp <= 0: return "牠需要到梅花婆婆那裡休息。"
 	if m.hp >= mx(m) and (k == "potion" or not has_st(m)): return "牠的體力是滿的。" if k == "potion" else "牠現在很好。"
@@ -152,5 +157,6 @@ func use_item(k: String, m: Dictionary) -> void:
 		"potion": m.hp = mini(mx(m), m.hp + 30)
 		"cure": m.st = 0
 		"soup": m.hp = mx(m); m.st = 0
+		"stew": for q in S.party: q.hp = mx(q); q.st = 0
 func wait(s: float) -> void: await get_tree().create_timer(s, true, false, false).timeout
 func toast(t: String) -> void: main.toast(t)
