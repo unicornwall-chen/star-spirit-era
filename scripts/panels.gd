@@ -203,7 +203,14 @@ func sets() -> Variant:
 			_: return k
 	return "x"
 # ---------- 三格存檔 ----------
-func chap(s: Dictionary) -> String: return "第一章　名字" if s.ch < 6 else "第二章　先聽，再說" if s.ch < 9 else "第二章　完成"
+func chap(s: Dictionary) -> String:
+	if s.ch < 6: return "第一章　名字"
+	if s.ch < 9: return "第二章　先聽，再說"
+	var L: int = s.f.get("lk", 0); var R: int = s.f.get("rk", 0)
+	if L >= 4 and R >= 4: return "第四章　完"
+	if L >= 1 and L < 4: return "第三章　不認得的水獺"
+	if R >= 1 and R < 4: return "第四章　第三座橋墩"
+	return "第三章　完" if L >= 4 else "第四章　完" if R >= 4 else "第二章　完"
 func slot_card(i: int, hint := "從這裡開始新的冒險") -> Button:
 	var s: Dictionary = G.read_save(i); var hd := UI.row([UI.lab("第 %d 格" % (i + 1), 34, UI.TEAL, false, UI.kai)]); var a := [hd]
 	if s.is_empty(): a.append_array([UI.img(UI.tex("item/orb"), 96), clabel("空的", 30, UI.MUTE), clabel(hint, 25, UI.MUTE)]); hd.modulate.a = .8
