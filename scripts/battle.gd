@@ -13,7 +13,7 @@ var pan := Panel.new(); var mbox := PanelContainer.new(); var ml: Label; var gri
 
 ## 場上的一隻星靈
 class Mo extends Control:
-	var im := TextureRect.new(); var me := false; var t := randf() * 3; var off := Vector2.ZERO; var k := 1.0; var glow := 1.0; var a := 1.0; var tw: Tween
+	var im := TextureRect.new(); var me := false; var t := randf() * 3; var off := Vector2.ZERO; var k := 1.0; var glow := 1.0; var a := 1.0; var top := 0.0; var tw: Tween
 	func _init(mine: bool) -> void:
 		me = mine; set_meta("shk", Vector2.ZERO); mouse_filter = MOUSE_FILTER_IGNORE; im.mouse_filter = MOUSE_FILTER_IGNORE
 		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; add_child(im)
@@ -26,6 +26,10 @@ class Mo extends Control:
 		if tw: tw.kill()
 		tw = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		for p in props: tw.tween_property(self, p, props[p], d)
+	## 換圖，順便量出圖的頭頂在哪（0＝框的最上面）
+	func show_mon(x: Texture2D) -> void:
+		im.texture = x; var g := x.get_image(); if g.is_compressed(): g.decompress()
+		var s := float(maxi(g.get_width(), g.get_height())); top = clampf((s - g.get_height()) / 2 / s + g.get_used_rect().position.y / s, 0, .5)
 	func reset() -> void: go({"off": Vector2.ZERO, "k": 1.0, "glow": 1.0, "a": 1.0}, .28)
 
 func _ready() -> void:
@@ -56,16 +60,21 @@ func _process(_dt: float) -> void:
 		else: pan.size = Vector2(W, 470 + sb); pan.position = Vector2(0, H - 470 - sb); A.size.y = H - 470 - sb
 	else: bot = sb + ([0, 204, 96, 206] if land else [0, 296, 100, 262])[l]
 	bg.position = k - Vector2(26, 26); bg.size = A.size + Vector2(52, 52)
-	var f: float; var q: float; var ch := mc.size.y
+	# 每隻星靈的情報都放在牠自己頭上：對手在右上、我方在左下
+	var cw := minf(400, A.size.x * (.46 if l == 0 or not land else .3)); fc.size = Vector2(cw, 0); mc.size = Vector2(cw, 0)
+	var fh := fc.size.y; var ch := mc.size.y; var f: float; var q: float; var av := A.size.y - bot
 	if land:
-		f = minf(A.size.y * .46, A.size.x * (.46 if l == 0 else .3)); q = minf((A.size.y - bot) * (.56 if l == 0 else .72), A.size.x * (.54 if l == 0 else .36))
-		fm.position = Vector2(A.size.x * (.97 if l == 0 else .9) - f, H * (.16 if l == 0 else .1)); mm.position = Vector2(A.size.x * (.01 if l == 0 else .1), H - bot - q - H * (.05 if l == 0 else .01))
+		f = minf(av * .62, A.size.x * (.46 if l == 0 else .3)); q = minf(av - ch - 34, A.size.x * (.5 if l == 0 else .36))
+		fm.position = Vector2(A.size.x * (.97 if l == 0 else .9) - f, maxf(24 + fh, A.size.y * .16)); mm.position = Vector2(A.size.x * (.01 if l == 0 else .1), av - q - 8)
 	else:
-		f = minf(W * (.48 if l == 0 else .56), H * .34); q = minf(W * (.56 if l == 0 else .68), H * .36)
-		fm.position = Vector2(W * .97 - f, H * (.13 if l == 0 else .15)); mm.position = Vector2(W * .01, A.size.y - bot - q - (16 if l == 0 else 74 if l != 2 else ch + 30))
-	fm.size = Vector2(f, f); mm.size = Vector2(q, q); fm.position += k * .7; mm.position += k * .7
-	var cw := minf(400, A.size.x * (.5 if l == 0 else .3 if land else .5)); fc.size = Vector2(cw, 0); mc.size = Vector2(cw, 0); fc.position = Vector2(14, 16)
-	mc.position = Vector2(A.size.x - cw - 14, A.size.y - bot - ch - 14) if l != 2 else Vector2(14, H - bot - ch - 10)
+		var up := 112.0 if l == 2 else 14.0; f = W * .56; q = W * .68; av -= up; var room := av - fh - 24 - ch - 8
+		if f + q > room: f = minf(f, W * .97 - cw - 26); q = minf(q, (av - fh - 24) * .56); f = minf(f, av - fh - 24 - q)
+		fm.position = Vector2(W * .97 - f, 24 + fh + maxf(0, room - f - q) * .4); mm.position = Vector2(W * .01, av - q)
+	fm.size = Vector2(f, f); mm.size = Vector2(q, q)
+	fc.position = Vector2(clampf(fm.position.x + (f - cw) / 2, 14, A.size.x - cw - 14), maxf(14, fm.position.y + fm.top * f - fh - 8))
+	var my := maxf(14, mm.position.y + mm.top * q - ch - 8); var mx := clampf(mm.position.x + (q - cw) / 2, 14, A.size.x - cw - 14)
+	if my < fm.position.y + f: mx = maxf(14, minf(mx, fm.position.x - cw - 6)) # 跟對手同高時往左讓開
+	mc.position = Vector2(mx, my); fm.position += k * .7; mm.position += k * .7
 	_place(W, H, H - sb - 14, land, l)
 func _rc(b: Control, x: float, y: float, w: float, h: float) -> void: b.position = Vector2(x, y); b.size = Vector2(w, h)
 func _place(W: float, H: float, bt: float, land: bool, l: int) -> void:
@@ -136,7 +145,7 @@ func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
 	o[1].to(float(m.hp) / h)
 func cards() -> void: card(fc, B.foe, false); card(mc, B.me, true)
 func set_mon(e: Mo, m: Dictionary) -> void:
-	e.im.texture = UI.mon(m.no); e.im.flip_h = e.me != (m.no in FACE_RIGHT); if e.tw: e.tw.kill()
+	e.show_mon(UI.mon(m.no)); e.im.flip_h = e.me != (m.no in FACE_RIGHT); if e.tw: e.tw.kill()
 	e.k = .05; e.glow = 3; e.a = 1; e.off = Vector2.ZERO; e.reset(); Au.cry(m.no); await G.wait(.36)
 func new_st() -> Dictionary: return {"atk": 0, "matk": 0, "def": 0, "res": 0, "spd": 0, "acc": 0}
 func stage(me: bool, k: String, n: int) -> void:

@@ -172,6 +172,7 @@ func find_path(to: Vector2) -> Array:
 	if gs and ids.size() and ids[-1] == goal_c and goal_c != s: ids.remove_at(ids.size() - 1)
 	for c in changed: g.set_point_solid(c, false)
 	var P := []; for i in ids.slice(1): P.append(map.center(i))
+	if P.is_empty() and ids.size() == 1: P.append(map.center(s)) # 已經在最靠近的一格，就站到格子中央（門口才踩得到）
 	var O := []; var cur := player.position; var i := 0
 	while i < P.size():
 		var j := P.size() - 1
@@ -217,7 +218,7 @@ func _move(dt: float) -> void:
 	elif target:
 		var P: Array = target.p; while P.size() > 1 and P[0].distance_to(p) < 9: P.pop_front()
 		var e = target.e if is_instance_valid(target.e) else null
-		if (P.size() < 2 and P[0].distance_to(p) < 6) or (e and e.position.distance_to(p) < e.near * .8):
+		if (P.size() < 2 and P[0].distance_to(p) < 1.5) or (e and e.position.distance_to(p) < e.near * .8):
 			target = {}; moving = false; if e: interact(e)
 			return
 		v = (P[0] - p).normalized(); exact = true
