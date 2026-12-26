@@ -1,7 +1,7 @@
 extends Node
 ## 自動試玩：從頭玩到第二章結束，過程截圖。只給開發測試用，不會匯出。
 ## 用法：godot --path . -- --bot --speed=8 --out=/tmp/shots [--save=存檔.json] [--want=4] [--stop=10]
-var opt := {}; var shots := {}; var tick := 0.0; var cool := 0.0; var log_ch := -1; var stuck := 0.0; var lastp := Vector2.ZERO; var tour := 0; var menu_done := false; var fights := 0; var loses := 0; var started := false; var seen_txt := {}; var evo_n := 0; var real := 0.0; var ran := false; var shooting := 0
+var log_lr := ""; var opt := {}; var shots := {}; var tick := 0.0; var cool := 0.0; var log_ch := -1; var stuck := 0.0; var lastp := Vector2.ZERO; var tour := 0; var menu_done := false; var fights := 0; var loses := 0; var started := false; var seen_txt := {}; var evo_n := 0; var real := 0.0; var ran := false; var shooting := 0
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if "=" in a: opt[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
 	Engine.time_scale = float(opt.get("speed", "1")); process_mode = PROCESS_MODE_ALWAYS; RenderingServer.render_loop_enabled = false
@@ -27,6 +27,8 @@ func _process(dt: float) -> void:
 	tick = .12; var S: Dictionary = G.S; var M = G.main
 	if real > float(opt.get("limit", "6000")): say("逾時！ch=%s map=%s busy=%s" % [S.ch, S.map, G.busy]); shots.erase("timeout"); await shot("timeout"); get_tree().quit(1); return
 	if S.ch != log_ch: log_ch = S.ch; say("進度 ch=%d 地圖=%s 隊伍=%s" % [S.ch, S.map, S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv])]); if S.ch >= int(opt.get("stop", "99")): get_tree().quit(0); return
+	var lr := "湖%s 岩%s" % [S.f.get("lk", 0), S.f.get("rk", 0)]
+	if S.ch >= 9 and lr != log_lr: log_lr = lr; say("%s 隊伍=%s 種=%d 餘球%d" % [lr, S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv]), G.spc(), S.bag.orb])
 	if M.ttl.visible:
 		if G.busy or started: return
 		shot("title"); if cool < -2.5:
@@ -45,6 +47,8 @@ func _process(dt: float) -> void:
 		var i := 0
 		if b[0] == "整理隊伍和牧場": i = 1
 		if b[0] == "看看鈴獸牧場": i = 1
+		if b[0] == "你不壞。" and opt.has("alt"): i = 1
+		if b[0] == "第三座橋墩怎麼了？" and opt.has("alt"): i = 1
 		if b[0] == "我來跟牠打。": i = 0 if opt.has("fightturtle") else 1
 		G.dlg.chosen.emit(i)
 	elif G.dlg.active():
@@ -120,10 +124,20 @@ func to(m: String) -> void:
 	for e in G.main.map.exits: if e.node.to_map == m:
 		var c := Vector2.ZERO; for v in e.poly: c += v / e.poly.size()
 		G.main.walk_toward(c); return
-const NEXT := {"plaza": {"lane": "lane", "*": "road"}, "lane": {"*": "plaza"}, "road": {"plaza": "plaza", "lane": "plaza", "*": "moss"}, "moss": {"plaza": "road", "road": "road", "*": "ruins"}, "ruins": {"hall": "hall", "*": "moss"}, "hall": {"*": "ruins"}, "glade": {"*": "moss"}}
+const ROADS := {"plaza": ["lane", "road", "market"], "market": ["plaza"], "lane": ["plaza"], "road": ["plaza", "moss", "ford"], "ford": ["road", "hill", "mist"], "hill": ["ford"], "mist": ["ford", "lake"], "lake": ["mist"], "moss": ["road", "ruins", "glade"], "ruins": ["moss", "hall"], "hall": ["ruins"], "glade": ["moss", "deep"], "deep": ["glade", "canyon"], "canyon": ["deep", "forge"], "forge": ["canyon"]}
+func hop(a: String, b: String) -> String:
+	var q := [[a]]; var done := {a: 1}
+	while q.size():
+		var p: Array = q.pop_front()
+		if p[-1] == b: return p[1] if p.size() > 1 else a
+		for n in ROADS[p[-1]]: if not done.has(n): done[n] = 1; q.append(p + [n])
+	return a
 func at(m: String) -> bool:
 	if G.S.map == m: return true
-	to(NEXT[G.S.map].get(m, NEXT[G.S.map]["*"])); return false
+	var n := hop(G.S.map, m)
+	if G.S.map == "moss" and n == "glade": use("bush")
+	else: to(n)
+	return false
 func hurt() -> bool: return G.S.party.filter(func(m): return m.hp > G.mx(m) * .45).size() < maxi(1, G.S.party.size() / 2)
 func hunt(m: String) -> void:
 	if not at(m): return
@@ -135,9 +149,14 @@ func _walk() -> void:
 	var S: Dictionary = G.S; var M = G.main; shot("map_%s" % S.map, 2.5); if shooting: return
 	if M.player.position.distance_to(lastp) < 1: stuck += .12
 	else: stuck = 0; lastp = M.player.position
-	if stuck > 12: say("卡住 map=%s ch=%d pos=%s target=%s" % [S.map, S.ch, M.player.position, M.target]); stuck = 0; await shot("stuck%d" % shots.size()); M.target = {}; cool = 0
+	if stuck > 12: say("卡住 map=%s ch=%d pos=%s target=%s hurt=%s wild=%s cool=%.1f exits=%s" % [S.map, S.ch, M.player.position, M.target, hurt(), M.wild.map(func(w): return M.find_path(w.position).size()), cool, M.map.exits.map(func(e): return M.find_path(e.poly[0]).size())]); stuck = 0; await shot("stuck%d" % shots.size()); M.target = {}; cool = 0
 	if S.ch >= 5 and hurt():
 		if S.map in ["road", "glade"]: use("camp")
+		elif S.map in ["mist", "lake"]:
+			if at("mist"): use("house")
+		elif S.map in ["canyon", "forge"] and S.f.get("rk", 0) != 2:
+			if at("canyon"): use("tent")
+		elif S.map in ["deep", "canyon", "forge"]: at("glade")
 		elif S.map == "ruins" and S.ch >= 8: use("xiaodi")
 		else: at("road")
 		return
@@ -162,13 +181,39 @@ func _walk() -> void:
 			if top() < int(opt.get("lv2", "15")): hunt("moss" if top() < 11 else "ruins")
 			elif at("hall"): use("linye")
 		9:
-			if tour < 5 and S.map != "glade":
-				if at("moss"): use("bush")
-			elif tour == 2: tour = 3; tourq = ["team", 0, "b", "b", "dex", 1, "b", "b", "bag", "b", "x"]; shots.erase("panel_名冊"); shots.erase("panel_隊伍"); M.open_menu()
-			elif not G.flag("c9"): use("chest9")
-			elif not G.flag("c8"): use("chest8")
+			if not G.flag("c9"):
+				if at("glade"): use("chest9")
+			elif not G.flag("c8"):
+				if at("glade"): use("chest8")
 			elif S.party.size() < 6: hunt("glade")
-			elif top() < int(opt.get("lv3", "17")): hunt("glade")
-			else: say("完成！結伴 %d 種，隊伍 %s，輸 %d 場" % [G.spc(), S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv]), loses]); get_tree().quit(0)
+			else: far()
+		10: far()
+var doing := ""
+func far() -> void:
+	if G.S.map == "lake" and G.main.player.position.x > 700 and G.main.player.position.y < 400: use("back"); return
+	var S: Dictionary = G.S; var L: int = S.f.get("lk", 0); var R: int = S.f.get("rk", 0); var first: String = opt.get("way", "lake")
+	var go: String = first if (L if first == "lake" else R) < 4 else ("rock" if first == "lake" else "lake"); var need: int = int(opt.get("lv4", "19")) + (4 if L >= 4 or R >= 4 else 0)
+	if L >= 4 and R >= 4:
+		for c in [["ford", "chest12", "c12"], ["ford", "chest13", "c13"], ["ford", "iron0", "ir0"], ["hill", "chest14", "c14"], ["hill", "chest15", "c15"], ["hill", "iron1", "ir1"], ["lake", "chest19", "c19"], ["lake", "chest20", "c20"], ["mist", "chest18", "c18"], ["market", "chest10", "c10"], ["market", "chest11", "c11"], ["deep", "chest16", "c16"], ["deep", "chest17", "c17"], ["deep", "iron2", "ir2"], ["canyon", "chest22", "c22"], ["canyon", "chest23", "c23"], ["canyon", "iron3", "ir3"], ["forge", "chest24", "c24"], ["forge", "chest25", "c25"], ["forge", "iron4", "ir4"], ["forge", "tie", "br12"]]:
+			if G.flag(c[2]): continue
+			if doing != c[1]: doing = c[1]; say("去拿 " + c[1])
+			if at(c[0]): use(c[1])
+			return
+		say("完成！結伴 %d 種，隊伍 %s，輸 %d 場" % [G.spc(), S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv]), loses]); get_tree().quit(0); return
+	if go == "lake":
+		match L:
+			0: at("mist")
+			1: if at("lake"): use("jie")
+			2:
+				if top() < need: hunt("lake")
+				elif at("lake"): use("qing2")
+			3: if at("lake"): use("cross")
+	else:
+		match R:
+			0: at("canyon")
+			1:
+				if top() < need: hunt("canyon")
+				elif at("forge"): use("tie")
+			2: if at("canyon"): use("edge")
 func use_done(ok: bool) -> void:
 	if ok and cool < 0: use("turtle")

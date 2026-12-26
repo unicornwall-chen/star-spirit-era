@@ -75,17 +75,18 @@ func set_map(n: String, p: Vector2, d := 0) -> void:
 	G.S.map = n; G.S.x = p.x; G.S.y = p.y; G.S.dir = d
 	if player: player.queue_free()
 	player = Actor.new(); player.setup("walk/kid" if n == "fog" else "walk/hero", map.person_height, true, .24); player.position = p; player.dir = d; actors.add_child(player)
-	mist.visible = map.foggy; RenderingServer.set_default_clear_color(Color("8e9c8c") if map.foggy else UI.DEEP); tintc.color = Color(1, .74, .58) if dusk else Color.WHITE
+	mist.visible = map.foggy; RenderingServer.set_default_clear_color(Color("8e9c8c") if map.foggy else UI.DEEP); tint()
 	refresh(); Au.play(map.bgm)
 	for i in 4: spawn(true)
 	_camera()
+func tint() -> void: tintc.color = Color(1, .74, .58) if dusk else Color(.52, .6, .92) if G.story.night(G.S.map) else Color.WHITE
 func go(n: String, p: Vector2, d: int) -> void:
 	G.busy += 1; target = {}; joy = {}; moving = false; await G.fader.to(true); set_map(n, p, d); await G.fader.to(false); G.busy -= 1
-	loc.text = map.title; var t := create_tween(); t.tween_property(loc, "modulate:a", 1.0, .4); t.tween_interval(1.4); t.tween_property(loc, "modulate:a", 0.0, .5); G.save()
+	loc.text = map.title; var t := create_tween(); t.tween_property(loc, "modulate:a", 1.0, .4); t.tween_interval(1.4); t.tween_property(loc, "modulate:a", 0.0, .5); G.save(); G.story.trigger(n)
 func refresh() -> void:
 	if not map: return
 	for e in ents: e.queue_free()
-	ents.clear(); near = null; G.story.build(G.S.map)
+	ents.clear(); near = null; tint(); G.story.build(G.S.map)
 	for e in ents: actors.add_child(e)
 	var g: Array = G.story.goal(); goal.visible = g.size() > 0
 	if g: goal_a.text = g[0]; goal_b.text = g[1]
@@ -116,7 +117,7 @@ func spawn(first := false) -> void:
 			q -= map.monsters[m]
 			if q < 0: no = m; break
 		var a := Actor.new(); a.setup("mon/%d" % no, map.person_height * .72, false, .28); a.no = no; a.area = g; a.position = p; a.wait = randf() * 3; a.cool = 0.0 if first else 1.2; a.modulate.a = 1.0 if first else 0.0
-		a.lv = map.level_max + randi() % 2 if G.D[no].tt > 360 else randi_range(map.level_min, map.level_max); wild.append(a); actors.add_child(a); return
+		a.lv = map.level_max + randi() % 2 if G.D[no].tt > 360 else randi_range(map.level_min, map.level_max); a.lv += G.story.boost(G.S.map); wild.append(a); actors.add_child(a); return
 
 # ---------- 操作 ----------
 func _unhandled_input(e: InputEvent) -> void:
@@ -166,13 +167,21 @@ func find_path(to: Vector2) -> Array:
 		for j in range(a.y, b.y + 1): for i in range(a.x, b.x + 1):
 			var c := Vector2i(i, j)
 			if not g.is_point_solid(c) and not free_at(map.center(c)): g.set_point_solid(c); changed.append(c)
-	var s: Vector2i = cell.call(player.position); var solid := g.is_point_solid(s); g.set_point_solid(s, false)
+	var s: Vector2i = cell.call(player.position)
+	if g.is_point_solid(s): # 站在路邊、這一格中央不能站：改從旁邊最近的一格出發，不然會四面都是牆
+		var bd := 1e9; var s0 := s
+		for j in range(-2, 3): for i in range(-2, 3):
+			var c := s0 + Vector2i(i, j)
+			if not Rect2i(Vector2i.ZERO, map.GRID).has_point(c) or g.is_point_solid(c): continue
+			var d: float = map.center(c).distance_to(player.position) + (0.0 if clear_line(player.position, map.center(c)) else 30.0)
+			if d < bd: bd = d; s = c
+	var solid := g.is_point_solid(s); g.set_point_solid(s, false)
 	# 目的地本身不能站時，改走到最靠近的地方
 	var goal_c: Vector2i = cell.call(to); var gs := g.is_point_solid(goal_c); g.set_point_solid(goal_c, false)
 	var ids := g.get_id_path(s, goal_c, true); g.set_point_solid(goal_c, gs); g.set_point_solid(s, solid)
 	if gs and ids.size() and ids[-1] == goal_c and goal_c != s: ids.remove_at(ids.size() - 1)
 	for c in changed: g.set_point_solid(c, false)
-	var P := []; for i in ids.slice(1): P.append(map.center(i))
+	var P := []; for i in ids.slice(1 if s == cell.call(player.position) else 0): P.append(map.center(i))
 	if P.is_empty() and ids.size() == 1: P.append(map.center(s)) # 已經在最靠近的一格，就站到格子中央（門口才踩得到）
 	var O := []; var cur := player.position; var i := 0
 	while i < P.size():
@@ -293,7 +302,7 @@ func new_game(i: int) -> void:
 	G.slot = i; dusk = false; G.story.prologue()
 func load_into(i: int, d: Dictionary) -> void: G.put(i, d); G.slot = i; start_game(G.read_save(i))
 func start_game(s: Dictionary) -> void:
-	G.busy += 1; await G.fader.to(true); G.S = s; Au.vol()
+	G.busy += 1; await G.fader.to(true); G.S = s; G.story.scene = ""; Au.vol()
 	if s.ch < 2: G.busy -= 1; G.fader.modulate.a = 0; G.story.prologue(); return
 	ttl.visible = false; hud.visible = true; bm.visible = true; dusk = false; set_map(s.map, Vector2(s.x, s.y), s.dir)
 	if not map.on_walk(player.position): set_map(s.heal[0], Vector2(s.heal[1], s.heal[2]), 0)
@@ -301,10 +310,11 @@ func start_game(s: Dictionary) -> void:
 func ending(n: int) -> void:
 	G.save(); for c in endc.get_children(): c.queue_free()
 	var bg := ColorRect.new(); bg.color = Color(UI.DEEP, .93); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.add_child(bg); var S: Dictionary = G.S; var mons := HFlowContainer.new(); mons.alignment = FlowContainer.ALIGNMENT_CENTER
-	for p in S.party: mons.add_child(UI.img(UI.mon(p.no), 170))
-	var a := [UI.lab("第%s章　完" % ["一", "二"][n - 1], 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab("第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。" if n == 1 else "試玩版到這裡。翠影林道左邊的樹叢現在會讓路，後面的林間密徑住著比較少見的鈴獸，可以把 42 種收集完整。", 30, Color("d9e6df"), true)]
+	var wide := view().x > view().y
+	for p in S.party: mons.add_child(UI.img(UI.mon(p.no), 150 if wide else 170))
+	var a := [UI.lab("第%s章　完" % ["一", "二", "三", "四"][n - 1], 62 if wide else 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab(["", "第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。", "接下來要去哪裡，由你決定。\n琉璃湖：1 號林道往東，過了溪谷就是霧鐘鎮。\n琥珀岩谷：翠影林道左邊的樹叢會讓路，一直往北走。", "琉璃湖這一頁寫完了。", "琥珀岩谷這一頁寫完了。"][n] + (["\n另一邊還有人在等你。", "\n第五章正在製作。在那之前，可以幫赤鋼找好鐵、把 %d 種鈴獸收集完整。" % G.D.size()][int(S.ch >= 10)] if n > 2 else ""), 30, Color("d9e6df"), true)]
 	for l in a: if l is Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var b := UI.btn("繼續探索", true, 104, 36); a.append(b); var v := UI.col(a, 30); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; var mg := maxf(50, (view().x - 1000) / 2); v.offset_left = mg; v.offset_right = -mg; endc.add_child(v)
+	var b := UI.btn("繼續探索", true, 88 if wide else 104, 36); a.append(b); var v := UI.col(a, 16 if wide else 30); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; var mg := maxf(50, (view().x - (1140 if wide else 1000)) / 2); v.offset_left = mg; v.offset_right = -mg; endc.add_child(v)
 	endc.visible = true; Au.play("ending"); if kb: b.grab_focus()
 	await b.pressed; Au.se("ok"); endc.visible = false; Au.play(map.bgm)
 func _notification(w: int) -> void:

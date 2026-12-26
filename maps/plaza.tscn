@@ -7,7 +7,7 @@
 [node name="Plaza" type="Node2D"]
 script = ExtResource("1")
 title = "風鈴村"
-person_height = 76.0
+person_height = 70.0
 bgm = "village"
 battle_bg = "bg/meadow"
 foggy = false
@@ -48,6 +48,16 @@ label = "1 號林道"
 label_at = Vector2(468, 128)
 arrive_at = Vector2(620, 700)
 arrive_dir = 1
+
+[node name="ToMarket" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(1172, 505, 1200, 505, 1200, 565, 1172, 565)
+script = ExtResource("3")
+to_map = "market"
+label = "溪畔市集"
+label_at = Vector2(1150, 512)
+arrive_at = Vector2(40, 428)
+arrive_dir = 3
 
 [node name="Spots" type="Node2D" parent="."]
 

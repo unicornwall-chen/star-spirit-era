@@ -7,7 +7,7 @@
 [node name="Ruins" type="Node2D"]
 script = ExtResource("1")
 title = "青苔遺跡"
-person_height = 88.0
+person_height = 78.0
 bgm = "moss"
 battle_bg = "map/moss"
 foggy = false

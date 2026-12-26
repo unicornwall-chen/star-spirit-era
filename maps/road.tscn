@@ -7,7 +7,7 @@
 [node name="Road" type="Node2D"]
 script = ExtResource("1")
 title = "1 號林道"
-person_height = 94.0
+person_height = 82.0
 bgm = "road"
 battle_bg = "bg/meadow"
 foggy = false
@@ -115,15 +115,15 @@ label_at = Vector2(566, 66)
 arrive_at = Vector2(610, 700)
 arrive_dir = 1
 
-[node name="ToClosed2" type="Polygon2D" parent="Exits"]
+[node name="ToFord" type="Polygon2D" parent="Exits"]
 color = Color(1, 0.85, 0.2, 0.5)
 polygon = PackedVector2Array(1180, 450, 1205, 450, 1205, 495, 1180, 495)
 script = ExtResource("3")
-to_map = ""
-label = "霧鐘鎮"
+to_map = "ford"
+label = "溪谷"
 label_at = Vector2(1165, 452)
-arrive_at = Vector2(0, 0)
-arrive_dir = 0
+arrive_at = Vector2(42, 425)
+arrive_dir = 3
 
 [node name="Spots" type="Node2D" parent="."]
 

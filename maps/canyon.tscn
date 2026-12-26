@@ -1,0 +1,142 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/canyon.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Canyon" type="Node2D"]
+script = ExtResource("1")
+title = "琥珀岩谷"
+person_height = 72.0
+bgm = "canyon"
+battle_bg = "bg/canyon"
+foggy = false
+monsters = {34: 9,
+106: 8,
+206: 8,
+190: 7,
+188: 7,
+224: 7,
+25: 6,
+172: 7,
+115: 5,
+260: 2,
+35: 2,
+107: 2,
+207: 1}
+level_min = 15
+level_max = 19
+max_wild = 6
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+scale = Vector2(0.5, 0.5)
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(495, 18, 500, 0, 560, 0, 620, 40, 690, 75, 700, 120, 745, 172, 800, 208, 860, 222, 915, 222, 1000, 235, 1060, 225, 1140, 215, 1200, 170, 1245, 130, 1278, 135, 1265, 165, 1210, 205, 1150, 240, 1130, 280, 1160, 320, 1180, 380, 1220, 430, 1290, 460, 1344, 465, 1344, 515, 1260, 502, 1190, 450, 1150, 390, 1110, 330, 1060, 290, 1000, 290, 950, 265, 880, 234, 800, 230, 745, 226, 700, 185, 650, 140, 640, 90, 560, 45)
+
+[node name="Walk2" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(1000, 288, 950, 262, 900, 290, 765, 342, 745, 365, 778, 386, 900, 332, 985, 302)
+
+[node name="Walk3" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(1150, 312, 1230, 320, 1250, 360, 1290, 420, 1300, 462, 1220, 432, 1178, 382)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Grass1" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(1165, 330, 1228, 330, 1280, 420, 1288, 452, 1215, 420)
+
+[node name="Grass2" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(585, 30, 680, 80, 695, 130, 755, 168, 740, 215, 665, 145, 645, 90)
+
+[node name="Grass3" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(1005, 245, 1135, 225, 1118, 285, 1015, 282)
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="ToDeep" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(1330, 460, 1344, 460, 1344, 520, 1330, 520)
+script = ExtResource("3")
+to_map = "deep"
+label = "翠影林道"
+label_at = Vector2(1300, 455)
+arrive_at = Vector2(1015, 240)
+arrive_dir = 0
+
+[node name="ToForge" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(488, 0, 562, 0, 560, 16, 492, 20)
+script = ExtResource("3")
+to_map = "forge"
+label = "熾爐試煉堂"
+label_at = Vector2(545, 34)
+arrive_at = Vector2(675, 715)
+arrive_dir = 1
+
+[node name="ToHigh" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(1240, 126, 1282, 126, 1276, 158, 1252, 158)
+script = ExtResource("3")
+to_map = ""
+label = "高原山路"
+label_at = Vector2(1225, 165)
+arrive_at = Vector2(0, 0)
+arrive_dir = 0
+
+[node name="Spots" type="Node2D" parent="."]
+
+[node name="fore" type="Marker2D" parent="Spots"]
+position = Vector2(985, 258)
+gizmo_extents = 24.0
+
+[node name="tent" type="Marker2D" parent="Spots"]
+position = Vector2(1150, 232)
+gizmo_extents = 24.0
+
+[node name="edge" type="Marker2D" parent="Spots"]
+position = Vector2(782, 366)
+gizmo_extents = 24.0
+
+[node name="hero" type="Marker2D" parent="Spots"]
+position = Vector2(850, 338)
+gizmo_extents = 24.0
+
+[node name="aran_far" type="Marker2D" parent="Spots"]
+position = Vector2(1010, 284)
+gizmo_extents = 24.0
+
+[node name="aran_near" type="Marker2D" parent="Spots"]
+position = Vector2(915, 315)
+gizmo_extents = 24.0
+
+[node name="table" type="Marker2D" parent="Spots"]
+position = Vector2(1050, 262)
+gizmo_extents = 24.0
+
+[node name="chest22" type="Marker2D" parent="Spots"]
+position = Vector2(660, 96)
+gizmo_extents = 24.0
+
+[node name="chest23" type="Marker2D" parent="Spots"]
+position = Vector2(1240, 350)
+gizmo_extents = 24.0
+
+[node name="iron3" type="Marker2D" parent="Spots"]
+position = Vector2(1210, 200)
+gizmo_extents = 24.0
+
+[node name="gap" type="Marker2D" parent="Spots"]
+position = Vector2(790, 362)
+gizmo_extents = 24.0

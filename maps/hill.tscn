@@ -1,0 +1,112 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/hill.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Hill" type="Node2D"]
+script = ExtResource("1")
+title = "瞭望丘"
+person_height = 70.0
+bgm = "road"
+battle_bg = "bg/meadow"
+foggy = false
+monsters = {234: 8,
+73: 8,
+52: 7,
+236: 8,
+212: 7,
+250: 6,
+13: 5,
+103: 6,
+46: 5,
+14: 3,
+74: 2}
+level_min = 9
+level_max = 13
+max_wild = 5
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+scale = Vector2(0.5, 0.5)
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(520, 756, 570, 695, 690, 635, 780, 600, 850, 575, 960, 560, 1040, 520, 1060, 480, 1010, 450, 960, 450, 850, 470, 800, 500, 760, 525, 640, 525, 520, 545, 400, 540, 310, 520, 250, 470, 200, 440, 180, 400, 200, 350, 270, 305, 320, 292, 330, 305, 250, 350, 235, 400, 270, 450, 330, 490, 420, 512, 560, 505, 680, 490, 760, 460, 790, 440, 880, 425, 1000, 415, 1060, 405, 1095, 400, 1110, 440, 1090, 510, 1040, 560, 960, 600, 880, 620, 760, 660, 720, 700, 700, 756)
+
+[node name="Walk2" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(760, 515, 830, 495, 858, 578, 795, 600)
+
+[node name="Walk3" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(748, 408, 792, 384, 820, 440, 770, 462)
+
+[node name="Walk4" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(360, 360, 450, 345, 520, 330, 570, 335, 640, 365, 780, 365, 802, 390, 760, 412, 700, 388, 600, 402, 500, 422, 420, 422, 370, 395)
+
+[node name="Walk5" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(518, 305, 560, 285, 608, 315, 570, 345, 518, 338)
+
+[node name="Walk6" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(480, 230, 560, 205, 640, 225, 720, 245, 750, 255, 650, 280, 600, 285, 560, 297, 518, 308, 490, 270)
+
+[node name="Walk7" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(780, 368, 810, 340, 880, 300, 940, 260, 970, 290, 930, 350, 860, 380, 802, 392)
+
+[node name="Walk8" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(350, 300, 400, 240, 470, 215, 480, 290, 455, 348, 430, 348, 420, 318, 370, 320)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Grass1" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(810, 350, 880, 305, 938, 268, 962, 290, 925, 345, 850, 375)
+
+[node name="Grass2" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(360, 300, 405, 248, 465, 225, 470, 290, 430, 312)
+
+[node name="Grass3" type="Polygon2D" parent="Grass"]
+color = Color(0.3, 1, 0.3, 0.35)
+polygon = PackedVector2Array(330, 498, 560, 512, 700, 495, 640, 520, 420, 535)
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="ToFord" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(515, 742, 705, 742, 705, 760, 515, 760)
+script = ExtResource("3")
+to_map = "ford"
+label = "溪谷段"
+label_at = Vector2(610, 728)
+arrive_at = Vector2(897, 192)
+arrive_dir = 0
+
+[node name="Spots" type="Node2D" parent="."]
+
+[node name="chest14" type="Marker2D" parent="Spots"]
+position = Vector2(1078, 418)
+gizmo_extents = 24.0
+
+[node name="chest15" type="Marker2D" parent="Spots"]
+position = Vector2(655, 240)
+gizmo_extents = 24.0
+
+[node name="view" type="Marker2D" parent="Spots"]
+position = Vector2(585, 240)
+gizmo_extents = 24.0
+
+[node name="iron1" type="Marker2D" parent="Spots"]
+position = Vector2(395, 385)
+gizmo_extents = 24.0

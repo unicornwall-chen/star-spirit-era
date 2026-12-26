@@ -4,11 +4,11 @@ signal act(i: int)
 const STR := {"atk": "物攻", "matk": "法攻", "def": "物防", "res": "法防", "spd": "速度", "acc": "命中"}
 var B := {}
 ## 原圖臉朝右的鈴獸（其他都朝左）。戰鬥時我方一律朝右、對手一律朝左。
-const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 166, 251, 286]
+const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 54, 67, 68, 73, 74, 94, 95, 97, 98, 166, 173, 188, 205, 232, 235, 251, 280, 286]
 ## 戰鬥版面：0 原版、1 底部細列、2 浮動圓鈕、3 招式牌
 const LAYOUTS := ["原版", "底部細列", "浮動圓鈕", "招式牌"]
 var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: TextureRect
-var fm: Mo; var mm: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
+var fm: Mo; var mm: Mo; var am: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
 var pan := Panel.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := Control.new(); var skip := false; var slots := []
 
 ## 場上的一隻鈴獸
@@ -35,7 +35,7 @@ class Mo extends Control:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; clip_contents = true
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; add_child(bg); dimr.color = Color("0a1420"); dimr.modulate.a = 0; add_child(dimr)
-	fm = Mo.new(false); mm = Mo.new(true); add_child(fm); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
+	fm = Mo.new(false); mm = Mo.new(true); am = Mo.new(true); add_child(fm); add_child(am); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
 	orb = UI.img(UI.tex("item/orb"), 118); orb.visible = false; orb.size = Vector2(118, 118); orb.pivot_offset = Vector2(59, 59); add_child(orb)
 	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2ea"), 20, 3, UI.WOOD, 16, 7)); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
 	var ps := UI.box(Color("12393a"), 0, 0, UI.GOLD, 0, 0); ps.border_width_top = 5; pan.add_theme_stylebox_override("panel", ps); add_child(pan)
@@ -49,7 +49,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if visible and e.is_action_pressed("ui_accept"): skip = true
 ## 畫面任何地方點一下都能跳過訊息
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed: skip = true
+	if e is InputEventMouseButton and e.pressed:
+		if G.dlg.active(): G.dlg.next()
+		skip = true
 func _process(_dt: float) -> void:
 	if not visible: return
 	var W := size.x; var H := size.y; var sb: float = G.main.safe_bottom; var land := W > H; var l := lay(); var k := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * fx.shake
@@ -72,6 +74,8 @@ func _process(_dt: float) -> void:
 		fm.position = Vector2(W * .97 - f, 24 + fh + maxf(0, room - f - q) * .4); mm.position = Vector2(W * .01, av - q)
 	fm.size = Vector2(f, f); mm.size = Vector2(q, q)
 	fc.position = Vector2(clampf(fm.position.x + (f - cw) / 2, 14, A.size.x - cw - 14), maxf(14, fm.position.y + fm.top * f - fh - 8))
+	am.visible = B.get("ally") != null # 一起作戰的夥伴站在我方斜後面
+	if am.visible: mm.position.x += A.size.x * (.1 if land else .12); am.size = Vector2(q, q) * .72; am.position = Vector2(maxf(0, mm.position.x - q * .5), mm.position.y + q * .16)
 	var my := maxf(14, mm.position.y + mm.top * q - ch - 8); var mx := clampf(mm.position.x + (q - cw) / 2, 14, A.size.x - cw - 14)
 	if my < fm.position.y + f: mx = maxf(14, minf(mx, fm.position.x - cw - 6)) # 跟對手同高時往左讓開
 	mc.position = Vector2(mx, my); fm.position += k * .7; mm.position += k * .7
@@ -190,6 +194,19 @@ func use_move(me: bool, slot: int) -> void:
 		elif v.e == "spd2": await stage(not me, "spd", -2)
 		elif v.e == "atk": await stage(not me, "atk", -1); await stage(not me, "matk", -1)
 		else: await stage(not me, "acc", -1)
+## 一起作戰的夥伴：每回合最後幫忙出一招
+func ally_turn() -> void:
+	var a: Dictionary = B.ally.m; var d: Dictionary = B.foe; if d.hp <= 0 or B.me.hp <= 0: return
+	var bv := -1.0; var v := {}; var st := new_st()
+	for w in a.mv:
+		var o: Dictionary = G.M[w[0]]; if o.c == "s": continue
+		var x: float = G.dmg(a, st, d, B.fb, o, false, 1) * o.a * randf_range(.6, 1.0)
+		if x > bv: bv = x; v = o
+	if v.is_empty(): return
+	await msg("%s使出了%s！" % [B.ally.n, v.n], .66)
+	await fx.play(v, am, fm); var e: float = G.eff(v.t, d.no); Au.se("sup" if e > 1 else "weak" if e < 1 else "hit"); d.hp = maxi(0, d.hp - maxi(1, int(G.dmg(a, st, d, B.fb, v, false, .92) * .55))); cards()
+	fm.go({"glow": 2.4, "off": Vector2(.05, 0)}, .06); await G.wait(.16); fm.go({"glow": 1.0, "off": Vector2.ZERO}, .18); await G.wait(.32)
+func join(m: Dictionary, n: String) -> void: B.ally = {"m": m, "n": n}; am.a = 0; am.im.texture = null; await set_mon(am, m)
 func foe_move() -> int:
 	var f: Dictionary = B.foe; var L := []; B.fs = B.get("fs", 0) + 1
 	for i in f.mv.size():
@@ -333,10 +350,11 @@ func start(o: Dictionary) -> String:
 	var S: Dictionary = G.S; G.busy += 1; var lead = null
 	for m in S.party: if m.hp > 0: lead = m; break
 	if lead == null: G.busy -= 1; return "lose"
-	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": 0.0, "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false}
-	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(G.main.map.battle_bg); visible = true; G.main.hud.visible = false
+	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": 0.0, "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "ally": null, "mid": o.get("mid", Callable()), "turn": 0}
+	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25); visible = true; G.main.hud.visible = false
 	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
 	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else "野生的%s出現了！" % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
+	if o.has("ally"): await join(o.ally[0], o.ally[1]); await msg("%s也站了出來！" % o.ally[1], .8)
 	var res := ""
 	while res == "":
 		var a: Dictionary = await ask_act(); var fi := foe_move()
@@ -354,6 +372,9 @@ func start(o: Dictionary) -> String:
 			if first: await use_move(true, a.i); await use_move(false, fi)
 			else: await use_move(false, fi); await use_move(true, a.i)
 		else: await use_move(false, fi)
+		if B.ally: await ally_turn()
+		B.turn += 1
+		if B.turn == 2 and B.mid.is_valid() and B.me.hp > 0: await B.mid.call(); G.dlg.hush()
 		for m in [B.me, B.foe]:
 			if m.hp > 0 and G.has_st(m) and m.st == "brn": m.hp = maxi(0, m.hp - maxi(1, G.mx(m) / 14)); cards(); await msg(G.nm(m) + "因為灼傷有點痛。", .62)
 		if B.foe.hp <= 0:

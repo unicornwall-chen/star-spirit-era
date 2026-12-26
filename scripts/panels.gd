@@ -1,11 +1,13 @@
 extends Control
 ## 選單、隊伍、名冊、背包、牧場、商店、設定。每個畫面回傳使用者按了什麼。
 signal picked(k: Variant)
-const DEX := [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,46,47,48,103,104,105,166,167,168,169,192,193,218,219,238,239,250,251]
+var DEX := []
 var win := PanelContainer.new(); var head: Label; var bx: Button; var bb: Button; var sc := ScrollContainer.new(); var body := VBoxContainer.new()
 var small := false
 
 func _ready() -> void:
+	for k in G.D: DEX.append(k)
+	DEX.sort()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false
 	var dim := ColorRect.new(); dim.color = Color(UI.DEEP, .72); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(dim)
 	win.add_theme_stylebox_override("panel", UI.nine("ui/panel", [48, 48, 48, 48], [40, 36, 34, 34])); add_child(win)
@@ -128,7 +130,7 @@ func detail(m: Dictionary) -> Variant:
 	return "x"
 func where(n: int) -> String:
 	var w := []
-	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"]]:
+	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"], ["ford", "溪谷"], ["hill", "瞭望丘"], ["deep", "林道深處"], ["lake", "琉璃湖畔"], ["canyon", "琥珀岩谷"]]:
 		if n in G.main.mon_table(k[0]): w.append(k[1])
 	return "、".join(w) if w else "從前一個型態進化"
 func dex() -> Variant:
@@ -139,7 +141,7 @@ func dex() -> Variant:
 			var b := small_card(UI.mon(n) if s else UI.tex("item/orb"), G.D[n].n if o else "見過" if s else "？？？", "%03d" % n, n)
 			if not o: b.get_child(0).get_child(0).modulate = Color(0, 0, 0, .3)
 			c.append(dis(b, not s))
-		var k = await ask("名冊", [text("風鈴村與喚名之森：見過 %d 種，結伴 %d／%d 種。全遊戲共 300 種。" % [DEX.filter(G.seen).size(), G.spc(), DEX.size()]), grid(c, 150)], true, true)
+		var k = await ask("名冊", [text("到目前為止的旅程：見過 %d 種，結伴 %d／%d 種。全遊戲共 300 種。" % [DEX.filter(G.seen).size(), G.spc(), DEX.size()]), grid(c, 150)], true, true)
 		if k is String: return k
 		var d: Dictionary = G.D[k]; var o: bool = G.has(k); var im := UI.img(UI.mon(k), minf(320, bw() * .42)); if not o: im.modulate = Color(0, 0, 0, .3)
 		var inf := [text("出現地點：" + where(k))]

@@ -3,7 +3,9 @@ extends Control
 const CH := {"hero": ["星羽", "hero", 0], "kid": ["小星羽", "kid", 0], "woman": ["女人的聲音", "", 1], "man": ["男人的聲音", "", 1], "deer": ["古木翁", "deer", 1],
 	"baiyu": ["白羽婆", "baiyu", 1], "vill": ["村民們", "", 1], "jinglan": ["靜蘭", "jinglan", 1], "aran": ["阿嵐", "aran", 1], "chenghai": ["澄海博士", "chenghai", 1],
 	"kalu": ["卡魯", "kalu", 1], "meihua": ["梅花婆婆", "meihua", 1], "fox": ["星火狐的心聲", "fox", 1], "linye": ["林葉", "linye", 1], "xiaodi": ["小笛", "xiaodi", 1],
-	"turtle": ["青苔龜的心聲", "", 1], "wood": ["伐木工人", "", 1]}
+	"turtle": ["青苔龜的心聲", "turtle", 1], "wood": ["伐木工人", "", 1],
+	"fisher": ["老漁夫", "fisherman", 1], "jie": ["小杰", "xiaojie", 1], "otter": ["水獺的心聲", "otter", 1], "qinglan": ["清瀾", "qinglan", 1], "klaus": ["克勞斯", "klaus", 1], "xiaoli": ["小璃", "xiaoli", 1],
+	"fore": ["女工頭", "forewoman", 1], "tie": ["赤鋼", "tiechui", 1], "bear": ["黑岩巨熊的心聲", "bear", 1]}
 ## 劇情圖：[直式一開始看哪裡, 直式最後看哪裡]
 const CGS := {"mist": [.28, .72], "deer": [.36, .44], "roll": [.47, .47], "hanky": [.47, .52], "mural": [.2, .62], "two": [.12, .88]}
 ## 文字速度：每個字幾秒、自動播放時每個字多留幾秒
@@ -63,7 +65,7 @@ func _process(dt: float) -> void:
 	pl.position = Vector2(off - 12, box.position.y - ps + 26); pr.position = Vector2(W - ps - off + 12, box.position.y - ps + 26)
 	var cw := minf(W * .86, 720); ch.size = Vector2(cw, 0); ch.position = Vector2((W - cw) / 2, maxf(20, (H * .5 if not land else H * .4) - ch.get_combined_minimum_size().y / 2))
 	if cgv.visible:
-		cg_t += dt; var c: Array = CGS[cg_name] # 劇情圖永遠全畫面，不放大頭照
+		cg_t += dt; var c: Array = CGS.get(cg_name, [.3, .7]) # 劇情圖永遠全畫面，不放大頭照
 		if land: var s := maxf(W / 1344, H / 756) * (1.02 + .1 * minf(1, cg_t / 26)); cgi.size = Vector2(1344, 756) * s; cgi.position = (size - cgi.size) / 2
 		else: var h := box.position.y + 14; cgi.size = Vector2(1344, 756) * h / 756; cgi.position = Vector2(-(cgi.size.x - W) * lerpf(c[0], c[1], smoothstep(2.5, 16.0, cg_t)), 0)
 
@@ -75,7 +77,8 @@ func say(c: String, text: String, face := "calm") -> void:
 		nl.text = I[0]; nm.visible = true; var el: TextureRect = pr if I[2] == 1 else pl
 		if I[1] != "" and not cgv.visible:
 			var f := "face/%s_%s" % [I[1], face]; if not ResourceLoader.exists("res://art/%s.webp" % f): f = "face/%s_calm" % I[1]
-			el.visible = true; el.texture = UI.tex(f)
+			var got := ResourceLoader.exists("res://art/%s.webp" % f); el.visible = got # 還沒有大頭照的就先不放
+			if got: el.texture = UI.tex(f)
 		for p in [pl, pr]: _dim(p, p != el or I[1] == "")
 		tx.add_theme_color_override("font_color", UI.INK)
 	else:
@@ -114,6 +117,9 @@ func choose(a: Array) -> int:
 	var r: int = await chosen
 	ch.visible = false; Au.se("ok"); G.busy -= 1
 	return r
+## 有這張劇情圖才切過去；還沒畫好的，先留在地圖上演
+func pic(n: String) -> void:
+	if ResourceLoader.exists("res://art/cg/%s.webp" % n): cg(n)
 func cg(n: String) -> void:
 	if n: cg_name = n; cg_t = 0; cgi.texture = UI.tex("cg/" + n)
 	pl.visible = false; pr.visible = false; cgv.visible = n != ""

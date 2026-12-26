@@ -7,7 +7,7 @@
 [node name="Glade" type="Node2D"]
 script = ExtResource("1")
 title = "林間密徑"
-person_height = 94.0
+person_height = 84.0
 bgm = "road"
 battle_bg = "bg/meadow"
 foggy = false
@@ -118,15 +118,15 @@ label_at = Vector2(470, 728)
 arrive_at = Vector2(335, 352)
 arrive_dir = 0
 
-[node name="ToClosed1" type="Polygon2D" parent="Exits"]
+[node name="ToDeep" type="Polygon2D" parent="Exits"]
 color = Color(1, 0.85, 0.2, 0.5)
 polygon = PackedVector2Array(598, 0, 722, 0, 722, 16, 598, 16)
 script = ExtResource("3")
-to_map = ""
-label = ""
-label_at = Vector2(0, 0)
-arrive_at = Vector2(0, 0)
-arrive_dir = 0
+to_map = "deep"
+label = "林道深處"
+label_at = Vector2(660, 40)
+arrive_at = Vector2(672, 712)
+arrive_dir = 1
 
 [node name="Spots" type="Node2D" parent="."]
 
