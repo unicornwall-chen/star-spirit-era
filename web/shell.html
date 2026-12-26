@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0c2422">
+<title>星靈紀元：約定之森</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0c2422;color:#f8efd9;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none;font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+#canvas{display:block;outline:none;touch-action:none}
+#ld{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0c2422;text-align:center;padding:24px}
+#ld h1{font-size:30px;margin:0;color:#ffe3a1;letter-spacing:.08em;font-weight:700}#ld p{margin:0}
+#bar{width:min(70vw,300px);height:12px;border-radius:6px;background:#ffffff26;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#e0b04a;border-radius:6px;transition:width .2s}
+#er{color:#ffb8a8;white-space:pre-wrap;max-width:30em}
+</style>$GODOT_HEAD_INCLUDE</head><body>
+<canvas id="canvas" tabindex="0">這個瀏覽器不支援遊戲畫面。</canvas>
+<div id="ld"><h1>星靈紀元　約定之森</h1><div id="bar" role="progressbar" aria-label="載入進度"><i></i></div><p id="tx">載入中</p><p id="er"></p></div>
+<script src="$GODOT_URL"></script>
+<script>
+const C=$GODOT_CONFIG,M=$GODOT_THREADS_ENABLED,$=i=>document.getElementById(i),bar=$('bar').firstElementChild;
+document.addEventListener('contextmenu',e=>e.preventDefault());
+const fail=e=>{$('tx').textContent='沒有載入成功';$('er').textContent=(e&&e.message||e||'')+'\n請重新整理，或改用 Chrome、Safari 最新版。'};
+// 切到別的 App 時把聲音停掉，回來再繼續
+const AC=window.AudioContext||window.webkitAudioContext,acs=[];
+if(AC){const W=class extends AC{constructor(o){super(o);acs.push(this)}};window.AudioContext=W;if(window.webkitAudioContext)window.webkitAudioContext=W}
+document.addEventListener('visibilitychange',()=>acs.forEach(a=>document.hidden?a.suspend():a.resume()));
+for(const e of['pointerup','touchend','keydown'])addEventListener(e,()=>{if(!document.hidden)acs.forEach(a=>a.state!=='running'&&a.resume())},true);
+const miss=Engine.getMissingFeatures({threads:M});
+if(miss.length)fail('這台裝置缺少：'+miss.join('、'));
+else new Engine(C).startGame({onProgress:(a,b)=>{if(b>0){const p=Math.min(100,a/b*100);bar.style.width=p+'%';$('tx').textContent=p<99?`載入中 ${Math.floor(p)}%`:'快好了，準備開場'}}}).then(()=>{$('ld').remove()},fail);
+</script></body></html>

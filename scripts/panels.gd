@@ -1,0 +1,243 @@
+extends Control
+## 選單、隊伍、名冊、背包、牧場、商店、設定。每個畫面回傳使用者按了什麼。
+signal picked(k: Variant)
+const DEX := [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,46,47,48,103,104,105,166,167,168,169,192,193,218,219,238,239,250,251]
+var win := PanelContainer.new(); var head: Label; var bx: Button; var bb: Button; var sc := ScrollContainer.new(); var body := VBoxContainer.new()
+var small := false
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false
+	var dim := ColorRect.new(); dim.color = Color(UI.DEEP, .72); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(dim)
+	win.add_theme_stylebox_override("panel", UI.nine("ui/panel", [48, 48, 48, 48], [40, 36, 34, 34])); add_child(win)
+	head = UI.lab("", 44, UI.TEAL, false, UI.kai); head.size_flags_horizontal = SIZE_EXPAND_FILL; head.clip_text = true
+	bb = UI.btn("返回", false, 80); bx = UI.btn("關閉", true, 80); bb.pressed.connect(func(): pick("b")); bx.pressed.connect(func(): pick("x"))
+	var ln := ColorRect.new(); ln.color = UI.LINE; ln.custom_minimum_size.y = 3
+	sc.size_flags_vertical = SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.scroll_deadzone = 14
+	body.size_flags_horizontal = SIZE_EXPAND_FILL; body.add_theme_constant_override("separation", 14)
+	var mg := MarginContainer.new(); mg.size_flags_horizontal = SIZE_EXPAND_FILL; mg.add_theme_constant_override("margin_right", 10); mg.add_theme_constant_override("margin_left", 6); mg.add_theme_constant_override("margin_top", 6); mg.add_theme_constant_override("margin_bottom", 10); mg.mouse_filter = MOUSE_FILTER_PASS; body.mouse_filter = MOUSE_FILTER_PASS
+	mg.add_child(body); sc.add_child(mg)
+	win.add_child(UI.col([UI.row([head, bb, bx], 12), ln, sc], 12))
+func _process(_d: float) -> void:
+	if not visible: return
+	var w := minf(size.x - 16, 1400); var h := minf(size.y - 16 - G.main.safe_bottom, 1260)
+	if small: h = minf(h, win.get_combined_minimum_size().y + body.get_combined_minimum_size().y + 20)
+	win.size = Vector2(w, h); win.position = Vector2((size.x - w) / 2, (size.y - G.main.safe_bottom - h) / 2)
+func pick(k: Variant) -> void: Au.se("tap"); picked.emit(k)
+func bw() -> float: return minf(size.x - 16, 1400) - 100
+func ask(title: String, items: Array, x := true, back := false, compact := false) -> Variant:
+	G.busy += 1; var keep: int = sc.scroll_vertical if visible and head.text == title else 0
+	for c in body.get_children(): body.remove_child(c); c.queue_free()
+	for i in items: body.add_child(i)
+	head.text = title; bx.visible = x; bb.visible = back; small = compact; visible = true; _process(0); sc.scroll_vertical = keep
+	if keep: (func(): sc.scroll_vertical = keep).call_deferred()
+	_settle(); if G.main.kb: _focus.call_deferred()
+	var k = await picked
+	visible = false; G.busy -= 1
+	return k
+## 自動換行的文字排好以後，重新計算捲動範圍
+func _settle() -> void:
+	for i in 2:
+		await get_tree().process_frame
+		for l in body.find_children("*", "Label", true, false): l.update_minimum_size()
+		body.update_minimum_size(); sc.queue_sort()
+func _focus() -> void:
+	for b in body.find_children("*", "Button", true, false):
+		if not b.disabled: b.grab_focus(); return
+	(bx if bx.visible else bb).grab_focus()
+func key(b: Button, k: Variant) -> Button: b.pressed.connect(func(): pick(k)); return b
+func text(t: String, s := 28, c := UI.INK) -> Label: return UI.lab(t, s, c, true)
+func h3(t: String) -> Label: return UI.lab(t, 36, UI.TEAL, false, UI.kai)
+func grid(items: Array, minw: float, maxn := 9) -> GridContainer:
+	var g := GridContainer.new(); g.columns = clampi(int((bw() + 14) / (minw + 14)), 1, maxn); g.add_theme_constant_override("h_separation", 14); g.add_theme_constant_override("v_separation", 14); g.size_flags_horizontal = SIZE_EXPAND_FILL; g.mouse_filter = MOUSE_FILTER_PASS
+	for i in items: g.add_child(i)
+	return g
+func clabel(t: String, s := 28, c := UI.INK, f: Font = null) -> Label:
+	var l := UI.lab(t, s, c, true, f); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; return l
+func mon_card(m: Dictionary, k: Variant, sel := false) -> Button:
+	var tr := UI.types(m.no, false, 24); tr.add_child(UI.lab("Lv.%d" % m.lv, 26, UI.MUTE)); tr.move_child(tr.get_child(-1), 0); tr.alignment = BoxContainer.ALIGNMENT_CENTER
+	if G.has_st(m): tr.add_child(UI.lab(G.ST_NAME[m.st], 24, UI.RED))
+	var b := UI.card(UI.col([UI.img(UI.mon(m.no), 150), clabel(G.nm(m), 30, UI.INK, UI.bold), tr, Bar.new(float(m.hp) / G.mx(m), 16), clabel("%d／%d" % [m.hp, G.mx(m)], 25, UI.MUTE)]))
+	if sel: _sel(b)
+	return key(b, k)
+func small_card(t: Texture2D, name: String, sub: String, k: Variant, sel := false) -> Button:
+	var a := [UI.img(t, 108), clabel(name, 25)]
+	if sub: a.append(clabel(sub, 23, UI.MUTE))
+	var b := UI.card(UI.col(a, 0), 8)
+	if sel: _sel(b)
+	return key(b, k)
+func _sel(b: Button) -> void:
+	for s in ["normal", "hover"]:
+		var x: StyleBoxFlat = b.get_theme_stylebox(s).duplicate(); x.set_border_width_all(5); x.border_color = UI.GOLD; b.add_theme_stylebox_override(s, x)
+func item(icon: String, name: String, desc: String, right: Button = null) -> Control:
+	var r := UI.row([UI.img(UI.tex("item/" + icon), 92), UI.col([UI.lab(name, 31, UI.INK, true, UI.bold), text(desc, 26, UI.MUTE)], 0)], 14)
+	if right: right.size_flags_vertical = SIZE_SHRINK_CENTER; r.add_child(right)
+	r.mouse_filter = MOUSE_FILTER_PASS
+	return r
+func dis(b: Button, off: bool) -> Button: b.disabled = off; return b
+
+# ---------- 選單 ----------
+func menu() -> void:
+	G.busy += 1
+	while true:
+		var S: Dictionary = G.S; var c := []
+		for a in [["team", "隊伍", UI.mon(S.party[0].no) if S.party else UI.tex("item/orb"), "%d／6 隻" % S.party.size()], ["dex", "名冊", UI.tex("item/book"), "已結伴 %d 種" % G.spc() if S.ch >= 6 else "還沒拿到"], ["bag", "背包", UI.tex("item/potion"), "%d 枚星幣" % S.coin], ["log", "對話回顧", UI.tex("item/hanky"), "再看一次"], ["set", "設定與存檔", UI.tex("item/compass"), "已玩 %d 分鐘" % int(S.play / 60.0) if S.play >= 60 else "自動存檔中"]]:
+			c.append(key(UI.card(UI.col([UI.img(a[2], 150), clabel(a[1], 34, UI.INK, UI.bold), clabel(a[3], 26, UI.MUTE)], 2)), a[0]))
+		var k = await ask("選單", [grid(c, 230)])
+		var r = "x"
+		match k:
+			"team": r = await team()
+			"dex":
+				if S.ch >= 6: r = await dex()
+				else: G.toast("完成第一章就會拿到名冊。"); r = "b"
+			"bag": r = await bag()
+			"log": r = await logs()
+			"set": r = await sets()
+		if not (r is String and r == "b"): break
+	G.busy -= 1; G.main.refresh(); G.save()
+func team() -> Variant:
+	while true:
+		var c := []; for i in G.S.party.size(): c.append(mon_card(G.S.party[i], i))
+		var k = await ask("隊伍", [grid(c, 270), text("點一隻看詳細。第一隻會跟著你走，也會先上場。" if c else "還沒有夥伴。")], true, true)
+		if k is String: return k
+		if await detail(G.S.party[k]) == "x": return "x"
+	return "x"
+func detail(m: Dictionary) -> Variant:
+	while true:
+		var d: Dictionary = G.D[m.no]; var s: Array = G.stats(m); var i: int = G.S.party.find(m)
+		var info := UI.col([UI.lab("%s　Lv.%d" % [d.n, m.lv], 32, UI.INK, true, UI.bold), UI.types(m.no), UI.lab(d.ro + "型", 28), Bar.new(float(m.hp) / s[0]), text("再 %d 點經驗升級" % ((m.lv + 1) ** 3 - m.xp)), text("羈絆 " + "♥".repeat(1 + m.bond / 25), 28, UI.RED)], 6)
+		if d.get("to"): info.add_child(text("已經可以進化" if m.lv >= d.ev else "%d 級進化" % d.ev))
+		var st := GridContainer.new(); st.columns = 3; st.add_theme_constant_override("h_separation", 16)
+		for k in 6: st.add_child(UI.lab(["體力", "物攻", "法攻", "物防", "法防", "速度"][k], 28)); st.add_child(Bar.new(d.b[k] / 150.0, 16, Color("3f9d5b"))); st.add_child(UI.lab(str(s[k]), 28, UI.INK, false, UI.bold))
+		var a := [UI.row([UI.img(UI.mon(m.no), minf(300, bw() * .4)), info], 16), st]
+		for w in m.mv:
+			var v: Dictionary = G.M[w[0]]; var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(Color("efe0be"), 14, 0, UI.WOOD, 16, 8)); p.mouse_filter = MOUSE_FILTER_PASS
+			p.add_child(UI.col([UI.row([UI.ty(v.t, 36), UI.lab(v.n, 30, UI.INK, false, UI.bold), UI.lab(("威力 %d" % v.w if v.w else "變化") + "　%d／%d 次" % [w[1], v.pp], 26, UI.MUTE)], 10), text(v.d, 26)], 0)); a.append(p)
+		for l in d.L:
+			if l[0] > m.lv: a.append(text("%d 級會學到%s。" % [l[0], G.M[l[1]].n])); break
+		var bs := []
+		if i > 0: bs.append(key(UI.btn("排到第一", true), "first"))
+		bs.append(key(UI.btn("改名字"), "name"))
+		if G.can_evo(m): bs.append(key(UI.btn("進化", true), "evo"))
+		a.append(UI.row(bs, 14))
+		var k = await ask(G.nm(m), a, true, true)
+		match k:
+			"first": G.S.party.remove_at(i); G.S.party.push_front(m); G.main.trail.clear(); return "b"
+			"name": m.nick = await input_name(d.n, m.nick)
+			"evo": await G.evo.run(m); m.noev = 0
+			_: return k
+	return "x"
+func where(n: int) -> String:
+	var w := []
+	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"]]:
+		if n in G.main.mon_table(k[0]): w.append(k[1])
+	return "、".join(w) if w else "從前一個型態進化"
+func dex() -> Variant:
+	while true:
+		var c := []
+		for n in DEX:
+			var s: bool = G.seen(n); var o: bool = G.has(n)
+			var b := small_card(UI.mon(n) if s else UI.tex("item/orb"), G.D[n].n if o else "見過" if s else "？？？", "%03d" % n, n)
+			if not o: b.get_child(0).get_child(0).modulate = Color(0, 0, 0, .3)
+			c.append(dis(b, not s))
+		var k = await ask("名冊", [text("風鈴村與約定之森：見過 %d 種，結伴 %d／%d 種。全遊戲共 300 種。" % [DEX.filter(G.seen).size(), G.spc(), DEX.size()]), grid(c, 150)], true, true)
+		if k is String: return k
+		var d: Dictionary = G.D[k]; var o: bool = G.has(k); var im := UI.img(UI.mon(k), minf(320, bw() * .42)); if not o: im.modulate = Color(0, 0, 0, .3)
+		var inf := [text("出現地點：" + where(k))]
+		if o: inf = [UI.lab(d.lo, 34, UI.INK, true, UI.kai), UI.types(k), text("%s型　能力總和 %d" % [d.ro, d.tt]), text(("%d 級進化成%s" % [d.ev, G.D[d.to].n if G.seen(d.to) else "？？？"]) if d.get("to") else "最終型態")] + inf
+		else: inf.push_front(text("結伴以後，名冊才會記下牠的名字。"))
+		if await ask("%03d　%s" % [k, d.n if o else "還不知道名字"], [UI.row([im, UI.col(inf, 12)], 18)], true, true) == "x": return "x"
+	return "x"
+func bag() -> Variant:
+	while true:
+		var S: Dictionary = G.S; var a := [text("星幣 %d 枚" % S.coin)]
+		for k in G.ITEMS: a.append(item(k, "%s × %d" % [G.ITEMS[k][0], S.bag[k]], G.ITEMS[k][1], null if k == "orb" else dis(key(UI.btn("使用"), k), S.bag[k] < 1 or S.party.is_empty())))
+		a.append(item("charm", "星形吊飾", "掛在背包上很久了。背面好像刻了什麼，磨得看不清楚。"))
+		if G.flag("badge1"): a.append(item("badge", "翠影徽章", "林葉給的。拿著它，濃密的樹叢會讓出一條路。"))
+		if G.flag("clue1"): a.append(item("book", "線索：刮掉的名字", "遺跡的壁畫上，大家把發光的東西交給一個巨大的影子。影子的臉和名字，被人刮掉了。"))
+		var k = await ask("背包", a, true, true)
+		if k in ["x", "b"]: return k
+		var i: int = await pick_mon("要給誰用？", func(m): return G.item_no(k, m))
+		if i >= 0: G.use_item(k, S.party[i]); G.toast(G.nm(S.party[i]) + "好多了")
+	return "x"
+func pick_mon(title: String, why: Callable, cancel := true) -> int:
+	while true:
+		var c := []; for i in G.S.party.size(): c.append(mon_card(G.S.party[i], i))
+		var k = await ask(title, [grid(c, 270)], cancel)
+		if k is String: return -1
+		var w: String = why.call(G.S.party[k])
+		if w == "": return k
+		G.toast(w)
+	return -1
+func logs() -> Variant:
+	var a := []
+	for l in G.S.log.slice(-60): a.append(text((l[0] + "：" if l[0] else "") + l[1], 29))
+	(func(): await get_tree().process_frame; await get_tree().process_frame; sc.scroll_vertical = 999999).call()
+	return await ask("對話回顧", a if a else [text("還沒有對話。")], true, true)
+func sets() -> Variant:
+	while true:
+		var o: Dictionary = G.S.opt
+		var g := grid([key(UI.btn("音樂：" + ("開" if o.bgm else "關")), "bgm"), key(UI.btn("音效：" + ("開" if o.se else "關")), "se"), key(UI.btn("文字：" + ("快" if o.spd == 2 else "普通")), "spd")], 190, 3)
+		for b in g.get_children(): b.size_flags_horizontal = SIZE_EXPAND_FILL
+		var df := UI.btn("難度：" + ("故事（受到的傷害少四成）" if o.story else "挑戰（正常傷害）"), false, 82, 29)
+		var k = await ask("設定與存檔", [g, key(df, "story"), h3("存檔碼"), text("遊戲會自動存在這台裝置。想換手機，就把存檔碼複製起來，到新手機貼上。"), key(UI.btn("複製我的存檔碼", true), "out"), key(UI.btn("貼上存檔碼來讀取"), "in"), h3("回到標題"), key(UI.btn("存檔並回到標題"), "ti")], true, true)
+		match k:
+			"bgm": o.bgm = 0 if o.bgm else 1; Au.vol()
+			"se": o.se = 0 if o.se else 1
+			"spd": o.spd = 1 if o.spd == 2 else 2
+			"story": o.story = 0 if o.story else 1
+			"out": copy_code(G.encode())
+			"in":
+				var s: Dictionary = G.decode(await input_text("貼上存檔碼", ""))
+				if s.is_empty(): G.toast("這個存檔碼讀不出來，請確認有整段貼上。")
+				else: G.main.start_game.call_deferred(s); return "x"
+			"ti": G.save(); G.main.title.call_deferred(); return "x"
+			_: return k
+	return "x"
+func copy_code(c: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(()=>{const c=%s,f=()=>window.prompt('長按選取這段文字來複製',c);navigator.clipboard?navigator.clipboard.writeText(c).catch(f):f()})()" % JSON.stringify(c))
+	else: DisplayServer.clipboard_set(c)
+	G.toast("存檔碼已複製")
+## 網頁用瀏覽器內建的輸入框，手機打中文才不會出問題
+func input_text(title: String, cur: String) -> String:
+	if OS.has_feature("web"):
+		var r = JavaScriptBridge.eval("window.prompt(%s,%s)" % [JSON.stringify(title), JSON.stringify(cur)], true)
+		return r if r is String else cur
+	var e := LineEdit.new(); e.text = cur; e.custom_minimum_size.y = 88; e.text_submitted.connect(func(_t): pick("ok"))
+	var out := [cur]; e.text_changed.connect(func(t): out[0] = t)
+	var k = await ask(title, [e, key(UI.btn("決定", true), "ok")], true, false, true)
+	return out[0] if k == "ok" else cur
+func input_name(orig: String, cur: String) -> String:
+	var v: String = (await input_text("幫%s取名字（最多 6 個字，空白就用原名）" % orig, cur)).strip_edges().left(6)
+	return "" if v == orig else v
+## 新夥伴介紹，可以順便取名
+func ask_name(m: Dictionary, neu: bool) -> String:
+	var nick := ""; var d: Dictionary = G.D[m.no]
+	while true:
+		var k = await ask("新的夥伴" if neu else "又遇見了", [UI.row([UI.img(UI.mon(m.no), minf(330, bw() * .44)), UI.col([UI.lab(nick if nick else d.n, 42, UI.TEAL, true, UI.kai), UI.types(m.no), UI.lab("Lv.%d" % m.lv, 28), text(d.lo, 29)], 8)], 18), text("要替牠取名字嗎？可以不取。"), key(UI.btn("取名字" if nick == "" else "重新取名"), "n"), key(UI.btn("決定了", true), "ok")], false, false, true)
+		if k == "n": nick = await input_name(d.n, nick)
+		else: return nick
+	return ""
+func ranch() -> void:
+	var a := -1
+	while true:
+		var P: Array = G.S.party; var R: Array = G.S.ranch; var c := []; var r := []
+		for i in P.size(): c.append(small_card(UI.mon(P[i].no), G.nm(P[i]), "Lv.%d" % P[i].lv, ["p", i], a == i))
+		for i in R.size(): r.append(small_card(UI.mon(R[i].no), G.nm(R[i]), "Lv.%d" % R[i].lv, ["r", i]))
+		var v := [text("先點隊伍裡的一隻，再點牧場裡的一隻，就能交換。" if a < 0 else "再點一隻要交換的，或用下面的按鈕。"), h3("隊伍"), grid(c, 150)]
+		if a >= 0: v.append(dis(key(UI.btn("把%s送去牧場" % G.nm(P[a])), ["s", 0]), P.size() < 2))
+		v.append(h3("牧場")); v.append(grid(r, 150) if r else text("現在沒有星靈在牧場。隊伍滿 6 隻以後，新夥伴會來這裡。"))
+		var k = await ask("星靈牧場（%d 隻）" % R.size(), v)
+		if k is String: return
+		if k[0] == "p": a = -1 if a == k[1] else k[1]
+		elif k[0] == "s": var m = P[a]; P.remove_at(a); G.heal(m); R.append(m); a = -1
+		elif a >= 0: var m = R[k[1]]; G.heal(P[a]); R[k[1]] = P[a]; P[a] = m; a = -1
+		elif P.size() < 6: P.append(R[k[1]]); R.remove_at(k[1])
+		else: G.toast("隊伍滿了，先選一隻要交換的。")
+func shop() -> void:
+	while true:
+		var a := [text("攤子上貼著紙條：「老闆去釣魚了，錢放罐子裡就好。」\n你有 %d 枚星幣。" % G.S.coin)]
+		for k in G.ITEMS: a.append(item(k, G.ITEMS[k][0], "%d 枚星幣，你有 %d 個" % [G.ITEMS[k][2], G.S.bag[k]], dis(key(UI.btn("買一個"), k), G.S.coin < G.ITEMS[k][2])))
+		var k = await ask("雜貨攤", a)
+		if k == "x": return
+		G.S.coin -= G.ITEMS[k][2]; G.S.bag[k] += 1; Au.se("coin")

@@ -2,38 +2,56 @@
 
 把名字找回來的收集冒險 RPG。玩家在手繪的村莊與森林裡認識星靈、結伴、戰鬥，查出人們為什麼開始遺忘。
 
-目前版本：試玩版，包含序章與第一章「名字」。
+用 Godot 4.3 製作。目前是試玩版：序章、第一章「名字」、第二章「先聽，再說」。
+
+線上玩：https://unicornwall-chen.github.io/star-spirit-era/
 
 ## 怎麼玩
 
-手機或電腦瀏覽器打開網頁就能玩，不用安裝。
-
 | 動作 | 手機 | 電腦 |
 |---|---|---|
-| 走路 | 按住畫面拖曳，或點地面 | 方向鍵或 WASD |
-| 說話、調查 | 右下角按鈕 | Enter 或空白鍵 |
+| 走路 | 按住畫面拖曳，或點地面 | 方向鍵、WASD，或點地面 |
+| 說話、調查 | 右下角按鈕 | Enter、空白鍵、Z |
 | 選單 | 右上角的書 | Esc 或 X |
 
-進度會自動存在這台裝置。換手機時，到「選單 → 設定與存檔」複製存檔碼，再到新手機貼上。
+進度自動存在這台裝置。換手機時，到「選單 → 設定與存檔」複製存檔碼，再到新手機貼上。
 
-## 內容
+## 用 Godot 打開
 
-- 42 種星靈可以收集，能升級與進化
-- 一對一回合制戰鬥，12 種屬性互相剋制
-- 隊伍 6 隻，多的住在星靈牧場
-- 故事與挑戰兩種難度
+安裝 Godot 4.3（標準版），按「匯入」選這個資料夾的 `project.godot`，再按 F5。
 
-## 檔案
-
-| 位置 | 內容 |
+| 想改什麼 | 去哪裡改 |
 |---|---|
-| `index.html` | 遊戲本體，由 `src` 組合產生 |
-| `img`、`face`、`mon` | 地圖與介面、人物表情、星靈圖片 |
-| `src/core.js` | 地圖、走路、對話、聲音、存檔 |
-| `src/battle.js` | 戰鬥、捕捉、升級、進化 |
-| `src/menu.js` | 隊伍、名冊、背包、設定、牧場、商店 |
-| `src/story.js` | 劇情、人物、任務 |
-| `src/data.json` | 星靈、招式、屬性相剋數值 |
-| `src/page.html` | 畫面版型 |
+| 台詞 | `data/story.json`，每句是「說話的人、內容、表情」 |
+| 地圖上人物、寶箱的位置 | `maps/` 的場景，拖動 `Spots` 裡的點 |
+| 哪裡可以走 | 同一個場景的 `Walk`（藍，可走）與 `Block`（紅，障礙） |
+| 草叢範圍、會遇到誰、等級 | `Grass`（綠）的形狀，還有地圖根節點右側的 `Monsters`、`Level Min`、`Level Max` |
+| 出口 | `Exits`（黃） |
+| 星靈能力、招式、相剋 | `data/data.json` |
+| 圖片 | `art/`，同檔名覆蓋就會換掉 |
+| 音樂、音效 | `audio/bgm`、`audio/se`，同檔名覆蓋就會換掉 |
 
-修改 `src` 之後，執行 `python3 src/build.py` 重新產生 `index.html`。
+## 程式
+
+| 檔案 | 內容 |
+|---|---|
+| `scripts/g.gd` | 資料、存檔、傷害與經驗公式 |
+| `scripts/main.gd` | 世界、相機、走路、標題、章末 |
+| `scripts/battle.gd` | 戰鬥、捕捉、升級、學招式 |
+| `scripts/panels.gd` | 選單、隊伍、名冊、背包、牧場、商店、設定 |
+| `scripts/dialog.gd`、`hold.gd`、`evolve.gd`、`fader.gd` | 對話、呼喚名字、進化、轉場 |
+| `scripts/story.gd` | 劇情順序與地圖上的人物 |
+| `scripts/map.gd`、`map_exit.gd`、`actor.gd` | 地圖、出口、人物 |
+| `scripts/au.gd` | 音樂與音效播放 |
+| `tools/bot.gd` | 自動試玩：`godot --path . --fixed-fps 60 -- --bot` |
+| `tools/fonts.py` | 新增台詞用到罕見字時，重新縮字型 |
+| `tools/music/` | 產生配樂與音效的程式 |
+
+推送到 `main` 之後，GitHub 會自動試玩一小段，沒有錯誤才匯出並更新網站。
+
+舊的網頁程式版保留在標籤 `web-v1`。
+
+## 授權
+
+- 字型：Noto Sans CJK TC、霞鶩文楷 TC（皆為 SIL Open Font License 1.1）
+- 配樂音色：FluidR3 GM 音色庫（MIT）

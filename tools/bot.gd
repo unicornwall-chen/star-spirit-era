@@ -1,0 +1,173 @@
+extends Node
+## 自動試玩：從頭玩到第二章結束，過程截圖。只給開發測試用，不會匯出。
+## 用法：godot --path . -- --bot --speed=8 --out=/tmp/shots [--save=存檔.json] [--want=4] [--stop=10]
+var opt := {}; var shots := {}; var tick := 0.0; var cool := 0.0; var log_ch := -1; var stuck := 0.0; var lastp := Vector2.ZERO; var tour := 0; var menu_done := false; var fights := 0; var loses := 0; var started := false; var seen_txt := {}; var evo_n := 0; var real := 0.0; var ran := false; var shooting := 0
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args(): if "=" in a: opt[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
+	Engine.time_scale = float(opt.get("speed", "1")); process_mode = PROCESS_MODE_ALWAYS; RenderingServer.render_loop_enabled = false
+	if FileAccess.file_exists("user://save.json"): DirAccess.remove_absolute("user://save.json")
+func say(s: String) -> void: print("[bot %4d] %s" % [int(real), s])
+func shot(n: String, delay := 0.0) -> void:
+	if shots.has(n) or not opt.has("out"): return
+	shots[n] = 1; shooting += 1
+	if delay > 0: await get_tree().create_timer(delay).timeout
+	# 需搭配 --fixed-fps 60：平常不畫，只在截圖前畫 5 格
+	RenderingServer.render_loop_enabled = true
+	for i in 5: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image(); if im: im.save_jpg("%s/%02d_%s.jpg" % [opt.out, shots.keys().find(n) + 1, n], .8)
+	shooting -= 1; if shooting == 0: RenderingServer.render_loop_enabled = false
+func _process(dt: float) -> void:
+	real += dt / Engine.time_scale; tick -= dt; cool -= dt
+	if tick > 0 or shooting: return
+	if not G.bat.visible and thrown_t.size():
+		for w in thrown_t: thrown[w] = true; say("故意輸：" + w)
+		thrown_t.clear()
+	tick = .12; var S: Dictionary = G.S; var M = G.main
+	if real > float(opt.get("limit", "6000")): say("逾時！ch=%s map=%s busy=%s" % [S.ch, S.map, G.busy]); shots.erase("timeout"); await shot("timeout"); get_tree().quit(1); return
+	if S.ch != log_ch: log_ch = S.ch; say("進度 ch=%d 地圖=%s 隊伍=%s" % [S.ch, S.map, S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv])]); if S.ch >= int(opt.get("stop", "99")): get_tree().quit(0); return
+	if M.ttl.visible:
+		if G.busy or started: return
+		shot("title"); if cool < -2.5:
+			started = true
+			if opt.has("save"): M.start_game(G.check(FileAccess.get_file_as_string(opt.save)))
+			else: G.story.prologue()
+		return
+	if G.evo.visible: shot("evolve", 1.0); return
+	if M.endc.visible:
+		shot("end%d" % S.ch, .6); if shooting: return
+		if cool < 0: cool = 2.5; _press(M.endc, "繼續探索")
+	elif G.hold.visible: shot("hold", .2); G.hold.on = true
+	elif G.pan.visible: _panel()
+	elif G.dlg.ch.visible:
+		var b = G.dlg.ch.get_children().map(func(x): return x.text); shot("choice_" + b[0].left(4)); if shooting: return
+		var i := 0
+		if b[0] == "整理隊伍和牧場": i = 1
+		if b[0] == "看看星靈牧場": i = 1
+		if b[0] == "我來跟牠打。": i = 0 if opt.has("fightturtle") else 1
+		G.dlg.chosen.emit(i)
+	elif G.dlg.active():
+		if G.dlg.cgv.visible: shot("cg_" + G.dlg.cg_name, .5)
+		if G.dlg.nm.visible: shot("dlg_" + G.dlg.nl.text)
+		if G.dlg.tx.text.length() > 48: shot("long")
+		if shooting: return
+		_fit(); G.dlg.next()
+	elif G.bat.visible: _battle()
+	elif G.busy == 0 and M.map: _walk()
+func _fit() -> void:
+	var l: Label = G.dlg.tx
+	if l.get_line_count() * 50 > G.dlg.box.size.y - 60 and not seen_txt.has(l.text): seen_txt[l.text] = 1; say("對話框放不下（%d 行）：%s" % [l.get_line_count(), l.text])
+func _press(n: Node, t: String) -> bool:
+	for b in n.find_children("*", "Button", true, false):
+		if b.is_visible_in_tree() and not b.disabled and (b.text == t or b.find_children("*", "Label", true, false).any(func(l): return l.text == t)): b.pressed.emit(); return true
+	return false
+func _panel() -> void:
+	var t: String = G.pan.head.text; shot("panel_" + t.left(5).replace("／", ""), .1); if shooting: return
+	if t == "選一個夥伴": G.pan.pick(int(opt.get("pick", "1")))
+	elif t in ["新的夥伴", "又遇見了"]: G.pan.pick("ok")
+	elif t == "隊伍已經有 6 隻了": G.pan.pick("r")
+	elif t == "換誰上場？":
+		var best := -1
+		for i in G.S.party.size(): if G.S.party[i].hp > 0 and not is_same(G.S.party[i], G.bat.B.me) and (best < 0 or G.S.party[i].lv > G.S.party[best].lv): best = i
+		G.pan.pick(best if best >= 0 else "x")
+	elif t == "背包": G.pan.pick(bagk if bagk else "x"); bagk = ""
+	elif t == "要給誰用？": G.pan.pick(maxi(0, G.S.party.find(G.bat.B.me)))
+	elif t == "雜貨攤": G.pan.pick("orb" if G.S.coin >= 20 and G.S.bag.orb < 15 else "potion" if G.S.coin >= 15 and G.S.bag.potion < 6 else "x")
+	elif tourq.size(): cool = .4; G.pan.pick(tourq.pop_front())
+	else: G.pan.pick("x")
+var thrown := {}; var thrown_t := {}; var bagk := ""; var tourq := []
+func _battle() -> void:
+	var g: Array = G.bat.grid.find_children("*", "Button", true, false); if g.is_empty() or g[0].is_queued_for_deletion(): return
+	var B: Dictionary = G.bat.B; var m: Dictionary = B.me; var f: Dictionary = B.foe; var S: Dictionary = G.S
+	var first: String = g[0].text; shot("battle_" + (B.tr if B.tr else "wild") + ("_moves" if first != "招式" else ""), .1); if shooting: return
+	# 每種對手第一場故意輸，測試輸了以後的流程
+	var who: String = B.tr if B.tr else "turtle" if B.nc else "wild%d" % S.ch
+	if opt.has("throwfight") and not B.tut and not thrown.get(who, false):
+		for q in S.party: q.hp = mini(q.hp, 1)
+		if first == "招式": G.bat.act.emit(0)
+		elif first == "": G.bat.act.emit(m.mv.size() - 1)
+		thrown_t[who] = 1
+		return
+	if first == "招式":
+		var want: bool = not B.tr and not B.nc and S.bag.orb > 0 and (B.tut or not G.has(f.no) or S.party.size() < 4)
+		if want and f.hp < G.mx(f) * .55: bagk = "orb"; G.bat.act.emit(1)
+		elif not B.called and g.size() > 3 and g[3].text == "呼喚名字": G.bat.act.emit(3)
+		elif B.tr and m.hp < G.mx(m) * .4 and S.bag.soup + S.bag.potion > 0: bagk = "soup" if S.bag.soup else "potion"; G.bat.act.emit(1)
+		else: G.bat.act.emit(0)
+	elif first.begins_with("換掉") or g.any(func(b): return b.find_children("*", "Label", true, false).any(func(l): return l.text == "不學")):
+		shot("learn")
+		if not shooting: G.bat.act.emit(0)
+	else:
+		var bi := 0; var bv := -1.0; var soft: bool = not B.tr and not B.nc and S.bag.orb > 0 and (not G.has(f.no) or S.party.size() < 4)
+		for i in m.mv.size():
+			var v: Dictionary = G.M[m.mv[i][0]]; if m.mv[i][1] < 1: continue
+			var d: float = 0.5 if v.c == "s" else G.dmg(m, B.mb, f, B.fb, v, false, .92) * v.a / 100.0
+			if soft and d >= f.hp: d = 1.0 / d
+			if d > bv: bv = d; bi = i
+		G.bat.act.emit(bi)
+func ent(sp: String) -> Actor:
+	var p: Vector2 = G.main.map.spot(sp)
+	for e in G.main.ents: if e.position.distance_to(p) < 1 and e.act.is_valid(): return e
+	return null
+func use(sp: String) -> void:
+	var e := ent(sp); if e == null: say("找不到 " + sp + " @" + G.S.map); return
+	if e.position.distance_to(G.main.player.position) < e.near * .95: G.main.interact(e)
+	elif cool < 0: cool = 1.5; if not G.main.walk_toward(e.position + Vector2(0, 30 if e.position.y < G.main.player.position.y else -14), e): say("走不到 " + sp)
+func to(m: String) -> void:
+	if cool > 0: return
+	cool = 1.5
+	for e in G.main.map.exits: if e.node.to_map == m:
+		var c := Vector2.ZERO; for v in e.poly: c += v / e.poly.size()
+		G.main.walk_toward(c); return
+const NEXT := {"plaza": {"lane": "lane", "*": "road"}, "lane": {"*": "plaza"}, "road": {"plaza": "plaza", "lane": "plaza", "*": "moss"}, "moss": {"plaza": "road", "road": "road", "*": "ruins"}, "ruins": {"hall": "hall", "*": "moss"}, "hall": {"*": "ruins"}, "glade": {"*": "moss"}}
+func at(m: String) -> bool:
+	if G.S.map == m: return true
+	to(NEXT[G.S.map].get(m, NEXT[G.S.map]["*"])); return false
+func hurt() -> bool: return G.S.party.filter(func(m): return m.hp > G.mx(m) * .45).size() < maxi(1, G.S.party.size() / 2)
+func hunt(m: String) -> void:
+	if not at(m): return
+	if G.main.wild.is_empty(): G.main.spawn(true); return
+	if cool > 0: return
+	cool = .5; var w: Array = G.main.wild.duplicate(); w.sort_custom(func(a, b): return a.position.distance_to(G.main.player.position) < b.position.distance_to(G.main.player.position)); G.main.walk_toward(w[0].position)
+func top() -> int: return G.S.party.reduce(func(a, m): return maxi(a, m.lv), 0)
+func _walk() -> void:
+	var S: Dictionary = G.S; var M = G.main; shot("map_%s" % S.map, 2.5); if shooting: return
+	if M.player.position.distance_to(lastp) < 1: stuck += .12
+	else: stuck = 0; lastp = M.player.position
+	if stuck > 12: say("卡住 map=%s ch=%d pos=%s target=%s" % [S.map, S.ch, M.player.position, M.target]); stuck = 0; await shot("stuck%d" % shots.size()); M.target = {}; cool = 0
+	if S.ch >= 5 and hurt():
+		if S.map in ["road", "glade"]: use("camp")
+		elif S.map == "ruins" and S.ch >= 8: use("xiaodi")
+		else: at("road")
+		return
+	match int(S.ch):
+		0: if cool < 0: cool = 2; M.walk_toward(Vector2(430, 750))
+		2: if at("lane") and cool < 0: cool = 1; M.walk_toward(Vector2(470, 480))
+		3: if at("plaza"): use("chenghai")
+		4: if at("road") and cool < 0: cool = 1.5; M.walk_toward(Vector2(760, 690))
+		5:
+			if not menu_done: menu_done = true; tourq = ["team", 0, "b", "b", "dex", "bag", "b", "log", "b", "set", "spd", "b", "x"]; M.open_menu()
+			elif S.party.size() < int(opt.get("want", "3")) or top() < int(opt.get("lv1", "8")): hunt("road")
+			elif at("road"): use("aran")
+		6:
+			if tour == 0 and G.flag("mei"): tour = 1
+			elif tour == 0:
+				if at("plaza"): use("meihua")
+			elif tour == 1:
+				if at("plaza"): use("stall"); tour = 2 if S.coin < 15 or S.bag.orb >= 15 else 1
+			elif tour == 2: use_done(at("moss"))
+		7: if at("ruins"): use("xiaodi")
+		8:
+			if top() < int(opt.get("lv2", "15")): hunt("moss" if top() < 11 else "ruins")
+			elif at("hall"): use("linye")
+		9:
+			if tour < 5 and S.map != "glade":
+				if at("moss"): use("bush")
+			elif tour == 2: tour = 3; tourq = ["team", 0, "b", "b", "dex", 1, "b", "b", "bag", "b", "x"]; shots.erase("panel_名冊"); shots.erase("panel_隊伍"); M.open_menu()
+			elif not G.flag("c9"): use("chest9")
+			elif not G.flag("c8"): use("chest8")
+			elif S.party.size() < 6: hunt("glade")
+			elif top() < int(opt.get("lv3", "17")): hunt("glade")
+			else: say("完成！結伴 %d 種，隊伍 %s，輸 %d 場" % [G.spc(), S.party.map(func(m): return "%s%d" % [G.D[m.no].n, m.lv]), loses]); get_tree().quit(0)
+func use_done(ok: bool) -> void:
+	if ok and cool < 0: use("turtle")

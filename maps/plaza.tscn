@@ -1,0 +1,87 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/plaza.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Plaza" type="Node2D"]
+script = ExtResource("1")
+title = "風鈴村"
+person_height = 76.0
+bgm = "village"
+battle_bg = "bg/meadow"
+foggy = false
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(440, 250, 470, 215, 455, 180, 480, 140, 430, 140, 412, 185, 425, 215, 380, 245, 400, 272, 455, 300, 480, 335, 440, 392, 340, 392, 240, 370, 205, 380, 230, 402, 330, 432, 375, 425, 385, 470, 425, 520, 482, 552, 470, 590, 400, 640, 290, 690, 230, 756, 400, 756, 425, 700, 485, 655, 555, 615, 575, 575, 600, 556, 700, 552, 800, 518, 870, 522, 935, 540, 975, 560, 1100, 556, 1190, 552, 1190, 522, 1110, 515, 990, 512, 930, 488, 880, 488, 868, 440, 850, 402, 800, 394, 720, 400, 640, 376, 560, 340, 520, 300)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="ToLane" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(200, 735, 420, 735, 420, 760, 200, 760)
+script = ExtResource("3")
+to_map = "lane"
+label = "靜蘭家"
+label_at = Vector2(320, 716)
+arrive_at = Vector2(290, 150)
+arrive_dir = 0
+
+[node name="ToRoad" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(420, 130, 490, 130, 490, 168, 420, 168)
+script = ExtResource("3")
+to_map = "road"
+label = "1 號林道"
+label_at = Vector2(468, 128)
+arrive_at = Vector2(620, 700)
+arrive_dir = 1
+
+[node name="Spots" type="Node2D" parent="."]
+
+[node name="bell" type="Marker2D" parent="Spots"]
+position = Vector2(300, 415)
+gizmo_extents = 24.0
+
+[node name="stall" type="Marker2D" parent="Spots"]
+position = Vector2(905, 530)
+gizmo_extents = 24.0
+
+[node name="meihua" type="Marker2D" parent="Spots"]
+position = Vector2(1085, 548)
+gizmo_extents = 24.0
+
+[node name="baiyu" type="Marker2D" parent="Spots"]
+position = Vector2(560, 392)
+gizmo_extents = 24.0
+
+[node name="baiyu_roll" type="Marker2D" parent="Spots"]
+position = Vector2(660, 415)
+gizmo_extents = 24.0
+
+[node name="aran_roll" type="Marker2D" parent="Spots"]
+position = Vector2(470, 470)
+gizmo_extents = 24.0
+
+[node name="deer" type="Marker2D" parent="Spots"]
+position = Vector2(800, 425)
+gizmo_extents = 24.0
+
+[node name="chenghai" type="Marker2D" parent="Spots"]
+position = Vector2(690, 440)
+gizmo_extents = 24.0
+
+[node name="start" type="Marker2D" parent="Spots"]
+position = Vector2(600, 470)
+gizmo_extents = 24.0

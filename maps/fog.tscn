@@ -1,0 +1,31 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/fog.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Fog" type="Node2D"]
+script = ExtResource("1")
+title = "大霧夜"
+person_height = 92.0
+bgm = "fog"
+battle_bg = "bg/meadow"
+foggy = true
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(600, 0, 720, 0, 700, 90, 640, 130, 650, 185, 770, 235, 910, 290, 950, 340, 880, 380, 840, 440, 830, 495, 790, 530, 700, 590, 660, 690, 600, 756, 270, 756, 420, 640, 560, 580, 690, 490, 760, 420, 815, 365, 790, 300, 690, 235, 590, 200, 545, 150, 560, 110, 620, 60)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="Spots" type="Node2D" parent="."]

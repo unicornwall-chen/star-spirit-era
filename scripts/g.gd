@@ -1,0 +1,139 @@
+extends Node
+## 資料、存檔、數值規則。
+const KEY := "starspirit-demo"
+const NAMES := ["炎", "水", "草", "雷", "風", "岩", "冰", "光", "暗", "鋼", "晶", "靈"]
+const ST_NAME := {"brn": "灼傷", "par": "麻痺", "slp": "睡眠"}
+const ITEMS := {
+	"orb": ["星露球", "丟向野生星靈，邀請牠一起走。戰鬥中使用。", 20],
+	"potion": ["星果回復藥", "恢復 30 點體力。", 15],
+	"cure": ["晨露解毒劑", "解除灼傷、麻痺、睡眠。", 15],
+	"soup": ["梅花星靈湯", "體力全滿，異常全消。", 60]}
+var C: Array; var M: Dictionary; var D := {}; var TEXT: Dictionary
+var S := {}
+var busy := 0
+var main; var dlg; var bat; var pan; var story; var hold; var fader; var evo
+
+func _init() -> void:
+	randomize()
+	var d: Dictionary = norm(JSON.parse_string(FileAccess.get_file_as_string("res://data/data.json")))
+	C = d.C; M = d.M
+	for k in d.D: D[int(k)] = d.D[k]
+	TEXT = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+	S = fresh()
+
+func norm(v: Variant) -> Variant:
+	match typeof(v):
+		TYPE_FLOAT: return int(v) if v == floorf(v) and absf(v) < 1e15 else v
+		TYPE_ARRAY: return v.map(norm)
+		TYPE_DICTIONARY:
+			var o := {}
+			for k in v: o[k] = norm(v[k])
+			return o
+	return v
+
+# ---------- 狀態與存檔（格式跟舊網頁版相同，進度可以沿用）----------
+func fresh() -> Dictionary:
+	return {"v": 1, "map": "fog", "x": 662, "y": 40, "dir": 0, "ch": 0, "f": {}, "party": [], "ranch": [],
+		"bag": {"orb": 0, "potion": 0, "cure": 0, "soup": 0}, "coin": 0, "seen": {}, "caught": {},
+		"opt": {"bgm": 1, "se": 1, "story": 1, "spd": 1}, "heal": ["plaza", 1060, 540], "log": [], "play": 0}
+func flag(k: String) -> bool: return bool(S.f.get(k, 0))
+func save() -> void:
+	if S.party.is_empty() and S.ch < 2: return
+	var c: Dictionary = S.duplicate(); c.log = S.log.slice(-60)
+	var t := JSON.stringify(c)
+	if OS.has_feature("web"):
+		var ls = JavaScriptBridge.get_interface("localStorage")
+		if ls: ls.setItem(KEY, t)
+	else:
+		var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+		if f: f.store_string(t)
+func read_save() -> Dictionary:
+	var t = null
+	if OS.has_feature("web"):
+		var ls = JavaScriptBridge.get_interface("localStorage")
+		if ls: t = ls.getItem(KEY)
+	elif FileAccess.file_exists("user://save.json"): t = FileAccess.get_file_as_string("user://save.json")
+	return check(t if t is String else "")
+func wipe() -> void:
+	if OS.has_feature("web"):
+		var ls = JavaScriptBridge.get_interface("localStorage")
+		if ls: ls.removeItem(KEY)
+	elif FileAccess.file_exists("user://save.json"): DirAccess.remove_absolute("user://save.json")
+func encode() -> String:
+	var c: Dictionary = S.duplicate(); c.log = []
+	return Marshalls.utf8_to_base64(JSON.stringify(c))
+func decode(t: String) -> Dictionary:
+	t = t.strip_edges().replace("\n", "").replace(" ", "")
+	if t.length() < 40 or RegEx.create_from_string("^[A-Za-z0-9+/=]+$").search(t) == null: return {}
+	return check(Marshalls.base64_to_utf8(t))
+func check(t: String) -> Dictionary:
+	if t == "": return {}
+	var j := JSON.new()
+	if j.parse(t) != OK or not j.data is Dictionary: return {}
+	var s: Dictionary = norm(j.data)
+	if s.get("v") != 1 or not s.get("party") is Array: return {}
+	var o := fresh()
+	for k in s:
+		if o.has(k) and o[k] is Dictionary and k in ["opt", "bag"] and s[k] is Dictionary: o[k].merge(s[k], true)
+		else: o[k] = s[k]
+	for m in o.party + o.ranch:
+		if not D.has(int(m.no)): return {}
+	return o
+
+# ---------- 星靈 ----------
+func stats(m: Dictionary) -> Array:
+	var o := []
+	for i in 6: o.append(int((2 * D[m.no].b[i] + m.iv[i]) * m.lv / 100.0) + (5 if i else m.lv + 10))
+	return o
+func mx(m: Dictionary) -> int: return stats(m)[0]
+func nm(m: Dictionary) -> String: return m.nick if m.nick else D[m.no].n
+func make(no: int, lv: int, o := {}) -> Dictionary:
+	var iv := []
+	for i in 6: iv.append(o.get("iv", randi() % 31))
+	var m := {"no": no, "lv": lv, "xp": lv ** 3, "iv": iv, "nick": "", "bond": o.get("bond", 0), "st": 0, "sl": 0, "mv": [], "id": int(Time.get_unix_time_from_system()) % 10000000 * 1000 + randi() % 1000}
+	for l in D[no].L.filter(func(l): return l[0] <= lv).slice(-4): m.mv.append([l[1], M[l[1]].pp])
+	m.hp = mx(m)
+	return m
+func heal(m: Dictionary) -> void:
+	m.hp = mx(m); m.st = 0; m.sl = 0
+	for v in m.mv: v[1] = M[v[0]].pp
+func heal_all() -> void: for m in S.party: heal(m)
+func see(n: int) -> void: S.seen[str(n)] = 1
+func own(n: int) -> void: S.seen[str(n)] = 1; S.caught[str(n)] = 1
+func has(n: int) -> bool: return S.caught.has(str(n))
+func seen(n: int) -> bool: return S.seen.has(str(n))
+func spc() -> int: return S.caught.size()
+func has_st(m: Dictionary) -> bool: return m.st is String and m.st != ""
+func can_evo(m: Dictionary) -> bool: return D[m.no].get("to") and m.lv >= D[m.no].ev
+
+# ---------- 戰鬥公式 ----------
+func eff(t: int, no: int) -> float:
+	var k := 1.0
+	for x in D[no].ty: k *= C[t][x]
+	return 3.0 if k >= 4 else .33 if k <= .25 else k
+func smul(n: int) -> float: return (2 + n) / 2.0 if n >= 0 else 2.0 / (2 - n)
+func amul(n: int) -> float: return (3 + n) / 3.0 if n >= 0 else 3.0 / (3 - n)
+func stat(m: Dictionary, b: Dictionary, k: String) -> float:
+	var v: float = stats(m)[["", "atk", "matk", "def", "res", "spd"].find(k)] * smul(b[k])
+	return v * .5 if k == "spd" and m.st is String and m.st == "par" else v
+func dmg(a: Dictionary, ab: Dictionary, d: Dictionary, db: Dictionary, v: Dictionary, crit: bool, r: float) -> int:
+	var p: bool = v.c == "p"
+	var x = ((2 * a.lv / 5.0 + 2) * v.w * stat(a, ab, "atk" if p else "matk") / stat(d, db, "def" if p else "res") / 85.0 + 2)
+	x *= (1.5 if v.t in D[a.no].ty else 1.0) * eff(v.t, d.no) * (1.5 if crit else 1.0) * r
+	if p and a.st is String and a.st == "brn": x *= .5
+	return maxi(1, int(x))
+func xp_gain(foe: Dictionary, m: Dictionary) -> int:
+	return maxi(3, int(D[foe.no].tt / 5.0 * foe.lv / 5.0 * pow((2.0 * foe.lv + 10) / (foe.lv + m.lv + 10), 2.5)))
+func item_no(k: String, m: Dictionary) -> String:
+	if k == "cure": return "" if has_st(m) else "牠沒有異常狀態。"
+	if m.hp <= 0: return "牠需要到梅花婆婆那裡休息。"
+	if m.hp >= mx(m) and (k == "potion" or not has_st(m)): return "牠的體力是滿的。" if k == "potion" else "牠現在很好。"
+	return ""
+func use_item(k: String, m: Dictionary) -> void:
+	S.bag[k] -= 1; m.bond = mini(100, m.bond + 1); Au.se("heal")
+	match k:
+		"potion": m.hp = mini(mx(m), m.hp + 30)
+		"cure": m.st = 0
+		"soup": m.hp = mx(m); m.st = 0
+func wait(s: float) -> void: await get_tree().create_timer(s, true, false, false).timeout
+func toast(t: String) -> void: main.toast(t)

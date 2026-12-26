@@ -1,0 +1,57 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/map/lane.webp" id="2"]
+[ext_resource type="Script" path="res://scripts/map_exit.gd" id="3"]
+
+[node name="Lane" type="Node2D"]
+script = ExtResource("1")
+title = "靜蘭家"
+person_height = 112.0
+bgm = "village"
+battle_bg = "bg/meadow"
+foggy = false
+
+[node name="Ground" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+centered = false
+
+[node name="Walk" type="Node2D" parent="."]
+
+[node name="Walk1" type="Polygon2D" parent="Walk"]
+color = Color(0.3, 0.8, 1, 0.3)
+polygon = PackedVector2Array(235, 105, 300, 105, 400, 165, 485, 190, 455, 215, 440, 265, 370, 285, 310, 312, 325, 390, 430, 440, 540, 490, 600, 462, 660, 470, 672, 500, 640, 535, 690, 565, 800, 602, 830, 628, 960, 685, 1010, 705, 1000, 756, 780, 756, 700, 680, 620, 642, 545, 662, 480, 700, 400, 740, 390, 756, 270, 756, 300, 690, 360, 620, 370, 560, 348, 500, 240, 440, 180, 400, 165, 355, 220, 310, 300, 262, 385, 228, 345, 196, 290, 150)
+
+[node name="Block" type="Node2D" parent="."]
+
+[node name="Grass" type="Node2D" parent="."]
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="ToPlaza" type="Polygon2D" parent="Exits"]
+color = Color(1, 0.85, 0.2, 0.5)
+polygon = PackedVector2Array(225, 95, 312, 95, 312, 128, 225, 128)
+script = ExtResource("3")
+to_map = "plaza"
+label = "風鈴村"
+label_at = Vector2(285, 100)
+arrive_at = Vector2(330, 705)
+arrive_dir = 1
+
+[node name="Spots" type="Node2D" parent="."]
+
+[node name="jinglan_talk" type="Marker2D" parent="Spots"]
+position = Vector2(590, 498)
+gizmo_extents = 24.0
+
+[node name="aran" type="Marker2D" parent="Spots"]
+position = Vector2(500, 548)
+gizmo_extents = 24.0
+
+[node name="jinglan" type="Marker2D" parent="Spots"]
+position = Vector2(600, 498)
+gizmo_extents = 24.0
+
+[node name="chest1" type="Marker2D" parent="Spots"]
+position = Vector2(845, 670)
+gizmo_extents = 24.0

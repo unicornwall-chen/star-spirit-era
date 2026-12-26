@@ -1,0 +1,306 @@
+extends Control
+## 回合制戰鬥。
+signal act(i: int)
+const STR := {"atk": "物攻", "matk": "法攻", "def": "物防", "res": "法防", "spd": "速度", "acc": "命中"}
+var B := {}
+var bg := TextureRect.new(); var fxi := TextureRect.new(); var orb: TextureRect
+var fm: Mo; var mm: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
+var pan := PanelContainer.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := GridContainer.new(); var skip := false
+
+## 場上的一隻星靈
+class Mo extends Control:
+	var im := TextureRect.new(); var me := false; var t := randf() * 3; var off := Vector2.ZERO; var k := 1.0; var glow := 1.0; var a := 1.0; var tw: Tween
+	func _init(mine: bool) -> void:
+		me = mine; mouse_filter = MOUSE_FILTER_IGNORE; im.mouse_filter = MOUSE_FILTER_IGNORE
+		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; im.flip_h = mine; add_child(im)
+	func _process(dt: float) -> void:
+		t += dt; im.size = size; im.pivot_offset = Vector2(size.x / 2, size.y); im.scale = Vector2(k, k * (1 + .012 + .012 * sin(t * 2.6))); im.position = off * size; im.modulate = Color(glow, glow, glow, a)
+		queue_redraw()
+	func _draw() -> void:
+		draw_set_transform(Vector2(size.x / 2, size.y * .95), 0, Vector2(1, .2)); draw_circle(Vector2.ZERO, size.x * .38 * minf(k, 1), Color(.1, .23, .11, .4 * a))
+	func go(props: Dictionary, d: float) -> void:
+		if tw: tw.kill()
+		tw = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		for p in props: tw.tween_property(self, p, props[p], d)
+	func reset() -> void: go({"off": Vector2.ZERO, "k": 1.0, "glow": 1.0, "a": 1.0}, .28)
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; clip_contents = true
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; add_child(bg)
+	fm = Mo.new(false); mm = Mo.new(true); add_child(fm); add_child(mm)
+	fxi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; fxi.mouse_filter = MOUSE_FILTER_IGNORE; var mt := CanvasItemMaterial.new(); mt.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; fxi.material = mt; fxi.visible = false; add_child(fxi)
+	orb = UI.img(UI.tex("item/orb"), 118); orb.visible = false; orb.size = Vector2(118, 118); orb.pivot_offset = Vector2(59, 59); add_child(orb)
+	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2f2"), 22, 3, UI.WOOD, 20, 10)); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
+	var ps := UI.box(Color("12393a"), 0, 0, UI.GOLD, 16, 16); ps.border_width_top = 5; pan.add_theme_stylebox_override("panel", ps); add_child(pan)
+	mbox.add_theme_stylebox_override("panel", UI.box(UI.CREAM, 20, 3, UI.WOOD, 24, 10)); mbox.custom_minimum_size.y = 112
+	ml = UI.lab("", 32, UI.INK, true); ml.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; mbox.add_child(ml); mbox.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: skip = true)
+	grid.columns = 2; grid.size_flags_vertical = SIZE_EXPAND_FILL; grid.size_flags_horizontal = SIZE_EXPAND_FILL; grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 14)
+	pan.add_child(UI.col([mbox, grid], 14))
+func _unhandled_input(e: InputEvent) -> void:
+	if visible and e.is_action_pressed("ui_accept"): skip = true
+func _process(_dt: float) -> void:
+	if not visible: return
+	var W := size.x; var H := size.y; var sb: float = G.main.safe_bottom
+	if W > H:
+		var pw := W * .42; pan.size = Vector2(pw, H); pan.position = Vector2(W - pw, 0); var fw := W - pw; bg.position = Vector2.ZERO; bg.size = Vector2(fw, H)
+		var s := minf(H * .46, fw * .46); fm.size = Vector2(s, s); fm.position = Vector2(fw - s - fw * .03, H * .16)
+		var q := minf(H * .56, fw * .54); mm.size = Vector2(q, q); mm.position = Vector2(fw * .01, H - q - H * .05)
+		var cw := minf(420, fw * .5); fc.size = Vector2(cw, 0); fc.position = Vector2(16, 16); mc.size = Vector2(cw, 0); mc.position = Vector2(fw - cw - 16, H - mc.size.y - 16)
+	else:
+		var ph := 470.0 + sb; pan.size = Vector2(W, ph); pan.position = Vector2(0, H - ph); bg.position = Vector2.ZERO; bg.size = Vector2(W, H - ph)
+		var s := minf(W * .48, H * .34); fm.size = Vector2(s, s); fm.position = Vector2(W * .95 - s, H * .13)
+		var q := minf(W * .56, H * .36); mm.size = Vector2(q, q); mm.position = Vector2(W * .02, H - ph - q - 16)
+		var cw := W * .53; fc.size = Vector2(cw, 0); fc.position = Vector2(14, 18); mc.size = Vector2(cw, 0); mc.position = Vector2(W - cw - 14, H - ph - mc.size.y - 16)
+
+func pause_tap(s: float) -> void:
+	skip = false
+	while s > 0 and not skip:
+		await get_tree().process_frame; s -= get_process_delta_time()
+func msg(t: String, w := .8) -> void:
+	ml.text = t; clear(); await pause_tap(w * (.55 if G.S.opt.spd == 2 else 1.0))
+func clear() -> void: for c in grid.get_children(): grid.remove_child(c); c.queue_free()
+func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
+	var h: int = G.mx(m); var x = float(m.xp - m.lv ** 3) / ((m.lv + 1) ** 3 - m.lv ** 3)
+	var sig := str([m.id, m.no, m.lv, m.st, G.nm(m)])
+	if p.get_meta("m", "") != sig:
+		p.set_meta("m", sig)
+		for c in p.get_children(): p.remove_child(c); c.queue_free()
+		var n := UI.lab(G.nm(m), 31, UI.INK, false, UI.bold); n.size_flags_horizontal = SIZE_EXPAND_FILL; n.clip_text = true
+		var r := UI.types(m.no, false, 26); var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL
+		if G.has_st(m):
+			var q := PanelContainer.new(); q.add_theme_stylebox_override("panel", UI.box(UI.RED, 10, 0, UI.RED, 10, 0)); q.add_child(UI.lab(G.ST_NAME[m.st], 24, Color.WHITE)); r.add_child(q)
+		r.add_child(sp); var hp := UI.lab("", 27)
+		r.add_child(hp); var b := Bar.new(float(m.hp) / h, 18); var a := [UI.row([n, UI.lab("Lv.%d" % m.lv, 28)]), r, b]
+		var xb: Bar = null
+		if me: xb = Bar.new(x, 9, Color("3a86c8")); a.append(xb)
+		p.add_child(UI.col(a, 6)); p.set_meta("h", [hp, b, xb])
+	var o: Array = p.get_meta("h")
+	if me: o[0].text = "%d／%d" % [m.hp, h]; o[2].to(x)
+	else: o[0].text = "★" if G.has(m.no) and not B.get("tr") else ""
+	o[1].to(float(m.hp) / h)
+func cards() -> void: card(fc, B.foe, false); card(mc, B.me, true)
+func set_mon(e: Mo, m: Dictionary) -> void:
+	e.im.texture = UI.mon(m.no); if e.tw: e.tw.kill()
+	e.k = .05; e.glow = 3; e.a = 1; e.off = Vector2.ZERO; e.reset(); Au.cry(m.no); await G.wait(.36)
+func fx(t: int, e: Mo) -> void:
+	fxi.texture = UI.tex("fx/%d" % t); var s := e.size.x * 1.35; fxi.size = Vector2(s, s); fxi.pivot_offset = fxi.size / 2; fxi.position = e.position + e.size / 2 - fxi.size / 2
+	fxi.visible = true; fxi.scale = Vector2(.35, .35); fxi.rotation = -.44; fxi.modulate.a = 0
+	var w := create_tween().set_parallel(); w.tween_property(fxi, "scale", Vector2(1.2, 1.2), .6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); w.tween_property(fxi, "rotation", .3, .6); w.tween_property(fxi, "modulate:a", 1.0, .16); w.tween_property(fxi, "modulate:a", 0.0, .16).set_delay(.44)
+	await G.wait(.3)
+func new_st() -> Dictionary: return {"atk": 0, "matk": 0, "def": 0, "res": 0, "spd": 0, "acc": 0}
+func stage(me: bool, k: String, n: int) -> void:
+	var b: Dictionary = B.mb if me else B.fb; var m: Dictionary = B.me if me else B.foe; var o: int = b[k]; b[k] = clampi(o + n, -4, 4); Au.se("buff" if n > 0 else "down")
+	if o == b[k]: await msg("%s的%s不能再%s了。" % [G.nm(m), STR[k], "提高" if n > 0 else "降低"], .62)
+	else: await msg("%s的%s%s%s了！" % [G.nm(m), STR[k], "大幅" if absi(n) > 1 else "", "提高" if n > 0 else "降低"], .62)
+func inflict(me: bool, s: String) -> void:
+	var m: Dictionary = B.me if me else B.foe
+	if G.has_st(m): await msg("可是沒有效果。", .6); return
+	m.st = s; if s == "slp": m.sl = 1 + randi() % 3
+	cards(); await msg({"brn": "%s被灼傷了！", "par": "%s麻痺了，可能會動不了！", "slp": "%s睡著了。"}[s] % G.nm(m))
+func use_move(me: bool, slot: int) -> void:
+	var a: Dictionary = B.me if me else B.foe; var d: Dictionary = B.foe if me else B.me; var ab: Dictionary = B.mb if me else B.fb; var db: Dictionary = B.fb if me else B.mb; var ae := mm if me else fm; var de := fm if me else mm
+	if a.hp <= 0 or d.hp <= 0: return
+	var who: String = ("" if me else (B.tr + "的") if B.tr else "野生的") + G.nm(a)
+	if G.has_st(a) and a.st == "slp":
+		if a.sl > 0: a.sl -= 1; await msg(who + "睡得很熟。"); return
+		a.st = 0; cards(); await msg(who + "醒過來了！")
+	if G.has_st(a) and a.st == "par" and randf() < .22: await msg(who + "身體麻麻的，動不了！"); return
+	var v := {"n": "掙扎", "t": G.D[a.no].ty[0], "c": "p", "w": 30, "a": 100, "k": "x"}
+	if slot >= 0: v = G.M[a.mv[slot][0]]; a.mv[slot][1] = maxi(0, a.mv[slot][1] - 1)
+	await msg("%s使出了%s！" % [who, v.n], .66)
+	if v.a and v.k != "buff" and v.k != "heal" and randf() * 100 > v.a * G.amul(ab.acc): await msg("可是沒有打中。", .62); return
+	if v.c != "s":
+		ae.go({"off": Vector2(.2, -.1) if me else Vector2(-.14, .06)}, .15); await G.wait(.17); ae.go({"off": Vector2.ZERO}, .2)
+		var e: float = G.eff(v.t, d.no); var cr := randf() < .042; var x: int = G.dmg(a, ab, d, db, v, cr, randf_range(.85, 1))
+		if not me and G.S.opt.story: x = maxi(1, int(x * .6))
+		await fx(v.t, de); Au.se("sup" if e > 1 else "weak" if e < 1 else "hit"); d.hp = maxi(0, d.hp - x); cards()
+		de.go({"glow": 2.4, "off": Vector2(.05, 0)}, .06); await G.wait(.16); de.go({"glow": 1.0, "off": Vector2.ZERO}, .18); await G.wait(.32)
+		if cr: await msg("擊中要害！", .58)
+		if e > 1: await msg("效果絕佳！", .62)
+		elif e < 1: await msg("效果不太好……", .62)
+		if d.hp > 0 and v.k in ["p2", "m2"] and randf() < .15: await stage(not me, "def" if v.k == "p2" else "res", -1)
+	elif v.k == "buff": await fx(7, ae); await stage(me, "atk" if G.D[a.no].ph else "matk", 1)
+	elif v.k == "heal":
+		var h: int = G.mx(a)
+		if a.hp >= h: await msg("體力已經是滿的了。", .6); return
+		a.hp = mini(h, a.hp + int(h * .4)); Au.se("heal"); cards(); await msg(who + "恢復了體力！", .7)
+	elif v.k == "debuff": await fx(v.t, de); await stage(not me, "def", -1); await stage(not me, "res", -1)
+	elif v.k == "ctrl":
+		await fx(v.t, de)
+		if v.e in ["brn", "par", "slp"]: await inflict(not me, v.e)
+		elif v.e == "spd2": await stage(not me, "spd", -2)
+		elif v.e == "atk": await stage(not me, "atk", -1); await stage(not me, "matk", -1)
+		else: await stage(not me, "acc", -1)
+func foe_move() -> int:
+	var f: Dictionary = B.foe; var L := []; B.fs = B.get("fs", 0) + 1
+	for i in f.mv.size():
+		if f.mv[i][1] > 0:
+			var v: Dictionary = G.M[f.mv[i][0]]; var s: float = B.me.hp * .16
+			if v.c != "s": s = G.dmg(f, B.fb, B.me, B.mb, v, false, .92) * (v.a / 100.0) * (1.2 if B.tr else 1.0)
+			elif v.k == "heal": s = s * 2.2 if f.hp < G.mx(f) * .45 else 0.0
+			elif v.k == "ctrl": s = 0.0 if v.e in ["brn", "par", "slp"] and G.has_st(B.me) else s
+			elif B.fs > 2: s *= .3
+			L.append([i, s * s])
+	if L.is_empty(): return -1
+	if not B.tr and randf() < .35: return L.pick_random()[0]
+	var r: float = randf() * L.reduce(func(q, x): return q + x[1], 0.0)
+	for x in L:
+		r -= x[1]
+		if r <= 0: return x[0]
+	return L[0][0]
+func chance(m: Dictionary) -> float:
+	return clampf((3 - 2.0 * m.hp / G.mx(m)) / 3 * G.D[m.no].r * (1.5 if G.has_st(m) else 1.0) / 255 + B.pity, 0, 1)
+func throw_orb() -> bool:
+	var m: Dictionary = B.foe; G.S.bag.orb -= 1; ml.text = "丟出了星露球！"; clear(); Au.se("thr")
+	var a := mm.position + Vector2(mm.size.x / 2 - 59, 0); var b := fm.position + Vector2(fm.size.x / 2 - 59, fm.size.y * .3); orb.position = a; orb.rotation = 0; orb.visible = true
+	var w := create_tween(); w.tween_method(func(t: float): orb.position = a.lerp(b, t) - Vector2(0, sin(t * PI) * 150); orb.rotation = t * TAU, 0.0, 1.0, .5); await w.finished
+	fm.go({"k": .05, "glow": 3.0}, .25); Au.se("find"); await G.wait(.32); fm.a = 0
+	orb.rotation = 0; w = create_tween(); w.tween_property(orb, "position:y", fm.position.y + fm.size.y - 108, .45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT); await G.wait(.6)
+	var p := 1.0 if B.sure else chance(m); var ok := randf() < p; var n := 3 if ok else 2 if randf() < p + .2 else 1
+	for i in n:
+		w = create_tween(); w.tween_property(orb, "rotation", -.42, .12); w.tween_property(orb, "rotation", .42, .2); w.tween_property(orb, "rotation", 0.0, .12); Au.se("shk"); await G.wait(.78)
+	if not ok:
+		orb.visible = false; fm.a = 1; fm.reset(); Au.cry(m.no); B.pity += .05; await msg("只差一點點！牠還沒準備好。" if n > 1 else "牠跑出來了！牠還不想走。", 1.1); return false
+	ml.text = "球停下來了。"; await G.hold.call_name("叫牠的名字\n「%s」" % G.D[m.no].n); Au.se("got"); await msg("%s回應了你！" % G.D[m.no].n, 1.7); orb.visible = false
+	return true
+func learn(m: Dictionary, from: int) -> void:
+	for l in G.D[m.no].L:
+		var id: String = l[1]
+		if l[0] <= from or l[0] > m.lv or m.mv.any(func(v): return v[0] == id): continue
+		var n: String = G.M[id].n
+		if m.mv.size() < 4: m.mv.append([id, G.M[id].pp]); Au.se("up"); await msg("%s學會了%s！" % [G.nm(m), n], 1.1); continue
+		await msg("%s想學%s，要忘記哪一招？" % [G.nm(m), n], 1.1); var a := []
+		for v in m.mv: a.append({"h": "換掉 " + G.M[v[0]].n, "s": mvs(G.M[v[0]])})
+		a.append({"h": "不學", "s": mvs(G.M[id]) + "（新招式）", "full": 1}); var i: int = await pick(a)
+		if i < m.mv.size(): var o: String = G.M[m.mv[i][0]].n; m.mv[i] = [id, G.M[id].pp]; await msg("忘記了%s，學會了%s！" % [o, n], 1.2)
+func mvs(v: Dictionary) -> String: return "%s・%s" % [G.NAMES[v.t], "威力 %d" % v.w if v.w else "變化"]
+func add_xp(m: Dictionary, x: int) -> void:
+	m.xp += x
+	while m.lv < 100 and m.xp >= (m.lv + 1) ** 3:
+		var o: Array = G.stats(m); var f: int = m.lv; m.lv += 1; var n: Array = G.stats(m); m.hp = mini(n[0], m.hp + n[0] - o[0]); cards(); Au.se("up")
+		await msg("%s升到 %d 級！體力 +%d，速度 +%d" % [G.nm(m), m.lv, n[0] - o[0], n[5] - o[5]], 1.3); await learn(m, f); m.evq = 1
+	cards()
+func award(f: Dictionary) -> void:
+	var live := 0
+	for m in G.S.party:
+		if m.hp <= 0: continue
+		live += 1; var full: bool = B.used.has(m.id); var x := int(G.xp_gain(f, m) * (1.0 if full else .6) * (1.5 if B.tr else 1.0)); m.bond = mini(100, m.bond + (2 if full else 1))
+		if is_same(m, B.me): await msg("%s得到 %d 點經驗！" % [G.nm(m), x], .85)
+		await add_xp(m, x)
+	if live > 1: await msg("隊伍裡的夥伴也得到了經驗。", .7)
+## 按鈕選單。每項：h 標題、s 小字、t 屬性、off 不能按、pri 主要、full 佔整列、good/bad 相剋
+func pick(a: Array) -> int:
+	clear(); var last: Button; var n := 0
+	for i in a.size():
+		var o: Dictionary = a[i]; var b := UI.btn("" if o.has("s") else o.h, o.has("pri"), 0, 34); b.disabled = o.get("off", false); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.size_flags_vertical = SIZE_EXPAND_FILL; b.pressed.connect(func(): act.emit(i))
+		if o.has("s"):
+			var tl := UI.lab(o.h, 32, UI.INK, false, UI.bold); tl.clip_text = true; tl.size_flags_horizontal = SIZE_EXPAND_FILL
+			var r := UI.row([tl], 8); if o.has("t"): r.add_child(UI.ty(o.t, 38)); r.move_child(r.get_child(1), 0)
+			var sl := UI.lab(o.s, 25, UI.MUTE); var q := UI.row([sl], 10)
+			if o.get("e", 1.0) != 1.0: q.add_child(UI.lab("▲絕佳" if o.e > 1 else "▼不佳", 25, Color("1d7a3b") if o.e > 1 else Color("a03a2a"), false, UI.bold))
+			var c := UI.col([r, q], 0); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.offset_left = 18; c.offset_right = -8; b.add_child(c)
+			if b.disabled: c.modulate.a = .5
+		grid.add_child(b); last = b; n += 1
+	if n % 2: # 最後一顆佔滿整列：另外疊一層
+		grid.remove_child(last); var wrap := Control.new(); wrap.size_flags_vertical = SIZE_EXPAND_FILL; wrap.size_flags_horizontal = SIZE_EXPAND_FILL; grid.add_child(wrap); wrap.add_child(last)
+		wrap.resized.connect(func(): last.position = Vector2.ZERO; last.size = Vector2(grid.size.x, wrap.size.y))
+	if G.main.kb: (func(): var b = grid.find_children("*", "Button", true, false); if b: b[0].grab_focus()).call_deferred()
+	var r: int = await act
+	Au.se("tap"); return r
+func ask_act() -> Dictionary:
+	var S: Dictionary = G.S
+	while true:
+		var m: Dictionary = B.me; var can: bool = not B.called and (G.has_st(m) or m.hp < G.mx(m) * .5)
+		ml.text = ("卡魯：先用招式，讓牠的體力少一點。" if B.foe.hp > G.mx(B.foe) * .55 else "卡魯：就是現在，打開背包丟星露球！") if B.tut else G.nm(m) + "要怎麼做？"
+		var no: bool = B.tr != "" or B.tut; var o := [{"h": "招式", "pri": 1}, {"h": "背包"}, {"h": "星靈"}, {"h": "呼喚名字"} if can else {"h": "不能逃跑" if B.tr else "逃跑", "off": no}]
+		if can and not no: o.append({"h": "逃跑"})
+		var a: int = await pick(o)
+		if a == 0:
+			if not m.mv.any(func(v): return v[1] > 0): return {"t": "m", "i": -1}
+			ml.text = "要用哪一招？"; var L := []
+			for w in m.mv: var v: Dictionary = G.M[w[0]]; L.append({"h": v.n, "t": v.t, "s": "%s　剩 %d" % ["威力 %d" % v.w if v.w else "變化", w[1]], "e": G.eff(v.t, B.foe.no) if v.w else 1.0, "off": w[1] <= 0})
+			L.append({"h": "返回"}); var i: int = await pick(L)
+			if i < m.mv.size(): return {"t": "m", "i": i}
+		elif a == 1:
+			var L := []
+			for k in G.ITEMS:
+				var x: bool = k == "orb" and (B.tr != "" or B.nc); var ds: String = G.ITEMS[k][1]
+				if k == "orb": ds = ("牠現在不想跟任何人走。" if B.nc else "這是別人的夥伴，不能丟。") if x else "等牠體力少一點再丟，比較容易成功。"
+				L.append(G.pan.item(k, "%s × %d" % [G.ITEMS[k][0], S.bag[k]], ds, G.pan.dis(G.pan.key(UI.btn("使用"), k), S.bag[k] < 1 or x)))
+			var r = await G.pan.ask("背包", L)
+			if r == "orb": return {"t": "orb"}
+			if r != "x":
+				var i: int = await G.pan.pick_mon("要給誰用？", func(q): return G.item_no(r, q))
+				if i >= 0: return {"t": "item", "k": r, "i": i}
+		elif a == 2:
+			var i: int = await G.pan.pick_mon("換誰上場？", func(q): return "牠已經在場上了。" if is_same(q, B.me) else "牠需要休息。" if q.hp <= 0 else "")
+			if i >= 0: return {"t": "sw", "i": i}
+		elif a == 3 and can:
+			B.called = true; await G.hold.call_name("呼喚\n「%s」" % G.nm(m)); m.st = 0; var h := int(G.mx(m) * (.1 + .15 * minf(1, m.bond / 40.0))); m.hp = mini(G.mx(m), m.hp + h); Au.se("heal"); cards(); await msg("%s聽見了你的聲音！體力恢復 %d。" % [G.nm(m), h], 1.3)
+		else: return {"t": "run"}
+	return {}
+func swap(i: int) -> void:
+	var m: Dictionary = G.S.party[i]; mm.go({"a": 0.0, "off": Vector2(0, .18)}, .24); await G.wait(.26); B.me = m; B.mb = new_st(); B.used[m.id] = 1; cards(); await set_mon(mm, m); await msg("去吧，%s！" % G.nm(m), .6)
+func down(e: Mo) -> void: Au.se("faint"); e.go({"a": 0.0, "off": Vector2(0, .18), "k": .8}, .35)
+## o.foe：對手陣列；o.tr：訓練師名字；o.tut：教學；o.nc：不能捕捉。回傳 win／lose／run／catch
+func start(o: Dictionary) -> String:
+	var S: Dictionary = G.S; G.busy += 1; var lead = null
+	for m in S.party: if m.hp > 0: lead = m; break
+	if lead == null: G.busy -= 1; return "lose"
+	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": 0.0, "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false}
+	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(G.main.map.battle_bg); visible = true; G.main.hud.visible = false
+	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
+	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else "野生的%s出現了！" % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
+	var res := ""
+	while res == "":
+		var a: Dictionary = await ask_act(); var fi := foe_move()
+		match a.t:
+			"run":
+				if randf() < G.stat(B.me, B.mb, "spd") / G.stat(B.foe, B.fb, "spd") * .6 + .35: Au.se("run"); await msg("順利離開了。"); res = "run"; break
+				await msg("被攔下來了！")
+			"orb": if await throw_orb(): res = "catch"; break
+			"item": var m: Dictionary = S.party[a.i]; G.use_item(a.k, m); cards(); await msg("%s用了%s。" % [G.nm(m), G.ITEMS[a.k][0]], .9)
+			"sw": await swap(a.i)
+		if a.t == "m":
+			var q := func(m: Dictionary, i: int) -> int: return 1 if i >= 0 and G.M[m.mv[i][0]].k == "prio" else 0
+			var pm: int = q.call(B.me, a.i); var pf: int = q.call(B.foe, fi); var sm: float = G.stat(B.me, B.mb, "spd"); var sf: float = G.stat(B.foe, B.fb, "spd")
+			var first: bool = pm > pf if pm != pf else randf() < .5 if sm == sf else sm > sf
+			if first: await use_move(true, a.i); await use_move(false, fi)
+			else: await use_move(false, fi); await use_move(true, a.i)
+		else: await use_move(false, fi)
+		for m in [B.me, B.foe]:
+			if m.hp > 0 and G.has_st(m) and m.st == "brn": m.hp = maxi(0, m.hp - maxi(1, G.mx(m) / 14)); cards(); await msg(G.nm(m) + "因為灼傷有點痛。", .62)
+		if B.foe.hp <= 0:
+			if B.tut: B.foe.hp = 1; cards(); await msg("卡魯：差一點就太用力了！現在丟球。", 1.2); continue
+			down(fm); await msg(G.nm(B.foe) + "沒有力氣了。" if B.tr else "野生的%s跑回草叢裡了。" % G.nm(B.foe), 1.0); await award(B.foe); var n = null
+			for f in B.foes: if f.hp > 0: n = f; break
+			if n == null: res = "win"; break
+			B.foe = n; B.fb = new_st(); G.see(n.no); cards(); await set_mon(fm, n); await msg("%s派出了%s！" % [B.tr, G.nm(n)])
+		if B.me.hp <= 0:
+			down(mm); B.me.st = 0; await msg(G.nm(B.me) + "累倒了，先回來休息。", 1.1)
+			if not S.party.any(func(m): return m.hp > 0): res = "lose"; break
+			await swap(await G.pan.pick_mon("換誰上場？", func(q): return "牠需要休息。" if q.hp <= 0 else "", false))
+	if res == "win":
+		var c := 0; for f in B.foes: c += f.lv * (20 if B.tr else 4)
+		S.coin += c; Au.se("win"); await msg("獲得 %d 枚星幣。" % c, 1.0)
+	var cat = B.foe if res == "catch" else null
+	if cat: await award(cat)
+	await G.fader.to(true); visible = false; orb.visible = false; G.main.hud.visible = true; Au.play(G.main.map.bgm)
+	for m in S.party: if G.has_st(m) and m.st == "slp": m.st = 0
+	await G.fader.to(false)
+	if cat: await caught(cat)
+	for m in S.party:
+		if m.get("evq", 0): 
+			m.evq = 0
+			if m.hp > 0 and G.can_evo(m) and not m.get("noev", 0): await G.evo.run(m)
+	G.busy -= 1; return res
+func caught(m: Dictionary) -> void:
+	var S: Dictionary = G.S; var neu: bool = not G.has(m.no); G.own(m.no); m.bond = 5; m.st = 0; S.f.catches = S.f.get("catches", 0) + 1; m.nick = await G.pan.ask_name(m, neu)
+	if S.party.size() < 6: S.party.append(m); G.toast(G.nm(m) + "加入了隊伍"); return
+	var c := []; for i in 6: c.append(G.pan.mon_card(S.party[i], i))
+	var k = await G.pan.ask("隊伍已經有 6 隻了", [G.pan.text("%s要去哪裡？" % G.nm(m), 31), G.pan.key(UI.btn("送去星靈牧場", true), "r"), G.pan.text("或是跟隊伍裡的一隻交換："), G.pan.grid(c, 270)])
+	if k is String: G.heal(m); S.ranch.append(m); G.toast(G.nm(m) + "去了星靈牧場")
+	else: var o: Dictionary = S.party[k]; S.party[k] = m; G.heal(o); S.ranch.append(o); G.toast(G.nm(o) + "去了星靈牧場")
+func lost() -> void:
+	await G.fader.to(true, "夥伴們都累了。\n你抱著牠們，跑回梅花婆婆那裡。"); await G.wait(1.8); G.heal_all(); var h: Array = G.S.heal; await G.main.set_map(h[0], Vector2(h[1], h[2]), 0); await G.fader.to(false)
+	await G.dlg.say("meihua", "先別說話，把湯喝完。輸了沒關係，跑回來了就好。"); Au.se("rest"); await G.dlg.nar("【夥伴們的體力都恢復了。】"); G.dlg.hush()
