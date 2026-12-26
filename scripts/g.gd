@@ -17,6 +17,7 @@ func _init() -> void:
 	randomize()
 	var d: Dictionary = norm(JSON.parse_string(FileAccess.get_file_as_string("res://data/data.json")))
 	C = d.C; M = d.M
+	for k in M: M[k].id = k
 	for k in d.D: D[int(k)] = d.D[k]
 	TEXT = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
 	S = fresh()
