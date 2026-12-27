@@ -13,6 +13,7 @@ var rot := 0.0   ## 以腳為軸轉（正＝往前倒）
 var air := 0.0   ## 離地多高（身長的倍數）
 var jit := 0.0   ## 抖動，會自己停
 var kind := 0    ## 0 走獸、1 拍翅膀、2 飄浮、3 笨重
+var base: Texture2D; var bf := false; var atk: Texture2D; var striking := false ## 出招姿勢（art/atk/編號.webp，臉朝左），有放才會換
 var tired := false; var hold := false; var ghosts := []; var gt := 0.0; var lastp := Vector2.ZERO; var trail := false
 
 class Pic extends Control:
@@ -73,11 +74,19 @@ func _draw() -> void:
 	var h := maxf(0, air - minf(0, off.y)); draw_set_transform(Vector2(size.x * (.5 + off.x), size.y * (.95 + maxf(0, off.y))), 0, Vector2(1, .2)); draw_circle(Vector2.ZERO, size.x * .38 * minf(k, 1) * (1 - .45 * minf(1, h)) * (.86 if kind in [1, 2] else 1.0), Color(.1, .23, .11, .4 * a * (1 - .5 * minf(1, h))))
 
 func go(props: Dictionary, d: float, tr := Tween.TRANS_SINE, es := Tween.EASE_IN_OUT) -> void:
+	# 往前攻的時候換成出招姿勢，縮回來、被打、回原位就換回去
+	if props.get("lean", 0.0) >= .2 or props.get("th", 0.0) >= .1: strike(true)
+	elif props.get("lean", 0.0) < 0 or props.get("off", Vector2.ONE) == Vector2.ZERO: strike(false)
 	if tw: tw.kill()
 	tw = create_tween().set_parallel().set_trans(tr).set_ease(es)
 	for p in props: tw.tween_property(self, p, props[p], d)
 const REST := {"off": Vector2.ZERO, "k": 1.0, "glow": 1.0, "a": 1.0, "lean": 0.0, "sq": 1.0, "th": 0.0, "rot": 0.0}
 func reset() -> void: go(REST, .28)
+func strike(on: bool) -> void:
+	if not atk or on == striking: return
+	if on: base = im.texture; bf = im.flip_h; im.texture = atk; im.flip_h = me
+	else: im.texture = base; im.flip_h = bf
+	striking = on
 ## 彈回原位：有一點過頭再停住
 func settle(d := .42) -> void: go(REST, d, Tween.TRANS_BACK, Tween.EASE_OUT)
 ## 跳一下（h＝身長的倍數）
@@ -96,6 +105,7 @@ func freeze(on: bool) -> void:
 		else: x.play()
 ## 換圖，順便量出圖的頭頂在哪（0＝框的最上面）
 func show_mon(x: Texture2D, no: int) -> void:
+	striking = false; var ap := "res://art/atk/%d.webp" % no; atk = load(ap) if ResourceLoader.exists(ap) else null
 	im.texture = x; var g := x.get_image(); if g.is_compressed(): g.decompress()
 	var s := float(maxi(g.get_width(), g.get_height())); top = clampf((s - g.get_height()) / 2 / s + g.get_used_rect().position.y / s, 0, .5)
 	var d: Dictionary = G.D[no]; kind = 3 if 9 in d.ty or 5 in d.ty and d.ro == "坦克" else 0; ghosts.clear(); air = 0

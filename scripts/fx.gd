@@ -107,7 +107,9 @@ func dust(e: Mo, n: int) -> void:
 ## 撲過去：前傾、拉長，後腳踢起塵土
 func rush(a: Mo, to: Vector2, d := .13) -> void: dust(a, 5); a.go({"off": to, "sq": 1.1, "lean": .24, "th": .1, "glow": 1.0, "a": 1.0}, d, Tween.TRANS_QUAD, Tween.EASE_IN)
 ## 跳回原位
-func home(a: Mo, d := .3) -> void: a.go(Mo.REST, d, Tween.TRANS_QUAD, Tween.EASE_IN_OUT); a.leap(.24, d); get_tree().create_timer(d).timeout.connect(func(): dust(a, 3); a.sq = .88; a.settle(.24))
+func home(a: Mo, d := .3) -> void:
+	var st := a.striking; a.go(Mo.REST, d, Tween.TRANS_QUAD, Tween.EASE_IN_OUT); a.strike(st) # 出招姿勢留到落地才收
+	a.leap(.24, d); get_tree().create_timer(d).timeout.connect(func(): dust(a, 3); a.sq = .88; a.settle(.24))
 ## 沒打中：對手往後一閃
 func miss(v: Dictionary, a: Mo, d: Mo) -> void:
 	a.wind(.13); await w(.14); Au.se("thr", 1.2)
@@ -139,7 +141,7 @@ func play(v: Dictionary, a: Mo, d: Mo) -> void:
 			for i in 9: var q := B + Vector2(randf_range(-.42, .42), randf_range(-.1, .32)) * z; _shot(ty, q + Vector2(randf_range(-120, 120), -size.y * .55), q, .24, 0, z * .1); await w(.06)
 			a.settle(.35); await w(.16); shake = 12; hit(ty, B, z * 1.15, 13); ring(ty, B + Vector2(0, z * .3), z * .1, z * .75, .5, .35)
 		"p2": # 跳起來重踩
-			a.wind(.18, 1.5); await w(.18); dust(a, 7); bat.zoom(1.05, d, .3); a.go({"off": Vector2(dash(a, d).x * .7, dash(a, d).y - .46), "k": 1.1, "sq": 1.16, "lean": .1, "rot": -.12}, .26, Tween.TRANS_QUAD, Tween.EASE_OUT); Au.se("thr", .8); await w(.3); a.go({"off": dash(a, d, .7), "k": 1.0, "sq": 1.1, "lean": .1, "rot": .16}, .09, Tween.TRANS_QUAD, Tween.EASE_IN); await w(.09); a.go({"sq": .72, "rot": 0.0, "lean": 0.0}, .04); d.go({"sq": .7}, .05)
+			a.wind(.18, 1.5); await w(.18); dust(a, 7); a.strike(true); bat.zoom(1.05, d, .3); a.go({"off": Vector2(dash(a, d).x * .7, dash(a, d).y - .46), "k": 1.1, "sq": 1.16, "lean": .1, "rot": -.12}, .26, Tween.TRANS_QUAD, Tween.EASE_OUT); Au.se("thr", .8); await w(.3); a.go({"off": dash(a, d, .7), "k": 1.0, "sq": 1.1, "lean": .1, "rot": .16}, .09, Tween.TRANS_QUAD, Tween.EASE_IN); await w(.09); a.go({"sq": .72, "rot": 0.0, "lean": 0.0}, .04); d.go({"sq": .7}, .05)
 			var f := B + Vector2(0, z * .34); ring(ty, f, z * .1, z * .95, .5, .3, 26); ring(ty, f, z * .05, z * .6, .4, .3, 16); shake = 17; Au.se("t%d" % ty, .75); Au.se("hit", .7)
 			for i in 20: one(f + Vector2(randf_range(-.5, .5) * z, 0), Vector2(randf_range(-160, 160), randf_range(-900, -350)), ty, z * .055 * randf_range(.7, 1.5), .75, Vector2(0, 1700))
 			pic(ty, B, z * .4, z * 1.15); await bat.stop(.06); home(a, .34)
