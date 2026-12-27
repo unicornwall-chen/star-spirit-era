@@ -73,6 +73,7 @@ jobs:
           touch build/web/.nojekyll
           # 主畫面 App 圖示、名稱設定、傳連結的預覽圖
           cp web/*.png web/*.jpg web/manifest.json build/web/
+          cp -r web/music build/web/
           # 手機會快取舊檔：每次發佈給遊戲包一個新網址
           sed -i "s/\"executable\":\"index\"/\"executable\":\"index\",\"mainPack\":\"index.pck?v=${GITHUB_SHA::8}\"/" build/web/index.html
           ls -la build/web

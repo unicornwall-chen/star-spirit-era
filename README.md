@@ -56,6 +56,7 @@
 | `scripts/dialog.gd`、`hold.gd`、`evolve.gd`、`fader.gd` | 對話、呼喚名字、進化、轉場 |
 | `scripts/story.gd` | 劇情順序與地圖上的人物 |
 | `scripts/finale.gd`、`lights.gd`、`credits.gd` | 第九章、終章、城鎮心事、守護鈴獸；接光點；片尾名單（製作名單的文字在 `credits.gd`） |
+| `web/music/` | 網頁版的配樂（mp3），瀏覽器在背景載入，不包進遊戲檔。循環點在 `data/loops.json`；換曲後把 `web/shell.html` 裡的 `.mp3?v=1` 加一號。`audio/bgm/` 是在 Godot 裡直接執行時用的同一批曲子 |
 | `web/` | 網頁外殼、主畫面 App 圖示、傳連結的預覽圖。同檔名覆蓋圖示，再把 `shell.html` 裡的 `?v=2` 加一號就會換掉 |
 | `scripts/map.gd`、`map_exit.gd`、`actor.gd` | 地圖、出口、人物 |
 | `scripts/au.gd` | 音樂與音效播放 |

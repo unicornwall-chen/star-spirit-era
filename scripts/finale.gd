@@ -226,7 +226,7 @@ func roll_call() -> void:
 func legend(n: int) -> void:
 	await tell("lg_find"); if await choose(["打招呼", "先不要"]) == 1: return
 	hush(); if not able(): await say("hero", "（大家都累了。休息好再來。）"); return
-	var r: String = await G.bat.start({"foe": [G.make(n, LEGENDS[n][2], {"iv": 20})], "bgm": "final", "pity": .12})
+	var r: String = await G.bat.start({"foe": [G.make(n, LEGENDS[n][2], {"iv": 20})], "bgm": "legend", "pity": .12})
 	if r == "lose": await G.bat.lost(); return
 	if r == "catch":
 		if legends() == 11 and not G.has(300): await tell("lg_all")
