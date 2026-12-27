@@ -2,9 +2,9 @@ class_name Credits extends Control
 ## 片尾名單：鏡頭從風鈴村一路往上，左邊依序出現名冊上每一隻結伴過的鈴獸。
 signal done
 const MAPS := ["plaza2", "road", "moss", "lake", "canyon2", "gear", "snow", "tower2", "altar"]
-const TEXT := [["", "喚名之森", 78], ["", "", 20], ["企劃・圖片製作", "WALLDY STUDIO", 40], ["劇本・程式・音樂", "Claude", 40], ["圖片繪製工具", "Grok　Gemini", 36], ["遊戲引擎", "Godot Engine", 36], ["字型", "Noto Sans CJK　霞鶩文楷　Kaisei Decol", 32], ["", "", 40],
+const TEXT := [["", "喚名之森", 78], ["", "", 20], ["企劃・圖片・音樂製作", "WALLDY STUDIO", 40], ["劇本・程式・部分配樂", "Claude", 40], ["圖片與音樂工具", "Grok　Gemini", 36], ["遊戲引擎", "Godot Engine", 36], ["字型", "Noto Sans CJK　霞鶩文楷　Kaisei Decol", 32], ["", "", 40],
 	["登場人物", "星羽　阿嵐　小璃\n靜蘭　白羽婆　梅花婆婆　澄海博士　卡魯　小笛\n林葉　清瀾　小杰　豆子　赤鋼　女工頭\n小風　小輪　雷莎　麵包店老闆娘　阿密\n雪音　溫奶奶　霧夜　莫爾　克勞斯　安雅", 34], ["", "", 20], ["永遠的敲鐘人", "陸遠　蘇晴", 42], ["守了五年的", "古木翁", 42], ["抱了一百年的", "阿斯特", 42], ["", "", 60], ["", "謝謝你，\n一個一個喊出牠們的名字。", 46], ["", "", 60]]
-var t := 0.0; var a := TextureRect.new(); var b := TextureRect.new(); var col: VBoxContainer; var mi := TextureRect.new(); var mn: Label; var mons := []; var ended := false; var idx := -1; var len := 78.0; var skip: Button
+var t := 0.0; var a := TextureRect.new(); var b := TextureRect.new(); var col: VBoxContainer; var mi := TextureRect.new(); var mn: Label; var mons := []; var ended := false; var idx := -1; var len := 82.0; var skip: Button
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); clip_contents = true; G.busy += 1; Au.play("credits")
 	for n in 300: if G.has(n + 1): mons.append(n + 1)
@@ -33,4 +33,4 @@ func _process(dt: float) -> void:
 		var q := clampf(t / (len - 3), 0, .9999) * mons.size(); var j := int(q); var f := q - j; var s := minf(W * .3, H * .5) if land else W * .34
 		mi.texture = UI.mon(mons[j]); mi.size = Vector2(s, s); mi.position = Vector2(W * .2 - s / 2 if land else W * .06, H * .27 if land else H - s - 110); var al := 1.0 if mons.size() > 60 else clampf(minf(f, 1 - f) * 7, 0, 1); mi.modulate.a = al; mn.modulate.a = al; mn.text = G.D[mons[j]].n; mn.size = Vector2(s + 160, 44); mn.position = Vector2(mi.position.x - 80, mi.position.y + s + 6)
 	skip.reset_size(); skip.position = Vector2(W - skip.size.x - 24, H - skip.size.y - 20 - G.main.safe_bottom)
-	if t > len + 1.5: finish()
+	if t > len + 4.0: finish()

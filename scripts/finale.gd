@@ -215,7 +215,7 @@ func meet_again() -> void:
 	await G.fader.to(true, "傍晚"); G.dlg.cg(""); await G.wait(1.6); G.S.f.e = 2; await roll_call()
 func roll_call() -> void:
 	var M = G.main; if G.fader.modulate.a < .5: await G.fader.to(true, "傍晚")
-	scene = "roll9"; M.dusk = true; M.set_map("plaza", Vector2(700, 440), 1); M.hud.visible = false; M.hide_buddy = false; Au.play("flute")
+	Au.pre("credits"); scene = "roll9"; M.dusk = true; M.set_map("plaza", Vector2(700, 440), 1); M.hud.visible = false; M.hide_buddy = false; Au.play("flute")
 	for w in [["npc/baiyu", Vector2(650, 432), 1.08], ["walk/aran", Vector2(752, 440), 1.12, 1], ["npc/jinglan", Vector2(806, 436), 1.08], ["npc/chenghai", Vector2(560, 470), 1.22], ["npc/meihua", Vector2(490, 452), 1.08], ["npc/kalu", Vector2(610, 505), 1.2], ["npc/xiaodi", Vector2(680, 515), 1.02], ["walk/xiaoli", Vector2(740, 512), 1.08, 1], ["npc/wen", Vector2(792, 520), 1.1], ["mon/5", Vector2(862, 474), .8]]:
 		var h := helper(w[0], w[1], w[2], w[0].begins_with("walk/")); h.dir = w[3] if w.size() > 3 else 0
 	await G.fader.to(false); await tell("z_roll"); hush(); await G.hold.call_name("唸他的名字\n「古木翁」"); Au.bell(.7); G.own(286); await tell("z_r1"); hush(); await G.hold.call_name("唸他的名字\n「陸遠」"); Au.bell(.7); await G.hold.call_name("唸她的名字\n「蘇晴」"); Au.bell(.7); await tell("z_r2"); await tell("z_r3"); await tell("z_end"); hush(); for i in 3: Au.bell(.8); await G.wait(.7)

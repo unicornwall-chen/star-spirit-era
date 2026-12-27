@@ -21,6 +21,9 @@ func _ready() -> void:
 	add_child(jp); jp.finished.connect(_duck.bind(0.0))
 
 func _vol() -> float: return -5.0 if G.S.opt.bgm else -80.0
+## 先載好等一下要播的曲子
+func pre(n: String) -> void:
+	if web: _js("pre('%s')" % n)
 func _js(s: String) -> void: JavaScriptBridge.eval("window.BGM&&BGM." + s, true)
 func _lin(db: float) -> float: return 0.0 if db < -60 else db_to_linear(db)
 func vol() -> void:
@@ -28,7 +31,7 @@ func vol() -> void:
 	if cur != "": pl[idx].volume_db = _vol()
 func _bgm(n: String) -> AudioStream:
 	if not cache.has(n):
-		var s: AudioStreamOggVorbis = load("res://audio/bgm/%s.ogg" % n); s.loop = not n.begins_with("j_"); s.loop_offset = loops[n][0] if loops.has(n) else 0.0; cache[n] = s
+		var s: AudioStreamOggVorbis = load("res://audio/bgm/%s.ogg" % n); s.loop = not n.begins_with("j_") and not (loops.has(n) and loops[n][1] <= 0); s.loop_offset = loops[n][0] if loops.has(n) else 0.0; cache[n] = s
 	return cache[n]
 func play(n: String) -> void:
 	if n == cur: return

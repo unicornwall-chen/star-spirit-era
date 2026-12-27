@@ -7,6 +7,11 @@ func _ready() -> void:
 	if opt.has("title"): await title(); return
 	if opt.has("status"): await status(); return
 	if opt.has("act"): await acts(); return
+	if opt.has("credits"): # 片尾：直接跳到指定秒數拍照
+		G.S = G.fresh(); for i in 90: G.S.caught[str(i * 3 + 1)] = 1
+		G.main.ttl.visible = false; var c := Credits.new(); G.main.layer(11).add_child(c)
+		for x in [2.0, 30.0, 70.0, 79.0, 82.5]: c.t = x; await get_tree().create_timer(.3).timeout; await shot("cr_%d" % x)
+		get_tree().quit(); return
 	G.S = G.fresh(); G.S.ch = 9; G.S.opt.bl = int(opt.get("bl", "1")); G.S.party = [G.make(int(opt.get("me", "5")), 18, {"iv": 20}), G.make(1, 9)]; G.S.bag = {"orb": 5, "potion": 3, "cure": 1, "soup": 1}
 	G.main.ttl.visible = false; G.main.hud.visible = true; G.main.set_map(opt.get("map", "moss"), Vector2(600, 600)); G.bat.start({"foe": [G.make(int(opt.get("foe", "17")), 18, {"iv": 20})]})
 	await get_tree().create_timer(4.5).timeout; await shot("a_menu")
