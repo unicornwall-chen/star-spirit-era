@@ -93,6 +93,7 @@ func _shape(sh: int, s: float, c: Color, h: Color) -> void:
 		22: draw_colored_polygon(PackedVector2Array([Vector2(0, s), Vector2(s, 0), Vector2(s * .4, 0), Vector2(s * .4, -s), Vector2(-s * .4, -s), Vector2(-s * .4, 0), Vector2(-s, 0)]), c)
 		23: draw_rect(Rect2(-s, -s * .32, s * 2, s * .64), c); draw_rect(Rect2(-s * .32, -s, s * .64, s * 2), c)
 		24: draw_circle(Vector2.ZERO, s * 1.7, Color(c, c.a * .4))
+		25: for i in 5: draw_circle(Vector2.from_angle(i * 1.257) * s * .55 * (1 if i % 2 else .7), s * (1.5 - i * .16), Color(.86, .8, .68, c.a * .11)) # 塵土：幾團疊在一起的淡霧
 
 # ---------- 招式 ----------
 func mid(e: Control) -> Vector2: return e.position + e.size * Vector2(.5, .56)
@@ -103,7 +104,7 @@ func extra(p: Vector2, z: float) -> void: if own: pic(0, p, z * .5, z * 1.15, .8
 ## 腳邊揚起塵土
 func dust(e: Mo, n: int) -> void:
 	var f := e.position + Vector2(e.size.x * (.5 + e.off.x), e.size.y * .95)
-	for i in n: one(f + Vector2(randf_range(-.3, .3) * e.size.x, 0), Vector2(randf_range(-230, 230), randf_range(-130, -20)), 5, e.size.x * randf_range(.03, .075), randf_range(.35, .65), Vector2(0, -40), .93, 24)
+	for i in n: one(f + Vector2(randf_range(-.3, .3) * e.size.x, 0), Vector2(randf_range(-230, 230), randf_range(-130, -20)), 5, e.size.x * randf_range(.03, .075), randf_range(.35, .65), Vector2(0, -40), .93, 25)
 ## 撲過去：前傾、拉長，後腳踢起塵土
 func rush(a: Mo, to: Vector2, d := .13) -> void: dust(a, 5); a.go({"off": to, "sq": 1.1, "lean": .24, "th": .1, "glow": 1.0, "a": 1.0}, d, Tween.TRANS_QUAD, Tween.EASE_IN)
 ## 跳回原位
@@ -151,8 +152,8 @@ func play(v: Dictionary, a: Mo, d: Mo) -> void:
 			a.settle(.35); hit(ty, B, z * 1.35, 14)
 		"p3": # 殘影亂舞再一記重擊
 			a.wind(.12); await w(.12); bat.zoom(1.07, d, .3)
-			for i in 4: d.jit = .6; lines(ty, A if i == 0 else B + Vector2.from_angle(i * 2.1) * z * .8, B); a.go({"off": dash(a, d, .66) + Vector2.from_angle(i * 1.9) * .35, "a": .6, "lean": .3 if i % 2 else -.1, "sq": 1.1}, .07); slash(ty, B, z * .6, i * 1.4, .22); Au.se("weak", 1.1 + i * .12); burst(B, ty, 5, 520, z * .045); shake = 6; await w(.11)
-			a.go({"off": Vector2(dash(a, d).x, dash(a, d).y - .36), "a": 1.0, "k": 1.12, "lean": -.2, "sq": 1.12, "rot": -.2}, .14); await w(.17); a.go({"off": dash(a, d, .66), "k": 1.0, "lean": .34, "th": .16, "rot": .12, "sq": .94}, .07); await w(.07); Au.se("t%d" % ty, .7); slash(ty, B, z * .95, -1.2, .4); ring(ty, B, z * .1, z * .9); hit(ty, B, z * 1.4, 20); await bat.stop(.08); home(a, .34)
+			for i in 4: d.jit = .6; lines(ty, A if i == 0 else B + Vector2.from_angle(i * 2.1) * z * .8, B); a.go({"off": dash(a, d, .66) + Vector2.from_angle(i * 1.9) * .35, "a": .6, "lean": .3 if i % 2 else -.1, "sq": 1.1}, .07); a.strike(true); slash(ty, B, z * .6, i * 1.4, .22); Au.se("weak", 1.1 + i * .12); burst(B, ty, 5, 520, z * .045); shake = 6; await w(.11)
+			a.go({"off": Vector2(dash(a, d).x, dash(a, d).y - .36), "a": 1.0, "k": 1.12, "lean": -.2, "sq": 1.12, "rot": -.2}, .14); a.strike(true); await w(.17); a.go({"off": dash(a, d, .66), "k": 1.0, "lean": .34, "th": .16, "rot": .12, "sq": .94}, .07); await w(.07); Au.se("t%d" % ty, .7); slash(ty, B, z * .95, -1.2, .4); ring(ty, B, z * .1, z * .9); hit(ty, B, z * 1.4, 20); await bat.stop(.08); home(a, .34)
 		"ult": # 全場變暗、招式名、漩渦、爆發
 			dim_to = .78; Au.se("sup", .7); cut = {"n": v.n, "ty": ty, "t": 0.0, "life": 1.05}; bat.zoom(1.1, a, .5); a.jit = .5; a.go({"glow": 1.8, "k": 1.12, "air": .22, "lean": -.12, "sq": 1.08}, .5); await w(.8); a.jit = 1; await w(.15); bat.zoom(1.05, null, .12); a.go({"air": .1, "lean": .28, "th": .18, "sq": 1.02}, .08); Au.se("t%d" % ty, .7)
 			for i in 34: var an := i * .55; var q := Vector2.from_angle(an) * z * (1.15 - i * .018); one(B + q, -q * 2.2 + q.orthogonal() * 2.6, ty, z * .06, .55, Vector2.ZERO, .985); d.jit = .7; if i % 3 == 0: await w(.045)

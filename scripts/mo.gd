@@ -40,7 +40,8 @@ func dir() -> float: return 1.0 if me else -1.0
 func now() -> Dictionary: return {"o": off, "k": k, "lean": lean, "sq": sq, "th": th, "rot": rot, "air": air}
 ## 網格每個點現在的位置
 func shape(q: Dictionary, s: Pic) -> PackedVector2Array:
-	var W := size.x; var w := W * minf(1, s.ar); var h := W / maxf(1, s.ar); var y0 := (W - h) / 2; var d := dir(); var out := PackedVector2Array(); out.resize((N + 1) * (N + 1))
+	var W := size.x; var z := 4.0 / 3 if striking else 1.0 # 出招圖的畫布大一圈（512 對 384），動作才放得下
+	var w := W * minf(1, s.ar) * z; var h := W / maxf(1, s.ar) * z; var y0 := (W - W / maxf(1, s.ar)) / 2 + W / maxf(1, s.ar) - h; var d := dir(); var out := PackedVector2Array(); out.resize((N + 1) * (N + 1))
 	var sp := 1.0 if kind != 3 else .7
 	if tired: sp *= 1.5
 	var br := (.02 if not tired else .034) * sin(t * 2.6 * sp); var sway := .014 * sin(t * 1.5 * sp); var hv := 0.0; var fl := 0.0

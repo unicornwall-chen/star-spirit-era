@@ -82,6 +82,7 @@ func walk_to(points: Array, speed: float) -> void:
 	for p: Vector2 in points:
 		while position.distance_to(p) > 4.0:
 			await get_tree().process_frame
-			face(p); if absf(p.x - position.x) > 2: flip(p.x > position.x)
+			face(p); if side: spr.texture = side if absf(p.x - position.x) > absf(p.y - position.y) * .6 else front
+			if absf(p.x - position.x) > 2: flip(p.x > position.x)
 			position = position.move_toward(p, speed * minf(get_process_delta_time(), .05 * Engine.time_scale))
 	going = false
