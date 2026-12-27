@@ -2,7 +2,7 @@ class_name Credits extends Control
 ## 片尾名單：鏡頭從風鈴村一路往上，左邊依序出現名冊上每一隻結伴過的鈴獸。
 signal done
 const MAPS := ["plaza2", "road", "moss", "lake", "canyon2", "gear", "snow", "tower2", "altar"]
-const TEXT := [["", "喚名之森", 78], ["", "", 20], ["企劃・圖片・音樂製作", "WALLDY STUDIO", 40], ["劇本・程式・部分配樂", "Claude", 40], ["圖片與音樂工具", "Grok　Gemini", 36], ["遊戲引擎", "Godot Engine", 36], ["字型", "Noto Sans CJK　霞鶩文楷　Kaisei Decol", 32], ["", "", 40],
+const TEXT := [["", "喚名之森", 78], ["", "", 20], ["企劃・圖片・音樂製作", "WALLDY STUDIO", 40], ["劇本・程式・音效", "Claude", 40], ["圖片與音樂工具", "Grok　Gemini", 36], ["遊戲引擎", "Godot Engine", 36], ["字型", "Noto Sans CJK　霞鶩文楷　Kaisei Decol", 32], ["", "", 40],
 	["登場人物", "星羽　阿嵐　小璃\n靜蘭　白羽婆　梅花婆婆　澄海博士　卡魯　小笛\n林葉　清瀾　小杰　豆子　赤鋼　女工頭\n小風　小輪　雷莎　麵包店老闆娘　阿密\n雪音　溫奶奶　霧夜　莫爾　克勞斯　安雅", 34], ["", "", 20], ["永遠的敲鐘人", "陸遠　蘇晴", 42], ["守了五年的", "古木翁", 42], ["抱了一百年的", "阿斯特", 42], ["", "", 60], ["", "謝謝你，\n一個一個喊出牠們的名字。", 46], ["", "", 60]]
 var t := 0.0; var a := TextureRect.new(); var b := TextureRect.new(); var col: VBoxContainer; var mi := TextureRect.new(); var mn: Label; var mons := []; var ended := false; var idx := -1; var len := 82.0; var skip: Button
 func _ready() -> void:

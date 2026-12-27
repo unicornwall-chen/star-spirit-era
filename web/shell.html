@@ -33,7 +33,7 @@ for(const e of['pointerup','touchend','keydown'])addEventListener(e,()=>{if(!doc
 // 配樂：瀏覽器在背景下載、解碼，兩首之間淡出淡入；循環點落在小節上
 const BGM=window.BGM=(()=>{let c,want=null,now=null,v=0;const bufs=new Map(),wait=new Map();
 const ctx=()=>c||(c=new window.AudioContext());
-const load=n=>{if(bufs.has(n)){const b=bufs.get(n);bufs.delete(n);bufs.set(n,b);return Promise.resolve(b)}if(!wait.has(n))wait.set(n,fetch('music/'+n+'.mp3?v=1').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(a=>new Promise((y,x)=>ctx().decodeAudioData(a,y,x))).then(b=>{bufs.set(n,b);while(bufs.size>3)bufs.delete(bufs.keys().next().value);return b}).finally(()=>wait.delete(n)));return wait.get(n)};
+const load=n=>{if(bufs.has(n)){const b=bufs.get(n);bufs.delete(n);bufs.set(n,b);return Promise.resolve(b)}if(!wait.has(n))wait.set(n,fetch('music/'+n+'.mp3?v=2').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(a=>new Promise((y,x)=>ctx().decodeAudioData(a,y,x))).then(b=>{bufs.set(n,b);while(bufs.size>3)bufs.delete(bufs.keys().next().value);return b}).finally(()=>wait.delete(n)));return wait.get(n)};
 const ramp=(g,x,d)=>{const t=c.currentTime,p=g.gain;const y=p.value;p.cancelScheduledValues(t);p.setValueAtTime(y,t);p.linearRampToValueAtTime(x,t+d)};
 const off=d=>{if(!now)return;const o=now;now=null;ramp(o.g,0,d);o.s.stop(c.currentTime+d+.05);o.s.onended=()=>o.g.disconnect()};
 const go=async()=>{const w=want;if(!w||!v||now&&now.n===w.n)return;try{const b=await load(w.n);if(want!==w||!v||now&&now.n===w.n)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.loop=w.b>0;if(s.loop){s.loopStart=w.a+.1;s.loopEnd=Math.min(b.duration,w.b+.1)} // 終點 0＝只播一次
@@ -41,7 +41,7 @@ g.gain.value=0;s.connect(g);g.connect(c.destination);off(.6);s.start();now={n:w.
 if(window.AudioContext)ctx(); // 一開始就建好，玩家第一次點畫面時一起解鎖（iPhone 需要）
 return{pre(n){load(n).catch(()=>{})},play(n,a,b,x){want={n,a,b};v=x;if(now&&now.n!==n)off(.6);go()},stop(){want=null;off(.6)},vol(x,d){v=x;if(!x)off(d);else if(now)ramp(now.g,x,d);else go()},get now(){return now&&now.n}}})();
 // 先把最常用的兩首抓下來放著
-addEventListener('load',()=>setTimeout(()=>['village','battle'].forEach(n=>fetch('music/'+n+'.mp3?v=1',{priority:'low'}).catch(()=>{})),9000));
+addEventListener('load',()=>setTimeout(()=>['village','battle'].forEach(n=>fetch('music/'+n+'.mp3?v=2',{priority:'low'}).catch(()=>{})),9000));
 const miss=Engine.getMissingFeatures({threads:M});
 if(miss.length)fail('這台裝置缺少：'+miss.join('、'));
 else new Engine(C).startGame({onProgress:(a,b)=>{if(b>0){const p=Math.min(100,a/b*100);bar.style.width=p+'%';$('tx').textContent=p<99?`載入中 ${Math.floor(p)}%`:'快好了，準備開場'}}}).then(()=>{$('ld').remove()},fail);
