@@ -37,6 +37,10 @@ func _process(dt: float) -> void:
 	if sg != sig: sig = sg; sig_t = real
 	elif real - sig_t > 90:
 		var b: Dictionary = G.bat.B; say("沒有動靜！ch=%d %s 選項=%s hp=%s 回合=%s %s 對 %s 招=%s 覆蓋=%s 進化=%s 呼喚=%s 結尾=%s 選擇=%s" % [S.ch, sg.replace("\n", " "), G.bat.slots.map(func(x): return x[1]), S.party.map(func(m): return m.hp), b.get("turn"), b.get("me", {}).get("no"), b.get("foe", {}).get("no"), b.get("foe", {}).get("mv"), G.fader.modulate.a, G.evo.visible, G.hold.visible, M.endc.visible, G.dlg.ch.visible]); get_tree().quit(1); return
+	for l in M.get_children(): if l is CanvasLayer and l.layer == 40:
+		var q: Splash = l.get_child(0).get_child(0)
+		for k in [.8, 1.4, 2.0, 2.7, 3.4, 4.2]: if q.t > k: shot("brand%d" % (k * 10))
+		if q.t < 4.3: return
 	if M.ttl.visible:
 		if G.busy or started: return
 		shot("title"); if cool < -2.5:

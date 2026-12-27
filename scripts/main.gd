@@ -20,7 +20,8 @@ func _ready() -> void:
 	layer(10).add_child(ttl); layer(13).add_child(endc); ttl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.visible = false
 	var tl := layer(30); toastp.add_theme_stylebox_override("panel", UI.box(Color(UI.DEEP, .92), 22, 0, UI.WOOD, 34, 14)); toastl = UI.lab("", 30, Color.WHITE); toastl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; toastp.add_child(toastl); toastp.modulate.a = 0; toastp.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(toastp)
 	G.story = load("res://scripts/finale.gd").new(); add_child(G.story)
-	title()
+	if "--show" in OS.get_cmdline_user_args(): title()
+	else: _brand()
 	if "--bot" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tools/bot.gd"): add_child(load("res://tools/bot.gd").new())
 	if "--show" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://tools/show.gd"): add_child(load("res://tools/show.gd").new())
 
@@ -310,6 +311,12 @@ func _draw_marks() -> void:
 		var P: Vector2 = target.p[-1]; marks.draw_set_transform(P, 0, Vector2(1, .5)); marks.draw_arc(Vector2.ZERO, 13 + sin(clock * 8) * 3, 0, TAU, 32, Color(1, .94, .66, .9), 3, true)
 
 # ---------- 標題 ----------
+## 片頭：WALLDY STUDIO 金線動畫，播完或點一下跳過後接標題。只在打開遊戲時播一次
+func _brand() -> void:
+	var l := G.last_slot(); var o: Dictionary = G.read_save(l).get("opt", {}) if l >= 0 else {}
+	G.busy += 1; hud.visible = false; var box := layer(40); var s := Splash.new(); s.sound = bool(o.get("bgm", 1)); box.add_child(s); await s.finished
+	TitleScreen.opened = true; s.mouse_filter = Control.MOUSE_FILTER_IGNORE; title(); G.busy -= 1
+	var tw := create_tween(); tw.tween_property(s, "modulate:a", 0.0, .6); await tw.finished; root.erase(box); box.get_parent().queue_free()
 func title() -> void:
 	hud.visible = false; ttl.visible = true; mist.visible = false; for c in ttl.get_children(): c.queue_free()
 	Au.play("title"); ttl.add_child(TitleScreen.new())
