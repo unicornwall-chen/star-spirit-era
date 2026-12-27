@@ -132,6 +132,24 @@ func eff(t: int, no: int) -> float:
 	var k := 1.0
 	for x in D[no].ty: k *= C[t][x]
 	return 3.0 if k >= 4 else .33 if k <= .25 else k
+## 換 m 上場對 f 好不好。回傳 {s 分數, good 好處, bad 壞處, adv 有沒有屬性優勢}
+func matchup(m: Dictionary, f: Dictionary) -> Dictionary:
+	var st := {"atk": 0, "matk": 0, "def": 0, "res": 0, "spd": 0, "acc": 0}; var good := []; var bad := []; var top := 0.0; var bv := {}; var be := 0.0; var w := 1.0; var wt := -1; var guard := []
+	for q in m.mv:
+		var v: Dictionary = M[q[0]]; if v.c == "s" or q[1] <= 0: continue
+		var x: float = dmg(m, st, f, st, v, false, .92) * v.a / 100.0
+		if x > top: top = x; bv = v; be = eff(v.t, f.no)
+	if bv.is_empty(): bad.append("攻擊招式用完了")
+	elif be > 1: good.append("「%s」（%s）剋牠的%s" % [bv.n, NAMES[bv.t], "、".join(D[f.no].ty.filter(func(x): return C[bv.t][x] > 1).map(func(x): return NAMES[x]))])
+	elif be < 1: bad.append("最強的「%s」對牠效果不好" % bv.n)
+	for t in D[f.no].ty: # 對手最可能用自己屬性的招式
+		var e := eff(t, m.no)
+		if e > w or wt < 0: w = e; wt = t
+		if e < 1: guard.append(NAMES[t])
+	if w > 1: bad.append("怕牠的%s屬性" % NAMES[wt])
+	elif guard: good.append("擋得住牠的%s屬性" % "、".join(guard))
+	if m.lv <= f.lv - 8: bad.append("等級比牠低很多")
+	return {"s": minf(1.4, top / maxf(1, f.hp)) / (.5 + .5 * w) * (.45 + .55 * float(m.hp) / mx(m)) * (.6 if has_st(m) else 1.0), "good": good, "bad": bad, "adv": be > 1 or w <= 1 and guard.size() > 0}
 func smul(n: int) -> float: return (2 + n) / 2.0 if n >= 0 else 2.0 / (2 - n)
 func amul(n: int) -> float: return (3 + n) / 3.0 if n >= 0 else 3.0 / (3 - n)
 func stat(m: Dictionary, b: Dictionary, k: String) -> float:

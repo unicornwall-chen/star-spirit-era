@@ -33,6 +33,8 @@
 | 出口 | `Exits`（黃） |
 | 鈴獸能力、招式、相剋 | `data/data.json` |
 | 新鈴獸的圖朝哪邊 | 原圖臉朝右的，把編號加進 `scripts/battle.gd` 的 `FACE_RIGHT` |
+| 大頭照的臉朝哪邊 | 原圖臉朝右的人，把代號加進 `scripts/dialog.gd` 的 `FACE_R`，遊戲會自動翻面，讓兩個人面對面 |
+| 村民側面站姿（選配） | 放進 `art/npc/名字_side.webp`（臉朝左），說話時就會真的轉身 |
 | 圖片 | `art/`，同檔名覆蓋就會換掉 |
 | 之後章節才會用到的圖 | `art/next/`，已去背，匯出時不會包進遊戲 |
 | 音樂、音效 | `audio/bgm`、`audio/se`，同檔名覆蓋就會換掉 |
@@ -46,6 +48,7 @@
 | `scripts/battle.gd` | 戰鬥、捕捉、升級、學招式 |
 | `scripts/splash.gd` | 片頭：WALLDY STUDIO 金線品牌動畫（配樂 `audio/bgm/j_walldy.ogg`），點一下可跳過 |
 | `scripts/title.gd` | 標題畫面：動態背景、逐字登場的標題、選單。標題字與背景素材的產生程式在 `tools/title/` |
+| `scripts/status.gd` | 狀態顯示：情報框旁的標籤、鈴獸身上的效果、成功時跳出的大字 |
 | `scripts/fx.gd` | 招式演出：屬性決定顏色、形狀、聲音，種類決定動作。放進 `art/fx/招式代號.webp` 就會改用那一招的專屬圖 |
 | `scripts/panels.gd` | 選單、隊伍、名冊、背包、牧場、商店、設定 |
 | `scripts/dialog.gd`、`hold.gd`、`evolve.gd`、`fader.gd` | 對話、呼喚名字、進化、轉場 |

@@ -9,16 +9,20 @@ const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 40, 54, 67, 68, 70, 71, 73, 74, 
 const LAYOUTS := ["原版", "底部細列", "浮動圓鈕", "招式牌"]
 var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: TextureRect
 var fm: Mo; var mm: Mo; var am: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
+var fs := HFlowContainer.new(); var ms := HFlowContainer.new()
 var pan := Panel.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := Control.new(); var skip := false; var slots := []
 
 ## 場上的一隻鈴獸
 class Mo extends Control:
-	var im := TextureRect.new(); var me := false; var t := randf() * 3; var off := Vector2.ZERO; var k := 1.0; var glow := 1.0; var a := 1.0; var top := 0.0; var tw: Tween
+	var im := TextureRect.new(); var stf := Status.Body.new(); var me := false; var t := randf() * 3; var off := Vector2.ZERO; var k := 1.0; var glow := 1.0; var a := 1.0; var top := 0.0; var tw: Tween
 	func _init(mine: bool) -> void:
 		me = mine; set_meta("shk", Vector2.ZERO); mouse_filter = MOUSE_FILTER_IGNORE; im.mouse_filter = MOUSE_FILTER_IGNORE
-		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; add_child(im)
+		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; add_child(im); add_child(stf)
 	func _process(dt: float) -> void:
 		t += dt; im.size = size; im.pivot_offset = Vector2(size.x / 2, size.y); im.scale = Vector2(k, k * (1 + .012 + .012 * sin(t * 2.6))); im.position = off * size; im.modulate = Color(glow, glow, glow, a)
+		stf.size = size; stf.position = im.position; stf.visible = a > .6 and k > .6
+		if stf.k == "slp": im.modulate = Color(glow * .72, glow * .76, glow * .95, a)
+		elif stf.k == "par" and fmod(t, 1.1) < .12: im.position.x += sin(t * 90) * size.x * .008
 		queue_redraw()
 	func _draw() -> void:
 		draw_set_transform(Vector2(size.x / 2, size.y * .95), 0, Vector2(1, .2)); draw_circle(Vector2.ZERO, size.x * .38 * minf(k, 1), Color(.1, .23, .11, .4 * a))
@@ -38,6 +42,8 @@ func _ready() -> void:
 	fm = Mo.new(false); mm = Mo.new(true); am = Mo.new(true); add_child(fm); add_child(am); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
 	orb = UI.img(UI.tex("item/orb"), 118); orb.visible = false; orb.size = Vector2(118, 118); orb.pivot_offset = Vector2(59, 59); add_child(orb)
 	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2ea"), 20, 3, UI.WOOD, 16, 7)); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
+	for c in [fs, ms]: c.mouse_filter = MOUSE_FILTER_IGNORE; c.add_theme_constant_override("h_separation", 6); c.add_theme_constant_override("v_separation", 6); add_child(c)
+	fs.alignment = FlowContainer.ALIGNMENT_END
 	var ps := UI.box(Color("12393a"), 0, 0, UI.GOLD, 0, 0); ps.border_width_top = 5; pan.add_theme_stylebox_override("panel", ps); add_child(pan)
 	ml = UI.lab("", 30, UI.INK, true); ml.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; mbox.add_child(ml); add_child(mbox); mbox.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: skip = true)
 	grid.mouse_filter = MOUSE_FILTER_IGNORE; grid.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(grid); restyle()
@@ -79,7 +85,12 @@ func _process(_dt: float) -> void:
 	if am.visible: mm.position.x += A.size.x * (.1 if land else .12); am.size = Vector2(q, q) * .72; am.position = Vector2(maxf(0, mm.position.x - q * .5), mm.position.y + q * .16)
 	var my := maxf(14, mm.position.y + mm.top * q - ch - 8); var mx := clampf(mm.position.x + (q - cw) / 2, 14, A.size.x - cw - 14)
 	if my < fm.position.y + f: mx = maxf(14, minf(mx, fm.position.x - cw - 6)) # 跟對手同高時往左讓開
-	mc.position = Vector2(mx, my); fm.position += k * .7; mm.position += k * .7
+	mc.position = Vector2(mx, my)
+	# 狀態標籤：排在情報框靠場地中間的那一側，一個都不會蓋到
+	var sw := clampf(fc.position.x - 14 - 10, 146, 330); fs.size = Vector2(sw, 0); fs.position = fc.position + Vector2(-sw - 10, 4)
+	sw = clampf(A.size.x - mc.position.x - cw - 24, 146, 330); if my < fm.position.y + f and mx + cw + sw > fc.position.x: sw = 150
+	ms.size = Vector2(sw, 0); ms.position = mc.position + Vector2(cw + 10, 4)
+	fm.position += k * .7; mm.position += k * .7
 	_place(W, H, H - sb - 14, land, l)
 func _rc(b: Control, x: float, y: float, w: float, h: float) -> void: b.position = Vector2(x, y); b.size = Vector2(w, h)
 func _place(W: float, H: float, bt: float, land: bool, l: int) -> void:
@@ -137,8 +148,6 @@ func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
 		for c in p.get_children(): p.remove_child(c); c.queue_free()
 		var n := UI.lab(G.nm(m), 31, UI.INK, false, UI.bold); n.size_flags_horizontal = SIZE_EXPAND_FILL; n.clip_text = true
 		var r := UI.types(m.no, false, 26); var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL
-		if G.has_st(m):
-			var q := PanelContainer.new(); q.add_theme_stylebox_override("panel", UI.box(UI.RED, 10, 0, UI.RED, 10, 0)); q.add_child(UI.lab(G.ST_NAME[m.st], 24, Color.WHITE)); r.add_child(q)
 		r.add_child(sp); var hp := UI.lab("", 27)
 		r.add_child(hp); var b := Bar.new(float(m.hp) / h, 18); var a := [UI.row([n, UI.lab("Lv.%d" % m.lv, 28)]), r, b]
 		var xb: Bar = null
@@ -148,20 +157,29 @@ func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
 	if me: o[0].text = "%d／%d" % [m.hp, h]; o[2].to(x)
 	else: o[0].text = "★" if G.has(m.no) and not B.get("tr") else ""
 	o[1].to(float(m.hp) / h)
-func cards() -> void: card(fc, B.foe, false); card(mc, B.me, true)
+func cards() -> void: card(fc, B.foe, false); card(mc, B.me, true); tags(fs, fm, B.foe, B.fb); tags(ms, mm, B.me, B.mb)
+## 情報框旁的狀態標籤，跟鈴獸身上的效果
+func tags(p: HFlowContainer, e: Mo, m: Dictionary, b: Dictionary) -> void:
+	var L := Status.list(m, b); e.stf.k = m.st if G.has_st(m) and m.hp > 0 else ""
+	if p.get_meta("m", "") == str(L): return
+	p.set_meta("m", str(L)); for c in p.get_children(): p.remove_child(c); c.queue_free()
+	for q in L: p.add_child(Status.chip(q[0], q[1], q[2]))
+func pop(me: bool, k: String, t: String, c: Color) -> void:
+	var e := mm if me else fm; add_child(Status.Pop.new(k, t, c, Rect2(e.position, e.size)))
 func set_mon(e: Mo, m: Dictionary) -> void:
 	e.show_mon(UI.mon(m.no)); e.im.flip_h = e.me != (m.no in FACE_RIGHT); if e.tw: e.tw.kill()
 	e.k = .05; e.glow = 3; e.a = 1; e.off = Vector2.ZERO; e.reset(); Au.cry(m.no); await G.wait(.36)
 func new_st() -> Dictionary: return {"atk": 0, "matk": 0, "def": 0, "res": 0, "spd": 0, "acc": 0}
 func stage(me: bool, k: String, n: int) -> void:
 	var b: Dictionary = B.mb if me else B.fb; var m: Dictionary = B.me if me else B.foe; var o: int = b[k]; b[k] = clampi(o + n, -4, 4); Au.se("buff" if n > 0 else "down")
+	if o != b[k]: cards(); pop(me, "up" if n > 0 else "down", STR[k] + ("提高" if n > 0 else "降低"), Status.UP if n > 0 else Status.DOWN)
 	if o == b[k]: await msg("%s的%s不能再%s了。" % [G.nm(m), STR[k], "提高" if n > 0 else "降低"], .62)
 	else: await msg("%s的%s%s%s了！" % [G.nm(m), STR[k], "大幅" if absi(n) > 1 else "", "提高" if n > 0 else "降低"], .62)
 func inflict(me: bool, s: String) -> void:
 	var m: Dictionary = B.me if me else B.foe
 	if G.has_st(m): await msg("可是沒有效果。", .6); return
 	m.st = s; if s == "slp": m.sl = 1 + randi() % 3
-	cards(); await msg({"brn": "%s被灼傷了！", "par": "%s麻痺了，可能會動不了！", "slp": "%s睡著了。"}[s] % G.nm(m))
+	cards(); pop(me, s, Status.AIL[s][0], Status.AIL[s][1]); await msg({"brn": "%s被灼傷了！", "par": "%s麻痺了，可能會動不了！", "slp": "%s睡著了。"}[s] % G.nm(m))
 func use_move(me: bool, slot: int) -> void:
 	var a: Dictionary = B.me if me else B.foe; var d: Dictionary = B.foe if me else B.me; var ab: Dictionary = B.mb if me else B.fb; var db: Dictionary = B.fb if me else B.mb; var ae := mm if me else fm; var de := fm if me else mm
 	if a.hp <= 0 or d.hp <= 0: return
@@ -345,7 +363,7 @@ func ask_act() -> Dictionary:
 				var i: int = await G.pan.pick_mon("要給誰用？", func(q): return G.item_no(r, q))
 				if i >= 0: return {"t": "item", "k": r, "i": i}
 		elif a == 2:
-			var i: int = await G.pan.pick_mon("換誰上場？", func(q): return "牠已經在場上了。" if is_same(q, B.me) else "牠需要休息。" if q.hp <= 0 else "")
+			var i: int = await G.pan.pick_swap("換誰上場？", func(q): return "牠已經在場上了。" if is_same(q, B.me) else "牠需要休息。" if q.hp <= 0 else "")
 			if i >= 0: return {"t": "sw", "i": i}
 		elif a < o.size() and o[a].h == "喊小焰": return {"t": "callfoe"}
 		elif a == 3 and can:
@@ -405,7 +423,7 @@ func start(o: Dictionary) -> String:
 		if B.me.hp <= 0:
 			down(mm); B.me.st = 0; await msg(G.nm(B.me) + "累倒了，先回來休息。", 1.1)
 			if not S.party.any(func(m): return m.hp > 0): res = "lose"; break
-			await swap(await G.pan.pick_mon("換誰上場？", func(q): return "牠需要休息。" if q.hp <= 0 else "", false))
+			await swap(await G.pan.pick_swap("換誰上場？", func(q): return "牠需要休息。" if q.hp <= 0 else "", false))
 	if res == "win":
 		var c := 0; for f in B.foes: c += f.lv * (20 if B.tr else 4)
 		S.coin += c; Au.se("win"); await msg("獲得 %d 枚星幣。" % c, 1.0)
@@ -421,7 +439,8 @@ func start(o: Dictionary) -> String:
 			if m.hp > 0 and G.can_evo(m) and not m.get("noev", 0): await G.evo.run(m)
 	G.busy -= 1; return res
 func caught(m: Dictionary) -> void:
-	var S: Dictionary = G.S; var neu: bool = not G.has(m.no); G.own(m.no); m.bond = 5; m.st = 0; S.f.catches = S.f.get("catches", 0) + 1; m.nick = await G.pan.ask_name(m, neu)
+	var S: Dictionary = G.S; var neu: bool = not G.has(m.no); G.own(m.no); m.bond = 5; m.st = 0; S.f.catches = S.f.get("catches", 0) + 1; m.nick = ""
+	if neu: await G.pan.meet(m) # 名字之後在「隊伍」或「牧場」裡再取
 	if S.party.size() < 6: S.party.append(m); G.toast(G.nm(m) + "加入了隊伍"); return
 	var c := []; for i in 6: c.append(G.pan.mon_card(S.party[i], i))
 	var k = await G.pan.ask("隊伍已經有 6 隻了", [G.pan.text("%s要去哪裡？" % G.nm(m), 31), G.pan.key(UI.btn("送去鈴獸牧場", true), "r"), G.pan.text("或是跟隊伍裡的一隻交換："), G.pan.grid(c, 270)])

@@ -77,6 +77,7 @@ func _process(dt: float) -> void:
 	elif G.dlg.active():
 		if G.dlg.cgv.visible: shot("cg_" + G.dlg.cg_name, .5)
 		if G.dlg.nm.visible: shot("dlg_" + G.dlg.nl.text)
+		if opt.has("talk") and G.dlg.nm.visible and not G.dlg.typing and not G.dlg.cgv.visible: shot("t%03d_%s_%s" % [S.ch, S.map, "%s-%s" % G.dlg.slot], .25); if shooting: return
 		if G.dlg.tx.text.contains(opt.get("find", "@@")): G.dlg.typing = false; shot("find%d" % G.dlg.tx.text.length(), .6)
 		if G.dlg.tx.text.length() > 48: shot("long")
 		if shooting: return

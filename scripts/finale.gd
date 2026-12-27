@@ -126,7 +126,7 @@ func away(map: String, at: Vector2, who: Array) -> void:
 	hush(); await G.fader.to(true); quiet = true; G.main.set_map(map, at, 0); quiet = false
 	for w in G.main.wild: w.queue_free()
 	G.main.wild.clear(); G.main.player.visible = false; G.main.hide_buddy = true; G.main.hud.visible = false
-	for w in who: var a := helper(w[0], w[1], w[2], w[0].begins_with("walk/")); a.dir = w[3] if w.size() > 3 else 0; if a.sheet == false and w.size() > 3: a.spr.flip_h = w[3] == 3
+	for w in who: var a := helper(w[0], w[1], w[2], w[0].begins_with("walk/")); a.dir = w[3] if w.size() > 3 else 0; if a.sheet == false and w.size() > 3: a.flip(w[3] == 3)
 	await G.fader.to(false)
 func bells() -> void:
 	var M = G.main; scene = "bells"; Au.play(""); await tell("b_in"); Au.play("ending")

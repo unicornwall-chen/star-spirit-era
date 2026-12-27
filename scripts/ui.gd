@@ -79,7 +79,7 @@ static func row(items: Array, sep := 8, center := false) -> HBoxContainer:
 	return h
 static func col(items: Array, sep := 4) -> VBoxContainer:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", sep); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for i in items: v.add_child(i)
+	for i in items: if i: v.add_child(i)
 	return v
 static func types(no: int, names := true, size := 28) -> HBoxContainer:
 	var a := []

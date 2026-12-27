@@ -5,6 +5,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if "=" in a: opt[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1)
 	RenderingServer.render_loop_enabled = false; await get_tree().create_timer(.5).timeout
 	if opt.has("title"): await title(); return
+	if opt.has("status"): await status(); return
 	G.S = G.fresh(); G.S.ch = 9; G.S.opt.bl = int(opt.get("bl", "1")); G.S.party = [G.make(int(opt.get("me", "5")), 18, {"iv": 20}), G.make(1, 9)]; G.S.bag = {"orb": 5, "potion": 3, "cure": 1, "soup": 1}
 	G.main.ttl.visible = false; G.main.hud.visible = true; G.main.set_map(opt.get("map", "moss"), Vector2(600, 600)); G.bat.start({"foe": [G.make(int(opt.get("foe", "17")), 18, {"iv": 20})]})
 	await get_tree().create_timer(4.5).timeout; await shot("a_menu")
@@ -53,3 +54,17 @@ func slots_test() -> void:
 	G.save(); r.append(G.read_save(2).is_empty()); G.S.ch = 2; G.S.party = [G.make(4, 5)]; G.save(); r.append(G.read_save(2).ch == 2 and G.read_save(1).coin == 77)
 	for i in 3: G.wipe(i)
 	print("SLOTS ", r); get_tree().quit()
+
+## --status=1：狀態標籤、鈴獸身上的效果、跳出的大字
+func status() -> void:
+	G.S = G.fresh(); G.S.ch = 9; G.S.party = [G.make(int(opt.get("me", "11")), 24), G.make(1, 9)]; G.S.bag = {"orb": 5, "potion": 3, "cure": 1, "soup": 1, "stew": 0}
+	G.main.ttl.visible = false; G.main.set_map(opt.get("map", "moss"), Vector2(600, 600)); G.bat.start({"foe": [G.make(int(opt.get("foe", "17")), 24)]}); await get_tree().create_timer(4.5).timeout; await shot("s0")
+	var b = G.bat; for q in [[0, false, "brn"], [1, true, "par"], [2, false, "slp"]]:
+		b.B.foe.st = 0 if not q[1] else b.B.foe.st; b.inflict(q[1], q[2]); for i in 4: await get_tree().create_timer(.22).timeout; await shot("a%d_%d" % [q[0], i])
+		await get_tree().create_timer(1.0).timeout; await shot("a%d_z" % q[0])
+	b.stage(false, "def", -1); await get_tree().create_timer(.3).timeout; await shot("b0"); await get_tree().create_timer(1.2).timeout; b.stage(true, "atk", 1); await get_tree().create_timer(.4).timeout; await shot("b1"); await get_tree().create_timer(1.2).timeout
+	for k in ["res", "spd", "acc"]: b.stage(false, k, -1); b.stage(true, k, 1); await get_tree().create_timer(1.3).timeout
+	await shot("c")
+	G.S.party = [b.B.me, G.make(5, 26), G.make(8, 22), G.make(28, 25), G.make(46, 20), G.make(1, 9)]; G.S.party[3].hp = 0; G.S.party[2].st = "brn"; G.S.party[4].nick = "小雲"; b.B.me.st = 0
+	G.pan.pick_swap("換誰上場？", func(_q): return ""); await get_tree().create_timer(.4).timeout; await shot("d_swap"); G.pan.pick("x"); await get_tree().create_timer(.3).timeout
+	G.pan.meet(G.make(8, 6)); await get_tree().create_timer(.4).timeout; await shot("e_meet"); G.pan.pick("ok"); await get_tree().create_timer(.3).timeout; G.pan.detail(G.S.party[4]); await get_tree().create_timer(.4).timeout; await shot("f_name"); get_tree().quit()

@@ -206,9 +206,28 @@ func clear_line(a: Vector2, b: Vector2) -> bool:
 func interact(e: Actor) -> void:
 	if G.busy or not e.act.is_valid(): return
 	var m0: String = G.S.map; G.busy += 1; target = {}; joy = {}; moving = false; Au.se("ok")
-	if e.npc: player.face(e.position); if e.sheet: e.face(player.position)
+	if e.npc: player.face(e.position); e.look(player.position); if buddy and buddy.visible: buddy.look(e.position)
 	await e.act.call(); G.dlg.hush(); G.busy -= 1; refresh(); G.save()
 	if G.S.map != m0: G.story.trigger(G.S.map)
+## 對話裡的人在地圖上的哪裡（找不到就是沒有出現在畫面上）
+const WHO := {"fox": ["5", "4"], "otter": ["8", "7"], "bear": ["35"], "turtle": ["16", "17"], "deer": ["286"], "aster": ["297"], "eclipse": ["294"]}
+func actor_of(k: String) -> Actor:
+	if not player or k == "": return null
+	if k in ["hero", "kid"] and player.visible: return player
+	if k == "pal": return buddy if buddy and buddy.visible else null
+	var best: Actor = null
+	for a in ents + pals:
+		if not is_instance_valid(a) or a.img == "" or not a.is_visible_in_tree() or a.modulate.a < .3: continue
+		var n := a.img.get_slice("/", 1); if n != k and not (a.img.begins_with("mon/") and n in WHO.get(k, [])): continue
+		if not best or a.position.distance_to(player.position) < best.position.distance_to(player.position): best = a
+	return best
+## 說話的人和聽的人轉過去看著對方
+func converse(k: String, to: String) -> void:
+	if not map or not player: return
+	var a := actor_of(k); var b := actor_of(to); if a and not b and a != player and player.visible: b = player
+	if not a or not b or a == b or a.position.distance_to(b.position) > map.person_height * 9: return
+	a.look(b.position); b.look(a.position)
+	if player.visible and a != player and b != player and not player.going and a.position.distance_to(player.position) < map.person_height * 6: player.look(a.position)
 func event(f: Callable) -> void:
 	if G.busy: return
 	G.busy += 1; target = {}; joy = {}; moving = false; await f.call(); G.dlg.hush(); G.busy -= 1; refresh(); G.save()
@@ -283,7 +302,7 @@ func _wild(dt: float) -> void:
 		var n := w.position + w.vel * dt
 		if Geometry2D.is_point_in_polygon(n, w.area): w.position = n
 		else: w.wait = 0
-		if w.vel.x != 0: w.spr.flip_h = w.vel.x > 0
+		if w.vel.x != 0: w.flip(w.vel.x > 0)
 		w.hop = absf(sin(w.t * 9)) * 4 if w.vel != Vector2.ZERO else 0.0
 		if w.cool <= 0 and w.position.distance_to(player.position) < h * .42: _meet(w); return
 func _meet(w: Actor) -> void:
@@ -294,7 +313,8 @@ func _meet(w: Actor) -> void:
 func _buddy() -> void:
 	if not buddy: return
 	var q := trail[maxi(0, trail.size() - 14)] if trail.size() else player.position; var h: float = map.person_height; buddy.visible = q.distance_to(player.position) > h * .2 and not hide_buddy
-	buddy.position = q - Vector2(0, .5); buddy.hop = absf(sin(step * 11)) * 4 if moving else 0.0; if absf(q.x - player.position.x) > 4: buddy.spr.flip_h = q.x < player.position.x
+	buddy.position = q - Vector2(0, .5); if buddy.turn == 0: buddy.hop = absf(sin(step * 11)) * 4 if moving else 0.0
+	if absf(q.x - player.position.x) > 4 and (moving or G.busy == 0): buddy.flip(q.x < player.position.x)
 	for i in pals.size(): # 同行夥伴跟在後面
 		var a := pals[i]; var n := trail.size() - 26 - i * 13; if n < 0 or G.busy and not a.visible: a.visible = false; continue
 		var p := trail[n]; if a.position.distance_to(p) > .5 and moving: a.face(trail[mini(n + 3, trail.size() - 1)])

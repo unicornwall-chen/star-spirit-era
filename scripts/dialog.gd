@@ -8,6 +8,8 @@ const CH := {"hero": ["星羽", "hero", 0], "kid": ["小星羽", "kid", 0], "wom
 	"fore": ["女工頭", "forewoman", 1], "tie": ["赤鋼", "tiechui", 1], "bear": ["黑岩巨熊的心聲", "bear", 1],
 	"yan": ["小焰的心聲", "fox", 1], "mom": ["媽媽", "suqing", 1], "dad": ["爸爸", "luyuan", 1], "leisha": ["雷莎", "leisha", 1], "feng": ["小風", "twins", 1], "lun": ["小輪", "twins", 1], "baker": ["麵包店老闆娘", "baker", 1],
 	"wen": ["溫奶奶", "wen", 1], "xueyin": ["雪音", "xueyin", 1], "wuye": ["霧夜", "wuye", 1], "moer": ["莫爾", "moer", 1], "anya": ["安雅的聲音", "", 1], "anya2": ["安雅", "anya", 1], "aster": ["阿斯特", "aster", 1], "eclipse": ["蝕夜", "eclipse", 1], "all": ["所有人", "", 1], "ami": ["阿密", "", 1], "judge": ["裁判", "", 1], "tailor": ["裁縫師", "", 1], "shade": ["幽影狼的心聲", "", 1], "pal": ["夥伴的心聲", "", 1]}
+## 原圖臉朝右的人（其他都朝左或正面）。左邊的人要朝右、右邊的人要朝左，才像在看著對方說話
+const FACE_R := ["hero", "kid", "baiyu", "chenghai", "jinglan", "kalu", "leisha", "linye", "meihua", "qinglan", "suqing", "tiechui", "xiaodi", "xiaoli"]
 ## 劇情圖：[直式一開始看哪裡, 直式最後看哪裡]
 const CGS := {"mist": [.28, .72], "deer": [.36, .44], "roll": [.47, .47], "hanky": [.47, .52], "mural": [.2, .62], "two": [.12, .88], "again": [.2, .75], "bridge": [.25, .85], "ayue": [.35, .6], "brow": [.95, .6], "tower": [.4, .62], "foxhand": [.25, .6], "window": [.3, .55], "mural2": [.15, .8], "soup": [.2, .75], "letter": [.42, .62], "anya": [.35, .68], "lights": [.5, .5], "catch": [.1, .85], "dawn": [.2, .8], "hug": [.35, .5], "climb": [.3, .9]}
 ## 橫式時把圖往上移多少（重點在畫面下方、會被對話框蓋住的圖）
@@ -21,7 +23,7 @@ const RATE := [.06, .03, .013, 0.0]
 const HOLD := [.15, .1, .07, .07]
 signal chosen(i: int)
 var cgv := Control.new(); var cgi := TextureRect.new(); var cg_name := ""; var cg_t := 0.0
-var pl := TextureRect.new(); var pr := TextureRect.new(); var who := {}
+var pl := TextureRect.new(); var pr := TextureRect.new(); var slot := ["", ""]; var mood := ["calm", "calm"]; var last := -1; var lean := [0.0, 0.0]; var lit := [false, false]; var prev := "" # 左右各站著誰、上一句是哪一邊說的
 var box := PanelContainer.new(); var tx := Label.new(); var nm := PanelContainer.new(); var nl: Label; var nx: Label
 var ch := VBoxContainer.new(); var typing := false; var waiting := false; var t := 0.0
 var scrim := TextureRect.new(); var go := false; var auto_t := 0.0; var auto_n := 1.0
@@ -69,25 +71,44 @@ func _process(dt: float) -> void:
 	var ps := minf(W * .66, H * (.5 if not land else .78))
 	for p in [pl, pr]: p.size = Vector2(ps, ps)
 	var off := maxf(0, W / 2 - 880)
-	pl.position = Vector2(off - 12, box.position.y - ps + 26); pr.position = Vector2(W - ps - off + 12, box.position.y - ps + 26)
+	for i in 2: # 說話的人往中間靠一點、亮起來；聽的人退一點、暗下去
+		var p: TextureRect = [pl, pr][i]; lean[i] = lerpf(lean[i], (26.0 if lit[i] else -14.0), minf(1, dt * 9)); var g := .56 if not lit[i] else 1.0; p.modulate = p.modulate.lerp(Color(g, g, g, 1), minf(1, dt * 11))
+	pl.position = Vector2(off - 12 + lean[0], box.position.y - ps + 26); pr.position = Vector2(W - ps - off + 12 - lean[1], box.position.y - ps + 26)
 	var cw := minf(W * .86, 720); ch.size = Vector2(cw, 0); ch.position = Vector2((W - cw) / 2, maxf(20, (H * .5 if not land else H * .4) - ch.get_combined_minimum_size().y / 2))
 	if cgv.visible:
 		cg_t += dt; var c: Array = CGS.get(cg_name, [.3, .7]) # 劇情圖永遠全畫面，不放大頭照
 		if land: var s := maxf(W / 1344, H / 756) * (1.02 + .1 * minf(1, cg_t / 26)); cgi.size = Vector2(1344, 756) * s; var up: float = CGUP.get(cg_name, 0.0); cgi.position = Vector2((W - cgi.size.x) / 2, ((H - cgi.size.y) * (.5 if up == 0 else 1.0) - H * up) * (smoothstep(1.6, 6.5, cg_t) if cg_name in CGPAN else 1.0 - smoothstep(5.0, 11.0, cg_t) if cg_name in CGDROP else 1.0)); cgi.material = cgm if up > 0 else null
 		else: cgi.material = null; var h := box.position.y + 14; cgi.size = Vector2(1344, 756) * h / 756; cgi.position = Vector2(-(cgi.size.x - W) * lerpf(c[0], c[1], smoothstep(2.5, 16.0, cg_t)), 0)
 
-func _dim(p: TextureRect, d: bool) -> void: p.modulate = Color(.5, .5, .5) if d else Color.WHITE
-func say(c: String, text: String, face := "calm") -> void:
+## 把 k 的大頭照放到第 i 邊（0 左、1 右），臉朝向中間
+func _stand(i: int, k: String, face: String) -> bool:
+	var f := "face/%s_%s" % [k, face]; if not ResourceLoader.exists("res://art/%s.webp" % f): f = "face/%s_calm" % k
+	if not ResourceLoader.exists("res://art/%s.webp" % f): return false # 還沒有大頭照的就先不放
+	var p: TextureRect = [pl, pr][i]
+	if slot[i] != k or not p.visible: p.modulate.a = 0; lean[i] = -60.0
+	p.texture = UI.tex(f); p.flip_h = (k in FACE_R) != (i == 0); p.visible = true; slot[i] = k; mood[i] = face; return true
+## 新開口的人站到上一位說話者的對面，兩個人才會面對面
+func _side(k: String) -> int:
+	if slot[0] == k: return 0
+	if slot[1] == k: return 1
+	if last < 0: return 0 if k in ["hero", "kid"] else 1
+	return 1 - last
+## to：說給誰聽（tell 會自動往下找）；單獨一句時就是上一個說話的人
+func say(c: String, text: String, face := "calm", to := "") -> void:
 	G.busy += 1; visible = true; box.visible = true; ch.visible = false
 	var I = CH.get(c)
 	if c == "pal": I = [G.nm(G.story.first()) + "的心聲", "", 1]
 	if I:
-		nl.text = I[0]; nm.visible = true; var el: TextureRect = pr if I[2] == 1 else pl
+		nl.text = I[0]; nm.visible = true; var k: String = "pal" if c == "pal" else I[1]
 		if I[1] != "" and not cgv.visible:
-			var f := "face/%s_%s" % [I[1], face]; if not ResourceLoader.exists("res://art/%s.webp" % f): f = "face/%s_calm" % I[1]
-			var got := ResourceLoader.exists("res://art/%s.webp" % f); el.visible = got # 還沒有大頭照的就先不放
-			if got: el.texture = UI.tex(f)
-		for p in [pl, pr]: _dim(p, p != el or I[1] == "")
+			var i := _side(I[1]); if _stand(i, I[1], face): last = i
+			lit = [i == 0, i == 1]
+			# 聽的人如果就在旁邊，一開始就一起出現
+			var o := 1 - i; var q: String = to if to else slot[o] # 旁白之後，剛剛在說話的人也一起回來
+			if q and q != I[1] and not [pl, pr][o].visible and not text.begins_with("（") and G.main.actor_of(q): _stand(o, q, mood[o] if q == slot[o] else "calm")
+		else: lit = [false, false]
+		if not text.begins_with("（") and not cgv.visible: G.main.converse(k, to if to else prev if prev != k else "")
+		prev = k
 		tx.add_theme_color_override("font_color", UI.INK)
 	else:
 		nm.visible = false; pl.visible = false; pr.visible = false; tx.add_theme_color_override("font_color", Color("5a4632"))
@@ -106,9 +127,20 @@ func say(c: String, text: String, face := "calm") -> void:
 func nar(text: String) -> void: await say("", text)
 ## 播放 data/story.json 裡的一段對話
 func tell(key: String) -> void:
-	for l in G.TEXT[key]: await say(l[0], l[1], l[2] if l.size() > 2 else "calm")
+	var L: Array = G.TEXT[key]
+	for i in L.size(): await say(L[i][0], L[i][1], L[i][2] if L[i].size() > 2 else "calm", _to(L, i))
+## 這一句是說給誰聽的：上一個別的人；一開場就往下找第一個回話的人
+func _to(L: Array, i: int) -> String:
+	var k := _key(L[i][0]); if k == "" or L[i][1].begins_with("（"): return ""
+	for s in [-1, 1]:
+		var j: int = i + s
+		while j >= 0 and j < L.size() and L[j][0] != "":
+			var q := _key(L[j][0]); if q != "" and q != k: return q
+			j += s
+	return ""
+func _key(c: String) -> String: return "pal" if c == "pal" else CH[c][1] if CH.has(c) else ""
 func hush() -> void:
-	box.visible = false; nm.visible = false; nx.visible = false; pl.visible = false; pr.visible = false; ch.visible = false
+	box.visible = false; nm.visible = false; nx.visible = false; pl.visible = false; pr.visible = false; ch.visible = false; slot = ["", ""]; last = -1; prev = ""
 func next() -> void:
 	if typing: typing = false
 	elif waiting: go = true

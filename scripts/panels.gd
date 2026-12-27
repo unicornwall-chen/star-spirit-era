@@ -69,7 +69,7 @@ func small_card(t: Texture2D, name: String, sub: String, k: Variant, sel := fals
 	return key(b, k)
 func _sel(b: Button) -> void:
 	for s in ["normal", "hover"]:
-		var x: StyleBoxFlat = b.get_theme_stylebox(s).duplicate(); x.set_border_width_all(5); x.border_color = UI.GOLD; b.add_theme_stylebox_override(s, x)
+		var x: StyleBoxFlat = UI.theme.get_stylebox(s, "Button").duplicate(); x.set_border_width_all(5); x.border_color = UI.GOLD; b.add_theme_stylebox_override(s, x)
 func item(icon: String, name: String, desc: String, right: Button = null) -> Control:
 	var r := UI.row([UI.img(UI.tex("item/" + icon), 92), UI.col([UI.lab(name, 31, UI.INK, true, UI.bold), text(desc, 26, UI.MUTE)], 0)], 14)
 	if right: right.size_flags_vertical = SIZE_SHRINK_CENTER; r.add_child(right)
@@ -104,14 +104,15 @@ func menu() -> void:
 func team() -> Variant:
 	while true:
 		var c := []; for i in G.S.party.size(): c.append(mon_card(G.S.party[i], i))
-		var k = await ask("隊伍", [grid(c, 270), text("點一隻看詳細。第一隻會跟著你走，也會先上場。" if c else "還沒有夥伴。")], true, true)
+		var k = await ask("隊伍", [grid(c, 270), text("點一隻看詳細、取名字。第一隻會跟著你走，也會先上場。" if c else "還沒有夥伴。")], true, true)
 		if k is String: return k
 		if await detail(G.S.party[k]) == "x": return "x"
 	return "x"
 func detail(m: Dictionary) -> Variant:
 	while true:
 		var d: Dictionary = G.D[m.no]; var s: Array = G.stats(m); var i: int = G.S.party.find(m)
-		var info := UI.col([UI.lab("%s　Lv.%d" % [d.n, m.lv], 32, UI.INK, true, UI.bold), UI.types(m.no), UI.lab(d.ro + "型", 28), Bar.new(float(m.hp) / s[0]), text("再 %d 點經驗升級" % ((m.lv + 1) ** 3 - m.xp)), text("羈絆 " + "♥".repeat(1 + m.bond / 25), 28, UI.RED)], 6)
+		var nb := key(UI.btn("改名字" if m.nick else "取名字", false, 62, 27), "name"); nb.size_flags_horizontal = SIZE_SHRINK_BEGIN
+		var info := UI.col([UI.lab("%s　Lv.%d" % [G.nm(m), m.lv], 34, UI.INK, true, UI.bold), nb, UI.lab("%s" % d.n, 26, UI.MUTE) if m.nick else null, UI.types(m.no), UI.lab(d.ro + "型", 28), Bar.new(float(m.hp) / s[0]), text("再 %d 點經驗升級" % ((m.lv + 1) ** 3 - m.xp)), text("羈絆 " + "♥".repeat(1 + m.bond / 25), 28, UI.RED)], 6)
 		if d.get("to"): info.add_child(text("已經可以進化" if m.lv >= d.ev else "%d 級進化" % d.ev))
 		var st := GridContainer.new(); st.columns = 3; st.add_theme_constant_override("h_separation", 16)
 		for k in 6: st.add_child(UI.lab(["體力", "物攻", "法攻", "物防", "法防", "速度"][k], 28)); st.add_child(Bar.new(d.b[k] / 150.0, 16, Color("3f9d5b"))); st.add_child(UI.lab(str(s[k]), 28, UI.INK, false, UI.bold))
@@ -123,11 +124,12 @@ func detail(m: Dictionary) -> Variant:
 			if l[0] > m.lv: a.append(text("%d 級會學到%s。" % [l[0], G.M[l[1]].n])); break
 		var bs := []
 		if i > 0: bs.append(key(UI.btn("排到第一", true), "first"))
-		bs.append(key(UI.btn("改名字"), "name"))
-		if G.can_evo(m): bs.append(key(UI.btn("進化", true), "evo"))
-		a.append(UI.row(bs, 14))
+		if i < 0 and G.S.party.size() < 6: bs.append(key(UI.btn("帶進隊伍", true), "join"))
+		if i >= 0 and G.can_evo(m): bs.append(key(UI.btn("進化", true), "evo"))
+		if bs: a.insert(1, UI.row(bs, 14))
 		var k = await ask(G.nm(m), a, true, true)
 		match k:
+			"join": G.S.ranch.erase(m); G.S.party.append(m); return "b"
 			"first": G.S.party.remove_at(i); G.S.party.push_front(m); G.main.trail.clear(); return "b"
 			"name": m.nick = await input_name(d.n, m.nick)
 			"evo": await G.evo.run(m); m.noev = 0
@@ -178,6 +180,39 @@ func pick_mon(title: String, why: Callable, cancel := true) -> int:
 		if w == "": return k
 		G.toast(w)
 	return -1
+## 戰鬥中換鈴獸：每一隻都寫出對上這個對手的好處、壞處，並推薦一隻
+func pick_swap(title: String, why: Callable, cancel := true) -> int:
+	var f: Dictionary = G.bat.B.foe; var P: Array = G.S.party; var R: Array = P.map(func(m): return G.matchup(m, f)); var best := -1; var now: int = P.find(G.bat.B.me)
+	for i in P.size(): if P[i].hp > 0 and R[i].adv and not (R[i].good.is_empty()) and (best < 0 or R[i].s > R[best].s): best = i
+	var weak := []; for t in 12: if G.eff(t, f.no) > 1: weak.append(t)
+	while true:
+		var wr := UI.row([UI.lab("對手　%s" % G.nm(f), 29, UI.INK, false, UI.bold), UI.types(f.no, true, 28), UI.lab("　怕", 27, UI.MUTE)], 8)
+		for t in weak: wr.add_child(UI.ty(t, 34))
+		if weak.is_empty(): wr.get_child(2).text = "　沒有特別怕的屬性"
+		var tip := "隊伍裡沒有特別剋牠的，挑體力多的就好。"
+		if best >= 0: tip = ("場上的%s就很適合：%s。" if best == now else "建議派%s：%s。") % [G.nm(P[best]), "，".join(R[best].good) + ("。不過" + "，".join(R[best].bad) if R[best].bad else "")]
+		var c := []; for i in P.size(): c.append(_swap_card(P[i], i, R[i], i == best, i == now))
+		var k = await ask(title, [wr, text(tip, 29, UI.TEAL), grid(c, 380 if size.x > size.y else 560, 3)], cancel)
+		if k is String: return -1
+		var w: String = why.call(P[k])
+		if w == "": return k
+		G.toast(w)
+	return -1
+func _swap_card(m: Dictionary, k: int, r: Dictionary, best: bool, now: bool) -> Button:
+	var tr := UI.types(m.no, false, 26); tr.add_child(UI.lab("Lv.%d" % m.lv, 25, UI.MUTE))
+	if G.has_st(m): tr.add_child(Status.chip(m.st, Status.AIL[m.st][0], Status.AIL[m.st][1]))
+	var nl := UI.lab(G.nm(m), 30, UI.INK, false, UI.bold); nl.clip_text = true; nl.size_flags_horizontal = SIZE_EXPAND_FILL; var hd := UI.row([nl], 8)
+	if best: var q := PanelContainer.new(); q.mouse_filter = MOUSE_FILTER_IGNORE; q.add_theme_stylebox_override("panel", UI.box(Status.UP, 12, 0, UI.GOLD, 12, 0)); q.add_child(UI.lab("推薦", 25, Color.WHITE, false, UI.bold)); hd.add_child(q)
+	elif now or m.hp <= 0: hd.add_child(UI.lab("場上" if now else "休息中", 24, UI.MUTE))
+	var a := [UI.row([UI.img(UI.mon(m.no), 112), UI.col([hd, tr, Bar.new(float(m.hp) / G.mx(m), 15), UI.lab("%d／%d" % [m.hp, G.mx(m)], 24, UI.MUTE)], 3)], 10)]
+	if m.hp <= 0: r = {"good": [], "bad": ["需要休息，不能上場"]}
+	for t in r.good: a.append(text("▲ " + t, 25, Color("1d7a3b")))
+	for t in r.bad: a.append(text("▼ " + t, 25, Color("a03a2a")))
+	if r.good.is_empty() and r.bad.is_empty(): a.append(text("屬性沒有特別好或不好", 25, UI.MUTE))
+	var b := UI.card(UI.col(a, 3)); b.size_flags_vertical = SIZE_EXPAND_FILL
+	if best: _sel(b)
+	if m.hp <= 0: b.modulate = Color(.8, .8, .8, .75)
+	return key(b, k)
 func logs() -> Variant:
 	var a := []
 	for l in G.S.log.slice(-60): a.append(text((l[0] + "：" if l[0] else "") + l[1], 29))
@@ -293,7 +328,11 @@ func input_text(title: String, cur: String) -> String:
 func input_name(orig: String, cur: String) -> String:
 	var v: String = (await input_text("幫%s取名字（最多 6 個字，空白就用原名）" % orig, cur)).strip_edges().left(6)
 	return "" if v == orig else v
-## 新夥伴介紹，可以順便取名
+## 第一次結伴的介紹。取名留到選單裡，不打斷冒險
+func meet(m: Dictionary) -> void:
+	var d: Dictionary = G.D[m.no]
+	await ask("新的夥伴", [UI.row([UI.img(UI.mon(m.no), minf(330, bw() * .44)), UI.col([UI.lab(d.n, 42, UI.TEAL, true, UI.kai), UI.types(m.no), UI.lab("Lv.%d" % m.lv, 28), text(d.lo, 29)], 8)], 18), text("想取名字的時候，到「選單 → 隊伍」點牠就可以。", 26, UI.MUTE), key(UI.btn("一起走吧", true), "ok")], false, false, true)
+## 故事裡的第一隻夥伴：當場取名
 func ask_name(m: Dictionary, neu: bool) -> String:
 	var nick := ""; var d: Dictionary = G.D[m.no]
 	while true:
@@ -307,7 +346,7 @@ func ranch() -> void:
 		var P: Array = G.S.party; var R: Array = G.S.ranch; var c := []; var r := []
 		for i in P.size(): c.append(small_card(UI.mon(P[i].no), G.nm(P[i]), "Lv.%d" % P[i].lv, ["p", i], a == i))
 		for i in R.size(): r.append(small_card(UI.mon(R[i].no), G.nm(R[i]), "Lv.%d" % R[i].lv, ["r", i]))
-		var v := [text("先點隊伍裡的一隻，再點牧場裡的一隻，就能交換。" if a < 0 else "再點一隻要交換的，或用下面的按鈕。"), h3("隊伍"), grid(c, 150)]
+		var v := [text("先點隊伍裡的一隻，再點牧場裡的一隻，就能交換。直接點牧場裡的，可以看詳細、取名字。" if a < 0 else "再點一隻要交換的，或用下面的按鈕。"), h3("隊伍"), grid(c, 150)]
 		if a >= 0: v.append(dis(key(UI.btn("把%s送去牧場" % G.nm(P[a])), ["s", 0]), P.size() < 2))
 		v.append(h3("牧場")); v.append(grid(r, 150) if r else text("現在沒有鈴獸在牧場。隊伍滿 6 隻以後，新夥伴會來這裡。"))
 		var k = await ask("鈴獸牧場（%d 隻）" % R.size(), v)
@@ -315,8 +354,7 @@ func ranch() -> void:
 		if k[0] == "p": a = -1 if a == k[1] else k[1]
 		elif k[0] == "s": var m = P[a]; P.remove_at(a); G.heal(m); R.append(m); a = -1
 		elif a >= 0: var m = R[k[1]]; G.heal(P[a]); R[k[1]] = P[a]; P[a] = m; a = -1
-		elif P.size() < 6: P.append(R[k[1]]); R.remove_at(k[1])
-		else: G.toast("隊伍滿了，先選一隻要交換的。")
+		elif await detail(R[k[1]]) == "x": return
 func shop() -> void:
 	while true:
 		var a := [text("攤子上貼著紙條：「老闆去釣魚了，錢放罐子裡就好。」\n你有 %d 枚星幣。" % G.S.coin)]
