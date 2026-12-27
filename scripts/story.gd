@@ -428,6 +428,7 @@ func done(n: int) -> void:
 	await G.fader.to(true); G.dlg.cg(""); G.main.refresh(); Au.play(G.main.map.bgm); await G.fader.to(false)
 	if both: G.S.ch = 10; await tell("both"); hush()
 	await G.main.ending(n)
+	await G.story.wake()
 	if both: return
 	var w := next_stop(); await nar("【%s，還有人在等你。】" % STOP[w][1])
 	if await choose(["出發去%s" % STOP[w][1], "先在這裡準備一下"]) == 0: hush(); await depart(w)

@@ -186,7 +186,7 @@ func cheer(e: Mo, n := 2) -> void: # 開心地跳
 func use_move(me: bool, slot: int) -> void:
 	var a: Dictionary = B.me if me else B.foe; var d: Dictionary = B.foe if me else B.me; var ab: Dictionary = B.mb if me else B.fb; var db: Dictionary = B.fb if me else B.mb; var ae := mm if me else fm; var de := fm if me else mm
 	if a.hp <= 0 or d.hp <= 0: return
-	var who: String = ("" if me else (B.tr + "的") if B.tr else "野生的") + G.nm(a)
+	var who: String = ("" if me else (B.tr + "的") if B.tr else "" if B.guard else "野生的") + G.nm(a)
 	if G.has_st(a) and a.st == "slp":
 		if a.sl > 0: a.sl -= 1; await msg(who + "睡得很熟。"); return
 		a.st = 0; cards(); await msg(who + "醒過來了！")
@@ -365,7 +365,7 @@ func ask_act() -> Dictionary:
 			for k in G.ITEMS:
 				if k == "home" or k == "stew" and S.bag[k] < 1: continue
 				var x: bool = k == "orb" and (B.tr != "" or B.nc); var ds: String = G.ITEMS[k][1]
-				if k == "orb": ds = ("牠現在不想跟任何人走。" if B.nc else "這是別人的夥伴，不能丟。") if x else "現在丟，成功率 %s。牠的體力越少、有灼傷麻痺睡眠，越容易成功。" % odds()
+				if k == "orb": ds = ("先通過牠的試煉，牠才會讓你丟球。" if B.guard else "牠現在不想跟任何人走。" if B.nc else "這是別人的夥伴，不能丟。") if x else "現在丟，成功率 %s。牠的體力越少、有灼傷麻痺睡眠，越容易成功。" % odds()
 				L.append(G.pan.item(k, "%s × %d" % [G.ITEMS[k][0], S.bag[k]], ds, G.pan.dis(G.pan.key(UI.btn("使用"), k), S.bag[k] < 1 or x)))
 			var r = await G.pan.ask("背包", L)
 			if r == "orb": return {"t": "orb"}
@@ -392,17 +392,17 @@ func start(o: Dictionary) -> String:
 	var S: Dictionary = G.S; G.busy += 1; var lead = null
 	for m in S.party: if m.hp > 0: lead = m; break
 	if lead == null: G.busy -= 1; return "lose"
-	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": o.get("pity", 0.0), "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "fog": o.get("fog", 0.0), "fogi": -1, "forget": o.get("forget", false), "end": "", "calm": 0, "turn": 0}
+	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": o.get("pity", 0.0), "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "guard": o.get("guard", 0), "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "fog": o.get("fog", 0.0), "fogi": -1, "forget": o.get("forget", false), "end": "", "calm": 0, "turn": 0}
 	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25) if G.S.map != "rift" else Color.WHITE; visible = true; G.main.hud.visible = false
 	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); cz = 1.0; restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
-	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else "野生的%s出現了！" % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
+	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else ("%s看著你。" if B.guard else "野生的%s出現了！") % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
 	if o.get("ally"): await join(o.ally[0], o.ally[1]); await msg("%s也站了出來！" % o.ally[1], .8)
 	var res := ""
 	while res == "":
 		var a: Dictionary = await ask_act(); var fi := foe_move()
 		match a.t:
 			"run":
-				if randf() < G.stat(B.me, B.mb, "spd") / G.stat(B.foe, B.fb, "spd") * .6 + .35: Au.se("run"); await msg("順利離開了。"); res = "run"; break
+				if B.guard or randf() < G.stat(B.me, B.mb, "spd") / G.stat(B.foe, B.fb, "spd") * .6 + .35: Au.se("run"); await msg("順利離開了。"); res = "run"; break
 				await msg("被攔下來了！")
 			"orb": if await throw_orb(): res = "catch"; break
 			"item": var m: Dictionary = S.party[a.i]; G.use_item(a.k, m); cards(); await msg("%s用了%s。" % [G.nm(m), G.ITEMS[a.k][0]], .9)
@@ -427,7 +427,10 @@ func start(o: Dictionary) -> String:
 			if m.hp > 0 and G.has_st(m) and m.st == "brn": m.hp = maxi(0, m.hp - maxi(1, G.mx(m) / 14)); cards(); await msg(G.nm(m) + "因為灼傷有點痛。", .62)
 		if B.foe.hp <= 0:
 			if B.tut: B.foe.hp = 1; cards(); await msg("卡魯：差一點就太用力了！現在丟球。", 1.2); continue
-			down(fm); await msg(G.nm(B.foe) + "沒有力氣了。" if B.tr else "野生的%s跑回草叢裡了。" % G.nm(B.foe), 1.0); await award(B.foe); var n = null
+			if B.guard == 2: B.foe.hp = 1; cards(); await msg("%s站穩了。牠在等你的球。" % G.nm(B.foe), 1.2); continue
+			if B.guard: await msg("%s停下來，點了點頭。" % G.nm(B.foe), 1.2)
+			else: down(fm); await msg(G.nm(B.foe) + "沒有力氣了。" if B.tr else "野生的%s跑回草叢裡了。" % G.nm(B.foe), 1.0)
+			await award(B.foe); var n = null
 			for f in B.foes: if f.hp > 0: n = f; break
 			if n == null: res = "win"; break
 			B.foe = n; B.fb = new_st(); G.see(n.no); cards(); await set_mon(fm, n); await msg("%s派出了%s！" % [B.tr, G.nm(n)])

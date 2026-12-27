@@ -140,6 +140,7 @@ func _battle() -> void:
 		if want and f.hp < G.mx(f) * .55: bagk = "orb"; G.bat.act.emit(1 + off); return
 		if not B.called and (G.has_st(m) or m.hp < G.mx(m) * .5): G.bat.act.emit(3 + off); return
 		if B.tr and m.hp < G.mx(m) * .4 and S.bag.soup + S.bag.potion > 0: bagk = "soup" if S.bag.soup else "potion"; G.bat.act.emit(1 + off); return
+	if cmd and B.guard == 2 and S.bag.orb < 1: G.bat.act.emit(sl.filter(func(x): return x[1] in ["cmd", "move"]).size() - 1); return # 球用完就先離開
 	if not mv: G.bat.act.emit(0); return
 	if lose:
 		var li: int = m.mv.size() - 1
@@ -181,6 +182,7 @@ func dist(a: String, b: String) -> int:
 	return k
 func at(m: String) -> bool:
 	if G.S.map == m: return true
+	if G.S.map == "lake" and G.S.f.get("lk", 0) >= 4 and G.main.player.position.x > 740 and G.main.player.position.y < 400: use("back"); return false
 	# 很遠的地方，而且兩邊都有敲過的鐘：用鐘過去
 	var me: int = G.story.bell_at(G.S.map)
 	if me >= 0 and G.S.ch >= 5 and G.S.ch < 15 and G.story.ROUTES[me].size() > 4 and G.story.stay() == "" and not (G.S.map == "tower1" and inside(G.main.player.position)) and not (G.S.map == "lake" and G.main.player.position.x > 700):
@@ -242,6 +244,7 @@ func _walk() -> void:
 		cool = .5; tourq = ["ranch", ["r", bi], "join", "x"]; M.open_menu(); return
 	if S.ch >= 6 and S.map == "moss" and homed == 0 and S.bag.home > 0: homed = 1; say("用回村鈴"); tourq = ["bag", "home"]; M.open_menu(); return
 	if homed == 1: homed = 2; say("回村鈴到了 " + S.map); shot("home", 1.0); return
+	if opt.has("guard") and S.ch >= int(opt.get("gfrom", "11")) and S.ch <= 14 and (S.ch != 10 or S.f.get("v", 0) == 0) and G.story.stay() == "" and guard_tour(): return
 	match int(S.ch):
 		0: if cool < 0: cool = 2; M.walk_toward(Vector2(430, 750))
 		2: if at("lane") and cool < 0: cool = 1; M.walk_toward(Vector2(470, 480))
@@ -322,7 +325,7 @@ func _walk() -> void:
 				if G.has(n) or tries.get(n, 0) > int(opt.get("tries", "3")): legs[n] = 1; say("守護鈴獸 %d %s 試了 %d 次" % [n, "結伴" if G.has(n) else "沒抓到", tries.get(n, 0)]); return
 				if S.bag.orb < 12: S.bag.orb = 40
 				if hurt(): G.heal_all()
-				if fly(L[0]): tries[n] = tries.get(n, 0) + (1 if poke(L[1] if L[1] is Vector2 else M.map.spot(L[1])) else 0)
+				if fly(L[0]): tries[n] = tries.get(n, 0) + (1 if poke(G.story.post(n)) else 0)
 				return
 			if not photo_ok and G.flag("photo"):
 				if fly("road"): photo_ok = poke(Vector2(500, 655))
@@ -339,6 +342,23 @@ func fly(m: String) -> bool:
 	var e: String = G.S.map; var k := 0; while e != m and k < 30: e = hop(e, m); k += 1
 	if k <= bd + 1: return at(m)
 	if cool < 0: cool = 2; var t: Array = G.story.ROUTES[best]; G.main.go(t[0], t[2], 0)
+	return false
+## 途中挑戰已經醒來的守護鈴獸（--guard=每隻最多試幾次）
+func guard_tour() -> bool:
+	if G.S.ch == 11 and G.S.f.get("g", 0) != 1: return false
+	for n in G.story.LEGENDS:
+		if legs.has(n) or not G.story.awake(n): continue
+		if G.has(n) or tries.get(n, 0) >= int(opt.guard):
+			legs[n] = 1; say("守護鈴獸 %d Lv.%d %s 試了 %d 次 通過=%s 隊伍最高 %d" % [n, G.story.guard_lv(n), "結伴" if G.has(n) else "沒抓到", tries.get(n, 0), G.flag("tr%d" % n), top()]); return true
+		if G.S.bag.orb < 15: G.S.bag.orb = 15
+		var L: Array = G.story.LEGENDS[n]; var P: Vector2 = G.main.player.position
+		if L[0] == "lake" and G.S.map == "lake" and P.x < 740:
+			use("cross"); return true
+		if at(L[0]):
+			if L[0] == "tower1" and inside(P): use("out")
+			elif poke(G.story.post(n)): tries[n] = tries.get(n, 0) + 1
+		return true
+	if G.S.map == "lake" and G.main.player.position.x > 740 and G.main.player.position.y < 400: use("back"); return true
 	return false
 func poke(p: Vector2) -> bool:
 	for e in G.main.ents: if e.position.distance_to(p) < 1 and e.act.is_valid():

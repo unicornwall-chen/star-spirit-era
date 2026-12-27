@@ -82,8 +82,8 @@ func menu() -> void:
 	G.busy += 1; var jump := -1
 	while true:
 		var S: Dictionary = G.S; var c := []
-		for a in [["team", "隊伍", UI.mon(S.party[0].no) if S.party else UI.tex("item/orb"), "%d／6 隻" % S.party.size()], ["ranch", "牧場", UI.mon(S.ranch[-1].no) if S.ranch else UI.tex("item/orb"), "%d 隻在這裡" % S.ranch.size()], ["dex", "名冊", UI.tex("item/book"), "已結伴 %d 種" % G.spc() if S.ch >= 6 else "還沒拿到"], ["bag", "背包", UI.tex("item/potion"), "%d 枚星幣" % S.coin], ["log", "對話回顧", UI.tex("item/hanky"), "再看一次"], ["set", "設定與存檔", UI.tex("item/compass"), "已玩 %d 分鐘" % int(S.play / 60.0) if S.play >= 60 else "自動存檔中"], ["heart", "城鎮心事", UI.tex("item/letter"), "%d／6" % G.story.HEARTS.filter(func(h): return G.story.st(h[0]) >= h[2]).size()], ["go", "鐘聲之路", UI.tex("item/bell"), "去各地走走" if S.ch >= 15 else "敲過 %d 座鐘" % G.story.rung()]]:
-			if a[0] == "heart" and S.ch < 9 or a[0] == "go" and (G.story.rung() < 1 or S.ch == 15 and S.f.get("e", 0) == 0) or a[0] == "ranch" and S.party.is_empty(): continue
+		for a in [["team", "隊伍", UI.mon(S.party[0].no) if S.party else UI.tex("item/orb"), "%d／6 隻" % S.party.size()], ["ranch", "牧場", UI.mon(S.ranch[-1].no) if S.ranch else UI.tex("item/orb"), "%d 隻在這裡" % S.ranch.size()], ["dex", "名冊", UI.tex("item/book"), "已結伴 %d 種" % G.spc() if S.ch >= 6 else "還沒拿到"], ["bag", "背包", UI.tex("item/potion"), "%d 枚星幣" % S.coin], ["log", "對話回顧", UI.tex("item/hanky"), "再看一次"], ["set", "設定與存檔", UI.tex("item/compass"), "已玩 %d 分鐘" % int(S.play / 60.0) if S.play >= 60 else "自動存檔中"], ["heart", "城鎮心事", UI.tex("item/letter"), "%d／6" % G.story.HEARTS.filter(func(h): return G.story.st(h[0]) >= h[2]).size()], ["guard", "守護鈴獸", UI.tex("item/badge"), "結伴 %d／12" % G.story.legends()], ["go", "鐘聲之路", UI.tex("item/bell"), "去各地走走" if S.ch >= 15 else "敲過 %d 座鐘" % G.story.rung()]]:
+			if a[0] == "heart" and S.ch < 9 or a[0] == "go" and (G.story.rung() < 1 or S.ch == 15 and S.f.get("e", 0) == 0) or a[0] == "ranch" and S.party.is_empty() or a[0] == "guard" and not G.flag("om0") and not G.story.LEGENDS.keys().any(G.story.awake): continue
 			c.append(key(UI.card(UI.col([UI.img(a[2], 150), clabel(a[1], 34, UI.INK, UI.bold), clabel(a[3], 26, UI.MUTE)], 2)), a[0]))
 		var k = await ask("選單", [grid(c, 230)])
 		var r = "x"
@@ -96,6 +96,7 @@ func menu() -> void:
 			"bag": r = await bag()
 			"log": r = await logs()
 			"heart": r = await G.story.hearts()
+			"guard": r = await G.story.guards()
 			"go": r = await G.story.routes()
 			"set": r = await sets()
 		if r is int: jump = r; break
@@ -140,7 +141,7 @@ func where(n: int) -> String:
 	var w := []
 	for k in [["road", "1 號林道"], ["moss", "翠影林道"], ["ruins", "青苔遺跡"], ["glade", "林間密徑"], ["ford", "溪谷"], ["hill", "瞭望丘"], ["deep", "林道深處"], ["lake", "琉璃湖畔"], ["canyon", "琥珀岩谷"], ["high", "星風高原"], ["snow", "銀雪冰原"], ["rift", "暗霧裂谷"], ["stairs", "雲上的階梯"]]:
 		if n in G.main.mon_table(k[0]): w.append(k[1])
-	if G.story.LEGENDS.has(n): return "守著一個地方。旅程走完以後，牠會醒來。" if G.S.ch < 16 else "%s的深處，牠在等你" % G.main.map_title(G.story.LEGENDS[n][0])
+	if G.story.LEGENDS.has(n): return "%s，牠在守護舞台上等你" % G.main.map_title(G.story.LEGENDS[n][0]) if G.story.awake(n) else "守著一個地方。故事再往前走，牠會醒來。"
 	return "、".join(w) if w else "只在旅途的故事裡" if n in [286, 294, 297] else "從前一個型態進化"
 func dex() -> Variant:
 	while true:

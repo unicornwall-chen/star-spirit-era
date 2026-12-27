@@ -2,7 +2,7 @@ extends "res://scripts/story.gd"
 ## 第九章、終章、六則「城鎮心事」、守護各地的傳說鈴獸，還有鐘聲之路。
 ## 前面八章在 story.gd；這裡接在它後面，需要改的地方用 super 蓋過去。
 
-## 傳說的鈴獸：[地圖, 位置（名字或座標）, 等級]
+## 守護鈴獸：[地圖, 位置（名字或座標）, 全破後的等級]
 const LEGENDS := {
 	287: ["forge", "lg287", 45], 288: ["lake", "lg288", 45], 289: ["top", "lg289", 45], 290: ["ice", "lg290", 46], 291: ["canyon", "lg291", 46], 292: ["gear", "lg292", 46],
 	293: ["hall", "deer2", 46], 295: ["altar", "lg295", 47], 296: ["tower2", "lg296", 47], 298: ["glade", Vector2(300, 255), 46], 299: ["rift", "lg299", 47], 300: ["altar", "lg300", 50]}
@@ -18,6 +18,23 @@ var quiet := false ## 演出換場時，不要換成那張地圖的音樂
 
 func st(k: String) -> int: return int(G.S.f.get(k, 0))
 func visits() -> int: return range(1, 8).filter(func(i): return G.flag("y%d" % i)).size()
+## 什麼時候醒來（守護舞台開放）
+func awake(n: int) -> bool:
+	var c: int = G.S.ch
+	match n:
+		288: return st("lk") >= 4
+		287, 291: return st("rk") >= 4
+		289, 292: return c >= 12
+		290: return c >= 13
+		296, 299: return c >= 14
+		300: return c >= 16 and legends() >= 11
+	return c >= 16
+## 舞台的位置。鐵橋通車以前，巨岩泰坦撐著斷橋的橋墩
+func post(n: int) -> Vector2:
+	var q = "gap" if n == 291 and G.S.ch < 15 else LEGENDS[n][1]
+	return q if q is Vector2 else G.main.map.spot(q)
+## 等級跟著故事走，不看玩家練到幾級
+func guard_lv(n: int) -> int: return mini(LEGENDS[n][2], {9: 23, 10: 26, 11: 29, 12: 32, 13: 36, 14: 41}.get(int(G.S.ch), 99))
 func legends() -> int: return LEGENDS.keys().filter(func(n): return G.has(n)).size()
 func goal() -> Array:
 	match int(G.S.ch):
@@ -79,12 +96,9 @@ func build(m: String) -> void:
 			if c == 14 and scene == "": put("eclipse", "mon/294", eclipse, {"id": "eclipse", "r": 2.6, "solid": 58.0, "near": 128.0, "mark": st("n") == 2})
 			if c >= 16: put("lg295" if G.has(295) else "seed", "mon/297", aster, {"r": 1.7, "solid": 30.0, "near": 100.0})
 			chest("c49", "chest49", func(): await give("potion", 15)); chest("c50", "chest50", func(): await give("orb", 25)); chest("c51", "chest51", func(): await give("soup", 5)); chest("c52", "chest52", func(): await coins(2000))
-	if c >= 16:
-		for n in LEGENDS:
-			var L: Array = LEGENDS[n]
-			if L[0] != m or G.has(n) or (n == 300 and legends() < 11): continue
-			var o := {"r": 2.0, "solid": 34.0, "near": 118.0, "lb": "靠近", "mark": true}; if L[1] is Vector2: o.pos = L[1]
-			put("" if L[1] is Vector2 else L[1], "mon/%d" % n, legend.bind(n), o)
+	for n in LEGENDS:
+		if scene != "" or LEGENDS[n][0] != m or G.has(n) or not awake(n): continue
+		var a := put("", "mon/%d" % n, legend.bind(n), {"pos": post(n), "r": 2.0, "solid": 34.0, "near": 118.0, "lb": "靠近", "mark": true}); Guard.stage(a, n, G.main.map.person_height)
 func trigger(m: String) -> void:
 	var c: int = G.S.ch; var p: Vector2 = G.main.player.position
 	if scene != "": return
@@ -102,6 +116,7 @@ func trigger(m: String) -> void:
 		"plaza": if c == 15 and st("e") == 2: G.main.event(roll_call); return
 		"canyon": if c == 15 and st("e") == 1 and not G.flag("y1"): G.main.event(bridge_day); return
 	super.trigger(m)
+	if not G.busy and scene == "": rumor(m)
 
 # ---------- 第九章　阿斯特 ----------
 func cut(on: String) -> void: hush(); await G.fader.to(true); if on: G.dlg.pic(on)
@@ -222,16 +237,59 @@ func roll_call() -> void:
 	await G.fader.to(true); var c := Credits.new(); M.layer(11).add_child(c); await G.fader.to(false); await c.done; await G.fader.to(true); c.queue_free()
 	M.dusk = false; scene = ""; G.S.ch = 16; G.S.f.e = 3; M.hud.visible = true; M.set_map("plaza", Vector2(640, 450), 3); G.heal_all(); await G.fader.to(false); await M.ending(10); M.player.face(M.map.spot("chenghai")); await tell("z_after")
 
-# ---------- 守護各地的鈴獸 ----------
+# ---------- 守護各地的鈴獸：傳聞 → 試煉 → 結伴 ----------
+## 傳聞：[鈴獸, 地圖, 什麼時候, 剪影顏色]
+var RUMOR := [[288, "lake", func(): return st("lk") >= 1, Color(.1, .35, .55, .75)], [291, "canyon", func(): return st("rk") >= 1, Color(1, .7, .32, .8)], [287, "forge", func(): return st("rk") >= 1, Color(1, .52, .2, .85)],
+	[289, "high", func(): return st("g") >= 1, Color(1, .93, .55, .85)], [292, "gear", func(): return st("g") >= 1, Color(1, .86, .5, .8)], [290, "snow", func(): return st("h") >= 1, Color(.45, .75, 1, .75)], [299, "rift", func(): return st("t") >= 1, Color(.85, .75, 1, .8)], [296, "tower1", func(): return st("t") >= 2, Color(.75, .6, 1, .8)]]
+func rumor(m: String) -> void:
+	var P: Actor = G.main.player; var h: float = G.main.map.person_height
+	if m == "road" and G.S.ch in [5, 6] and not G.flag("om0") and P.position.distance_to(Vector2(630, 400)) < 230: G.main.event(func(): G.S.f.om0 = 1; await Guard.pass_by(288, P.position, h); await tell("om0")); return
+	for r in RUMOR: if r[1] == m and not G.flag("om%d" % r[0]) and not awake(r[0]) and r[2].call(): G.main.event(func(): G.S.f["om%d" % r[0]] = 1; await Guard.rise(r[0], P.position, h, r[3]); await tell("om%d" % r[0])); return
+	if waking(): G.main.event(wake)
+func waking() -> Array: return LEGENDS.keys().filter(func(n): return awake(n) and not G.flag("aw%d" % n) and not G.has(n))
+## 舞台開放的時候說一聲（舊存檔可能一次醒好幾隻，只說一次）
+func wake() -> void:
+	var a := waking(); if a.is_empty(): return
+	for n in a: G.S.f["aw%d" % n] = 1
+	Au.cry(a[0]); Au.bell(.5); var w := []
+	for n in a: var q: String = G.main.map_title(LEGENDS[n][0]); if not q in w: w.append(q)
+	await nar("【很遠的地方，有誰叫了一聲。】"); await nar("【%s的守護舞台亮起來了。】" % "、".join(w) if w.size() < 4 else "【各地的守護舞台，亮起來了 %d 座。】" % a.size())
+	if not G.flag("aw"): G.S.f.aw = 1; await nar("【通過試煉，牠才會讓你丟球。選單的「守護鈴獸」，可以看牠們在哪裡。】")
+	hush()
 func legend(n: int) -> void:
-	await tell("lg_find"); if await choose(["打招呼", "先不要"]) == 1: return
+	var ok: bool = G.flag("tr%d" % n); var lv := guard_lv(n); G.see(n)
+	await tell("gd_again" if ok else "gs%d" % n)
+	if await choose(["丟球看看" if ok else "接受試煉（Lv.%d）" % lv, "先不要"]) == 1: return
 	hush(); if not able(): await say("hero", "（大家都累了。休息好再來。）"); return
-	var r: String = await G.bat.start({"foe": [G.make(n, LEGENDS[n][2], {"iv": 20})], "bgm": "legend", "pity": .12})
+	if not ok:
+		var up := [false]; var t: String = await G.bat.start({"foe": [G.make(n, lv, {"iv": 20})], "bgm": "legend", "nc": true, "guard": 1, "tick": func(): # 剩一半體力時認真起來，一場只有一次
+			var f: Dictionary = G.bat.B.foe
+			if up[0] or f.hp > G.mx(f) * .5: return
+			up[0] = true; Au.cry(n); G.bat.fm.go({"glow": 2.2, "k": 1.08}, .25); f.hp = mini(G.mx(f), f.hp + int(G.mx(f) * .25)); f.st = 0; for k in ["atk", "matk", "spd"]: G.bat.B.fb[k] = mini(6, G.bat.B.fb[k] + 1)
+			G.bat.cards(); await G.bat.msg("%s認真起來了！" % G.D[n].n, 1.2); G.bat.fm.settle(.3)})
+		if t == "lose": await G.bat.lost(); return
+		if t != "win": await nar("【%s沒有走遠。準備好了，再來找牠。】" % G.D[n].n); return
+		G.S.f["tr%d" % n] = 1; G.heal_all(); G.save(); await tell("gd_yes"); hush()
+	if G.S.bag.orb < 1: await say("hero", "（晨露球用完了。去雜貨攤買幾顆再來。）"); return
+	# 通過試煉以後：不會再把牠打倒，專心丟球就好
+	var f := G.make(n, lv, {"iv": 20}); f.hp = maxi(1, int(G.mx(f) * .35)); var r: String = await G.bat.start({"foe": [f], "bgm": "legend", "pity": .12, "guard": 2})
 	if r == "lose": await G.bat.lost(); return
 	if r == "catch":
 		if legends() == 11 and not G.has(300): await tell("lg_all")
 		elif legends() == 12: await nar("【名冊最後十二頁，全部寫滿了。】")
 	else: await nar("【%s沒有走遠。牠還在這裡等著。】" % G.D[n].n)
+## 選單：十二隻守護鈴獸現在怎麼樣了
+func guards() -> Variant:
+	var a := [G.pan.text("牠們守著各自的地方。先聽見傳聞，等舞台亮了，就去接受試煉。輸了也沒關係，牠會等你。")]; var c := []
+	for n in LEGENDS:
+		var own: bool = G.has(n); var on := awake(n); var seen: bool = own or G.seen(n); var heard: bool = G.flag("om%d" % n) or n == 288 and G.flag("om0"); var im := UI.img(UI.mon(n), 118)
+		if not own: im.modulate = Color(.12, .2, .3, .75 if on or heard else .22)
+		var s := "已經結伴" if own else "%s・%s" % [G.main.map_title(LEGENDS[n][0]), "等著結伴" if G.flag("tr%d" % n) else "試煉 Lv.%d" % guard_lv(n)] if on else "聽過牠的傳聞" if heard else "還沒有消息"
+		var b := UI.card(UI.col([im, G.pan.clabel(G.D[n].n.get_slice("・", 0) if seen else "？？？", 28, UI.INK, UI.bold), G.pan.clabel(s, 23, UI.TEAL if on and not own else UI.MUTE)], 0), 8); b.mouse_filter = Control.MOUSE_FILTER_PASS
+		if on and not own: G.pan._sel(b)
+		c.append(b)
+	a.append(G.pan.grid(c, 230, 4))
+	return await G.pan.ask("守護鈴獸（%d／12）" % legends(), a, true, true)
 
 # ---------- 城鎮心事 ----------
 func heart(n: String) -> void: Au.se("got"); await nar("【城鎮心事「%s」，聽完了。】" % n)

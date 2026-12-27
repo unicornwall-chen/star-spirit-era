@@ -8,6 +8,7 @@ func _ready() -> void:
 	if opt.has("status"): await status(); return
 	if opt.has("act"): await acts(); return
 	if opt.has("bells"): await bells(); return
+	if opt.has("guards"): await guards(); return
 	if opt.has("credits"): # 片尾：直接跳到指定秒數拍照
 		G.S = G.fresh(); for i in 90: G.S.caught[str(i * 3 + 1)] = 1
 		G.main.ttl.visible = false; var c := Credits.new(); G.main.layer(11).add_child(c)
@@ -113,4 +114,22 @@ func bells() -> void:
 	G.main.set_map("moss", Vector2(640, 515)); G.bat.start({"foe": [G.make(76, 18)]}); await w.call(5.0); await shot("b_a")
 	G.bat.B.foe.hp = 5; G.bat.cards(); G.bat.act.emit(1); await w.call(); await shot("b_bag"); G.pan.pick("x"); await w.call(); await shot("b_low")
 	var e := InputEventMouseButton.new(); e.pressed = true; e.button_index = MOUSE_BUTTON_LEFT; e.position = G.bat.fc.position + Vector2(60, 40); e.global_position = e.position; get_viewport().push_input(e, true); await w.call(); await shot("b_hide"); print("點情報框後 ty=", G.S.opt.ty)
+	get_tree().quit()
+
+## --guards=1：每座守護舞台、傳聞剪影與選單頁
+func guards() -> void:
+	var w := func(t := .3): await get_tree().create_timer(t).timeout
+	G.S = G.fresh(); G.S.ch = 14; G.S.f = {"bl0": 1, "bl1": 1, "lk": 4, "rk": 4, "h": 5, "t": 6, "g": 4, "v": 4, "mei": 1, "aw": 1, "om0": 1}; G.S.party = [G.make(6, 40), G.make(9, 41)]; G.S.bag.orb = 9
+	for r in G.story.ROUTES: G.S.f["bl_" + r[0]] = 1
+	for n in G.story.LEGENDS: G.S.f["aw%d" % n] = 1
+	G.main.ttl.visible = false; G.main.hud.visible = true
+	for n in ([] if opt.guards == "2" else G.story.LEGENDS):
+		G.S.ch = 16 if n in [293, 295, 298, 300] else 14
+		if n == 300: for q in G.story.LEGENDS: if q != 300: G.own(q)
+		G.main.set_map(G.story.LEGENDS[n][0], Vector2(600, 500)); G.main.set_map(G.story.LEGENDS[n][0], G.story.post(n) + Vector2(20, 62)); var o: bool = G.main.free_at(G.main.player.position); await w.call(1.2)
+		print("舞台 %d %s 站得住=%s 可互動=%s" % [n, G.story.LEGENDS[n][0], o, G.main.near.lb if G.main.near else "-"]); await shot("g%d" % n)
+	G.S.ch = 9; G.S.caught = {"288": 1}; G.S.seen["291"] = 1; G.S.f.om287 = 1; G.S.f.tr291 = 1; G.story.guards(); await w.call(); await shot("menu"); G.pan.pick("x")
+	G.main.set_map("road", Vector2(760, 470)); G.S.ch = 5; await w.call(.5); Guard.pass_by(288, G.main.player.position, G.main.map.person_height); await w.call(1.6); await shot("r0"); await w.call(3.0)
+	for r in G.story.RUMOR:
+		G.S.ch = 13; G.S.f.t = 2; G.S.f.h = 4; G.main.set_map(r[1], G.story.ROUTES[G.story.bell_at(r[1])][2] if G.story.bell_at(r[1]) >= 0 else Vector2(670, 560)); await w.call(.5); Guard.rise(r[0], G.main.player.position, G.main.map.person_height, r[3]); await w.call(1.8); await shot("r%d" % r[0]); await w.call(2.0)
 	get_tree().quit()
