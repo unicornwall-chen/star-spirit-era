@@ -11,13 +11,13 @@ var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: T
 var fm: Mo; var mm: Mo; var am: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
 var fs := HFlowContainer.new(); var ms := HFlowContainer.new()
 var pan := Panel.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := Control.new(); var skip := false; var slots := []
-var crest := Crest.new(); var title: VBoxContainer # 守護鈴獸背後的紋章、登場時的名號
+var mcr := Crest.new(); var crest := Crest.new(); var title: VBoxContainer # 守護鈴獸背後的紋章、登場時的名號
 var cz := 1.0; var cc := Vector2(.5, .5); var ct: Tween # 鏡頭：拉近幾倍、對準戰場的哪裡
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; clip_contents = true
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; add_child(bg); dimr.color = Color("0a1420"); dimr.modulate.a = 0; add_child(dimr)
-	crest.rays = true; crest.visible = false; add_child(crest); fm = Mo.new(false); mm = Mo.new(true); am = Mo.new(true); add_child(fm); add_child(am); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
+	crest.rays = true; crest.visible = false; add_child(crest); mcr.visible = false; add_child(mcr); fm = Mo.new(false); mm = Mo.new(true); am = Mo.new(true); add_child(fm); add_child(am); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
 	orb = UI.img(UI.tex("item/orb"), 118); orb.visible = false; orb.size = Vector2(118, 118); orb.pivot_offset = Vector2(59, 59); add_child(orb)
 	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2ea"), 20, 3, UI.WOOD, 16, 7)); c.mouse_filter = MOUSE_FILTER_PASS; c.gui_input.connect(_card_tap); add_child(c)
 	for c in [fs, ms]: c.mouse_filter = MOUSE_FILTER_IGNORE; c.add_theme_constant_override("h_separation", 6); c.add_theme_constant_override("v_separation", 6); add_child(c)
@@ -56,26 +56,38 @@ func _process(_dt: float) -> void:
 		var up := 112.0 if l == 2 else 14.0; f = W * .56; q = W * .68; av -= up; var room := av - fh - 24 - ch - 8
 		if f + q > room: f = minf(f, W * .97 - cw - 26); q = minf(q, (av - fh - 24) * .56); f = minf(f, av - fh - 24 - q)
 		fm.position = Vector2(W * .97 - f, 24 + fh + maxf(0, room - f - q) * .4); mm.position = Vector2(W * .01, av - q)
-	var god: bool = B.guard > 0 # 守護鈴獸：佔滿半個戰場，情報框讓到旁邊
-	if god and land and l != 0: f = minf(av * 1.02, A.size.x * .5); fm.position = Vector2(A.size.x * .985 - f, maxf(6, av - f - 6))
-	elif god: fm.position.x -= f * .22; fm.position.y -= f * .1; f *= 1.24
-	if B.foe.no == 294 and land: fm.position -= Vector2(f * .22, f * .12); f *= 1.34 # 蝕夜特別大
+	# 守護鈴獸和蝕夜：身體頂天立地，佔掉大半個戰場，我方縮到牠腳邊；自己帶守護鈴獸上場時也比一般的大
+	var god: bool = B.guard > 0; var big: bool = god or B.foe.no == 294 or Crest.KIND.has(B.foe.no); var mine: bool = Crest.KIND.has(B.me.no); var fv := maxf(.4, 1 - fm.top); var mv := maxf(.4, 1 - mm.top)
+	if big and land:
+		var gv := A.size.y - sb - (92.0 if l else 20.0); f = minf(gv * .99 / fv, A.size.x * (.7 if l else .9)); fm.position = Vector2(A.size.x - f * .955, gv * 1.035 - f) # 腳踩到選單上緣
+		q = minf(av * .64 / mv, A.size.x * .4) if mine else minf(av * .5, A.size.x * (.3 if l else .42)); mm.position = Vector2(A.size.x * .015, av - q)
+	elif big:
+		f = minf(W * 1.02, av * .5 / fv); fm.position = Vector2(W * 1.01 - f, fh + 20 - fm.top * f); var fb_ := fm.position.y + f
+		q = clampf((av - fb_ - ch - 14) / mv, W * .36, W * (.62 if mine else .5)); mm.position = Vector2(W * .01, av - q)
+	elif mine and land: q = minf((av - ch - 34) / mv, A.size.x * (.62 if l == 0 else .46)); mm.position = Vector2(A.size.x * .01, av - q)
+	elif mine: q = minf(W * .84, (av - fm.position.y - f * .6 - ch) / mv); mm.position = Vector2(W * .01, av - q)
 	fm.size = Vector2(f, f); mm.size = Vector2(q, q)
 	fc.position = Vector2(clampf(fm.position.x + (f - cw) / 2, 14, A.size.x - cw - 14), maxf(14, fm.position.y + fm.top * f - fh - 8))
-	if god and land: fc.position = Vector2(clampf(fm.position.x - cw * .55, 14, A.size.x - cw - 14), 14)
+	if big: fc.position = Vector2(clampf(maxf(fm.position.x - cw * .94, cw + 26 if mine and land else 14.0), 14, A.size.x - cw - 14), 14)
 	crest.visible = god
-	if god: crest.size = Vector2(f, f) * 1.16 * cz; crest.position = A.size * cc + (fm.position + Vector2(f, f) / 2 - A.size * cc) * cz - crest.size / 2 + k * .4; crest.modulate.a = 1.0 if title or not fc.visible else 1.0 - fx.dim * .6
+	mcr.visible = mine and fm.a > .5 and title == null and mc.visible
+	if mine and mcr.no != B.me.no: mcr.no = B.me.no; mcr.grow = 0.0; create_tween().tween_property(mcr, "grow", 1.0, .9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	elif not mine: mcr.no = 0
+	for e in [[crest, fm, f, fv, 1.12], [mcr, mm, q, mv, 1.0]]:
+		if not e[0].visible: continue
+		var z: float = minf(e[2] * 1.08, av * e[4]); var o: Vector2 = e[1].position + Vector2(e[2] * .5, e[2] * (1 - e[3] * .55))
+		e[0].size = Vector2(z, z) * cz; e[0].position = A.size * cc + (o - A.size * cc) * cz - e[0].size / 2 + k * .4; e[0].modulate.a = 1.0 if title or not fc.visible else (1.0 - fx.dim * .6) * (1.0 if e[0] == crest else .75)
 	am.visible = B.get("ally") != null # 一起作戰的夥伴站在我方斜後面
 	if am.visible: mm.position.x += A.size.x * (.1 if land else .12); am.size = Vector2(q, q) * .72; am.position = Vector2(maxf(0, mm.position.x - q * .5), mm.position.y + q * .16)
 	var my := maxf(14, mm.position.y + mm.top * q - ch - 8); var mx := clampf(mm.position.x + (q - cw) / 2, 14, A.size.x - cw - 14)
-	if god and land: mx = minf(mx, fc.position.x - cw - 12); mx = maxf(14, mx)
+	if big and land: mx = 14
 	elif my < fm.position.y + f: mx = maxf(14, minf(mx, fm.position.x - cw - 6)) # 跟對手同高時往左讓開
 	mc.position = Vector2(mx, my); var foc := A.size * cc
 	# 狀態標籤：排在情報框靠場地中間的那一側，一個都不會蓋到
 	var sw := clampf(fc.position.x - 14 - 10, 146, 330); fs.size = Vector2(sw, 0); fs.position = fc.position + Vector2(-sw - 10, 4)
 	sw = clampf(A.size.x - mc.position.x - cw - 24, 146, 330); if my < fm.position.y + f and mx + cw + sw > fc.position.x: sw = 150
 	ms.size = Vector2(sw, 0); ms.position = mc.position + Vector2(cw + 10, 4)
-	if god and land: fs.size = Vector2(cw, 0); fs.position = fc.position + Vector2(0, fh + 6)
+	if big and land: fs.size = Vector2(cw, 0); fs.position = fc.position + Vector2(0, fh + 6)
 	if title: title.position = Vector2(W * .06, H * .3)
 	for e in ([fm, mm, am] if am.visible else [fm, mm]): e.position = foc + (e.position - foc) * cz + k * .7; e.size *= cz
 	for c in [fc, mc, fs, ms]: c.modulate.a = move_toward(c.modulate.a, 0.0 if fx.cut else 1.0, _dt * 7) # 大招喊招式名的時候先讓開

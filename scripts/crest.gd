@@ -2,14 +2,12 @@ class_name Crest extends Control
 ## 守護鈴獸的專屬紋章。每一隻的外圈相同（鐘的刻度），裡面的圖樣跟著牠的屬性與故事。
 ## [主紋, 幾個, 中心星形的角數]
 const KIND := {287: ["flame", 8, 8], 288: ["wave", 7, 7], 289: ["bolt", 6, 6], 290: ["snow", 6, 6], 291: ["rock", 6, 6], 292: ["gear", 8, 8], 293: ["gem", 8, 4], 295: ["wing", 6, 5], 296: ["clock", 12, 12], 298: ["petal", 8, 5], 299: ["twin", 2, 7], 300: ["star", 12, 12]}
-## 身上流動的紋路（地圖和戰鬥共用）
+## 身上由下往上流過的光（地圖和戰鬥共用）
 const RUNE := "shader_type canvas_item; uniform vec4 c : source_color; uniform float k = 1.0; varying vec4 m; void vertex(){ m = COLOR; }
 void fragment(){
 	vec4 t = texture(TEXTURE, UV); vec2 u = UV; float T = TIME;
-	float f = sin(u.x * 12.0 + sin(u.y * 8.0 + T * .5) * 1.6) + sin(u.y * 14.0 - T * .4 + sin(u.x * 9.0) * 1.4) + sin((u.x + u.y) * 9.0 + T * .3) * .6;
-	float w = fwidth(f) + .02; float ln = 1.0 - smoothstep(0.0, .06 + w, abs(fract(f * .8) - .5));
 	float band = pow(.5 + .5 * sin((u.y * 1.4 + T * .32) * 6.283), 3.0);
-	vec3 g = c.rgb * ln * (.12 + 1.05 * band) * k; float a = smoothstep(.35, .9, t.a);
+	vec3 g = c.rgb * band * dot(t.rgb, vec3(.33)) * .34 * k; float a = smoothstep(.35, .9, t.a);
 	COLOR = vec4((t.rgb + g * a) * m.rgb, t.a * m.a);
 }"
 static var mats := {}

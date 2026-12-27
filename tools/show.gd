@@ -138,7 +138,7 @@ func guards() -> void:
 ## --gods=1：十二隻守護鈴獸的登場、戰鬥畫面，還有學招式的面板
 func gods() -> void:
 	var w := func(t := .3): await get_tree().create_timer(t).timeout
-	G.S = G.fresh(); G.S.ch = 16; G.S.f = {"bl0": 1}; G.S.party = [G.make(6, 40), G.make(9, 41)]; G.S.bag.orb = 9; G.main.ttl.visible = false; G.main.hud.visible = true
+	G.S = G.fresh(); G.S.ch = 16; G.S.f = {"bl0": 1}; G.S.party = [G.make(int(opt.get("me", "6")), 40), G.make(9, 41)]; G.S.bag.orb = 9; G.main.ttl.visible = false; G.main.hud.visible = true
 	var m: Dictionary = G.S.party[0]; print("會的招式 ", m.mv, " 回想 ", G.pan.known(m))
 	G.pan.learn(m, "fire_m1"); await w.call(); await shot("q_learn"); G.pan.pick("no"); await w.call(.1); G.pan.recall(m); await w.call(); await shot("q_recall"); G.pan.pick("x"); await w.call(.1); G.pan.detail(m); await w.call(); await shot("q_detail"); G.pan.pick("x"); await w.call(.1)
 	for n in G.story.LEGENDS:
