@@ -4,7 +4,7 @@ signal act(i: int)
 const STR := {"atk": "物攻", "matk": "法攻", "def": "物防", "res": "法防", "spd": "速度", "acc": "命中"}
 var B := {}
 ## 原圖臉朝右的鈴獸（其他都朝左）。戰鬥時我方一律朝右、對手一律朝左。
-const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 40, 54, 67, 68, 70, 71, 73, 74, 85, 94, 95, 97, 98, 118, 119, 124, 125, 166, 173, 187, 188, 205, 211, 214, 223, 226, 232, 235, 251, 262, 280, 281, 286]
+const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 37, 40, 43, 54, 64, 67, 68, 70, 71, 73, 74, 76, 77, 79, 80, 85, 88, 91, 92, 94, 95, 97, 98, 118, 119, 121, 122, 124, 125, 127, 133, 166, 173, 175, 178, 181, 187, 188, 193, 202, 205, 208, 209, 211, 214, 217, 220, 223, 226, 232, 235, 244, 247, 251, 253, 254, 262, 265, 268, 271, 280, 281, 283, 286, 289]
 ## 戰鬥版面：0 原版、1 底部細列、2 浮動圓鈕、3 招式牌
 const LAYOUTS := ["原版", "底部細列", "浮動圓鈕", "招式牌"]
 var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: TextureRect
@@ -18,7 +18,7 @@ func _ready() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; add_child(bg); dimr.color = Color("0a1420"); dimr.modulate.a = 0; add_child(dimr)
 	fm = Mo.new(false); mm = Mo.new(true); am = Mo.new(true); add_child(fm); add_child(am); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
 	orb = UI.img(UI.tex("item/orb"), 118); orb.visible = false; orb.size = Vector2(118, 118); orb.pivot_offset = Vector2(59, 59); add_child(orb)
-	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2ea"), 20, 3, UI.WOOD, 16, 7)); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
+	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2ea"), 20, 3, UI.WOOD, 16, 7)); c.mouse_filter = MOUSE_FILTER_PASS; c.gui_input.connect(_card_tap); add_child(c)
 	for c in [fs, ms]: c.mouse_filter = MOUSE_FILTER_IGNORE; c.add_theme_constant_override("h_separation", 6); c.add_theme_constant_override("v_separation", 6); add_child(c)
 	fs.alignment = FlowContainer.ALIGNMENT_END
 	var ps := UI.box(Color("12393a"), 0, 0, UI.GOLD, 0, 0); ps.border_width_top = 5; pan.add_theme_stylebox_override("panel", ps); add_child(pan)
@@ -67,7 +67,7 @@ func _process(_dt: float) -> void:
 	var sw := clampf(fc.position.x - 14 - 10, 146, 330); fs.size = Vector2(sw, 0); fs.position = fc.position + Vector2(-sw - 10, 4)
 	sw = clampf(A.size.x - mc.position.x - cw - 24, 146, 330); if my < fm.position.y + f and mx + cw + sw > fc.position.x: sw = 150
 	ms.size = Vector2(sw, 0); ms.position = mc.position + Vector2(cw + 10, 4)
-	for e in [fm, mm, am]: e.position = foc + (e.position - foc) * cz + k * .7; e.size *= cz
+	for e in ([fm, mm, am] if am.visible else [fm, mm]): e.position = foc + (e.position - foc) * cz + k * .7; e.size *= cz
 	for c in [fc, mc, fs, ms]: c.modulate.a = move_toward(c.modulate.a, 0.0 if fx.cut else 1.0, _dt * 7) # 大招喊招式名的時候先讓開
 	_place(W, H, H - sb - 14, land, l)
 func _rc(b: Control, x: float, y: float, w: float, h: float) -> void: b.position = Vector2(x, y); b.size = Vector2(w, h)
@@ -120,12 +120,12 @@ func clear() -> void:
 	for c in grid.get_children(): grid.remove_child(c); c.queue_free()
 func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
 	var h: int = G.mx(m); var x = float(m.xp - m.lv ** 3) / ((m.lv + 1) ** 3 - m.lv ** 3)
-	var sig := str([m.id, m.no, m.lv, m.st, G.nm(m)])
+	var sig := str([m.id, m.no, m.lv, m.st, G.nm(m), G.S.opt.ty])
 	if p.get_meta("m", "") != sig:
 		p.set_meta("m", sig)
 		for c in p.get_children(): p.remove_child(c); c.queue_free()
 		var n := UI.lab(G.nm(m), 31, UI.INK, false, UI.bold); n.size_flags_horizontal = SIZE_EXPAND_FILL; n.clip_text = true
-		var r := UI.types(m.no, false, 26); var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL
+		var r := UI.types(m.no, false, 26) if G.S.opt.ty else UI.row([], 6); var sp := Control.new(); sp.size_flags_horizontal = SIZE_EXPAND_FILL
 		r.add_child(sp); var hp := UI.lab("", 27)
 		r.add_child(hp); var b := Bar.new(float(m.hp) / h, 18); var a := [UI.row([n, UI.lab("Lv.%d" % m.lv, 28)]), r, b]
 		var xb: Bar = null
@@ -136,6 +136,9 @@ func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
 	if me: o[0].text = "%d／%d" % [m.hp, h]; o[2].to(x)
 	else: o[0].text = "★" if G.has(m.no) and not B.get("tr") else ""
 	o[1].to(float(m.hp) / h)
+## 選指令的時候點一下情報框：顯示或隱藏鈴獸屬性
+func _card_tap(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and slots: G.S.opt.ty = 0 if G.S.opt.ty else 1; Au.se("tap"); cards()
 func cards() -> void: card(fc, B.foe, false); card(mc, B.me, true); tags(fs, fm, B.foe, B.fb); tags(ms, mm, B.me, B.mb); _tired()
 ## 情報框旁的狀態標籤，跟鈴獸身上的效果
 func _tired() -> void: mm.tired = B.me.hp < G.mx(B.me) * .3; fm.tired = B.foe.hp < G.mx(B.foe) * .3
@@ -246,6 +249,11 @@ func foe_move() -> int:
 	return L[0][0]
 func chance(m: Dictionary) -> float:
 	return clampf((3 - 2.0 * m.hp / G.mx(m)) / 3 * G.D[m.no].r * (1.5 if G.has_st(m) else 1.0) / 255 + B.pity, 0, 1)
+## 丟球前給玩家看的機率（跟真正判定用同一個算式）
+func odds() -> String:
+	var p := 1.0 if B.sure else chance(B.foe)
+	return "不到 1%" if p < .01 else "%d%%" % mini(100, roundi(p * 100))
+func can_orb() -> bool: return B.tr == "" and not B.nc and G.S.bag.orb > 0
 func throw_orb() -> bool:
 	var m: Dictionary = B.foe; G.S.bag.orb -= 1; ml.text = "丟出了晨露球！"; clear(); Au.se("thr")
 	var a := mm.position + Vector2(mm.size.x / 2 - 59, 0); var b := fm.position + Vector2(fm.size.x / 2 - 59, fm.size.y * .3); orb.position = a; orb.rotation = 0; orb.visible = true
@@ -314,7 +322,7 @@ func _move_btn(b: Button, o: Dictionary, tall: bool, l: int) -> void:
 	var tl := UI.lab(o.h, 29 if l else 32, UI.INK, false, UI.bold); tl.clip_text = not tall; tl.size_flags_horizontal = SIZE_EXPAND_FILL; var c: VBoxContainer; var e: float = o.get("e", 1.0)
 	if o.has("t") and l: # 左邊一條屬性色，一眼看出是什麼招
 		for k in ["normal", "hover"]: var x: StyleBoxFlat = b.get_theme_stylebox(k).duplicate(); x.border_color = Fx.COL[o.t]; x.border_width_left = 0 if tall else 10; x.border_width_top = 10 if tall else 0; b.add_theme_stylebox_override(k, x)
-	var ef := UI.lab("▲絕佳" if e > 1 else "▼不佳" if e < 1 else "", 23, Color("1d7a3b") if e > 1 else Color("a03a2a"), false, UI.bold)
+	var ef := UI.lab("" if not G.S.opt.adv else "▲絕佳" if e > 1 else "▼不佳" if e < 1 else "", 23, Color("1d7a3b") if e > 1 else Color("a03a2a"), false, UI.bold)
 	if tall:
 		tl.add_theme_font_size_override("font_size", 27 if o.h.length() < 5 else 23); tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; var s2 := UI.lab(o.s, 21, UI.MUTE); s2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ef.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ef.add_theme_font_size_override("font_size", 21)
 		var ic := UI.ty(o.t, 42); ic.size_flags_horizontal = SIZE_SHRINK_CENTER; c = UI.col([ic, tl, s2, ef], -2)
@@ -337,7 +345,7 @@ func ask_act() -> Dictionary:
 		if c.size() > 1: B.fogi = c.pick_random(); await msg("霧蓋住了「%s」。這一回合想不起來怎麼用。" % G.M[B.me.mv[B.fogi][0]].n, .9)
 	while true:
 		var m: Dictionary = B.me; var can: bool = not B.called and (G.has_st(m) or m.hp < G.mx(m) * .5)
-		ml.text = ("卡魯：先用招式，讓牠的體力少一點。" if B.foe.hp > G.mx(B.foe) * .55 else "卡魯：就是現在，打開背包丟晨露球！") if B.tut else G.nm(m) + "要怎麼做？"
+		ml.text = ("卡魯：先用招式，讓牠的體力少一點。" if B.foe.hp > G.mx(B.foe) * .55 else "卡魯：就是現在，打開背包丟晨露球！") if B.tut else G.nm(m) + "要怎麼做？" + ("　丟球成功率 %s" % odds() if can_orb() else "")
 		var no: bool = B.tr != "" or B.tut; var run := {"cls": "cmd", "h": "逃跑", "off": no}; var o := [{"cls": "cmd", "h": "招式", "pri": 1}, {"cls": "cmd", "h": "背包"}, {"cls": "cmd", "h": "鈴獸"}, {"cls": "cmd", "h": "呼喚名字" if lay() == 0 else "呼喚"} if can else run]
 		if can and not no: o.append(run)
 		if B.core == B.foe.no: o.append({"cls": "cmd", "h": "喊小焰"})
@@ -355,9 +363,9 @@ func ask_act() -> Dictionary:
 		elif a == 1:
 			var L := []
 			for k in G.ITEMS:
-				if k == "stew" and S.bag[k] < 1: continue
+				if k == "home" or k == "stew" and S.bag[k] < 1: continue
 				var x: bool = k == "orb" and (B.tr != "" or B.nc); var ds: String = G.ITEMS[k][1]
-				if k == "orb": ds = ("牠現在不想跟任何人走。" if B.nc else "這是別人的夥伴，不能丟。") if x else "等牠體力少一點再丟，比較容易成功。"
+				if k == "orb": ds = ("牠現在不想跟任何人走。" if B.nc else "這是別人的夥伴，不能丟。") if x else "現在丟，成功率 %s。牠的體力越少、有灼傷麻痺睡眠，越容易成功。" % odds()
 				L.append(G.pan.item(k, "%s × %d" % [G.ITEMS[k][0], S.bag[k]], ds, G.pan.dis(G.pan.key(UI.btn("使用"), k), S.bag[k] < 1 or x)))
 			var r = await G.pan.ask("背包", L)
 			if r == "orb": return {"t": "orb"}
@@ -444,11 +452,10 @@ func start(o: Dictionary) -> String:
 func caught(m: Dictionary) -> void:
 	var S: Dictionary = G.S; var neu: bool = not G.has(m.no); G.own(m.no); m.bond = 5; m.st = 0; S.f.catches = S.f.get("catches", 0) + 1; m.nick = ""
 	if neu: await G.pan.meet(m) # 名字之後在「隊伍」或「牧場」裡再取
-	if S.party.size() < 6: S.party.append(m); G.toast(G.nm(m) + "加入了隊伍"); return
-	var c := []; for i in 6: c.append(G.pan.mon_card(S.party[i], i))
-	var k = await G.pan.ask("隊伍已經有 6 隻了", [G.pan.text("%s要去哪裡？" % G.nm(m), 31), G.pan.key(UI.btn("送去鈴獸牧場", true), "r"), G.pan.text("或是跟隊伍裡的一隻交換："), G.pan.grid(c, 270)])
-	if k is String: G.heal(m); S.ranch.append(m); G.toast(G.nm(m) + "去了鈴獸牧場")
-	else: var o: Dictionary = S.party[k]; S.party[k] = m; G.heal(o); S.ranch.append(o); G.toast(G.nm(o) + "去了鈴獸牧場")
+	if B.tut: S.party.append(m); G.toast(G.nm(m) + "加入了隊伍"); return # 卡魯教丟球的那一隻，直接跟著走
+	G.heal(m); S.ranch.append(m); G.toast(G.nm(m) + "去了鈴獸牧場" + ("　選單的「牧場」可以帶進隊伍" if S.party.size() < 6 else ""))
 func lost() -> void:
-	await G.fader.to(true, "夥伴們都累了。\n你抱著牠們，跑回梅花婆婆那裡。"); await G.wait(1.8); G.heal_all(); var h: Array = G.S.heal; await G.main.set_map(h[0], Vector2(h[1], h[2]), 0); await G.fader.to(false)
-	await G.dlg.say("meihua", "先別說話，把湯喝完。輸了沒關係，跑回來了就好。"); Au.se("rest"); await G.dlg.nar("【夥伴們的體力都恢復了。】"); G.dlg.hush()
+	var h: Array = G.S.heal; var home: bool = h[0] == "plaza"
+	await G.fader.to(true, "夥伴們都累了。\n你抱著牠們，" + ("跑回梅花婆婆那裡。" if home else "跟著鐘聲，走回%s。" % G.main.map_title(h[0]))); await G.wait(1.8); G.heal_all(); await G.main.set_map(h[0], Vector2(h[1], h[2]), 0); await G.fader.to(false)
+	if home: await G.dlg.say("meihua", "先別說話，把湯喝完。輸了沒關係，跑回來了就好。")
+	Au.se("rest"); await G.dlg.nar("【夥伴們的體力都恢復了。】"); G.dlg.hush()

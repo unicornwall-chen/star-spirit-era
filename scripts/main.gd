@@ -351,6 +351,7 @@ func start_game(s: Dictionary) -> void:
 	if s.ch == 14 and s.f.get("n", 0) == 3: s.map = "altar"; s.x = 722; s.y = 272 # 決戰之後的演出中離開的話，從鐘聲接回來
 	if s.ch == 15 and s.f.get("e", 0) == 0: s.map = "lane"; s.x = 470; s.y = 540
 	if s.ch == 15 and s.f.get("e", 0) == 2: s.map = "plaza"; s.x = 700; s.y = 440
+	G.story.old_bells()
 	hide_buddy = false; G.forgot.clear(); ttl.visible = false; hud.visible = true; bm.visible = true; dusk = false; set_map(s.map, Vector2(s.x, s.y), s.dir)
 	if not map.on_walk(player.position): set_map(s.heal[0], Vector2(s.heal[1], s.heal[2]), 0)
 	G.save(); await G.fader.to(false); G.busy -= 1; G.story.trigger(G.S.map)
@@ -359,7 +360,7 @@ func ending(n: int) -> void:
 	var bg := ColorRect.new(); bg.color = Color(UI.DEEP, .93); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); endc.add_child(bg); var S: Dictionary = G.S; var mons := HFlowContainer.new(); mons.alignment = FlowContainer.ALIGNMENT_CENTER
 	var wide := view().x > view().y
 	for p in S.party: mons.add_child(UI.img(UI.mon(p.no), 150 if wide else 170))
-	var a := [UI.lab("喚名之森　完" if n == 10 else "第%s章　完" % ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][n - 1], 62 if wide else 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab(["", "第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。", "接下來要去哪裡，由你決定。\n琉璃湖：1 號林道往東，過了溪谷就是霧鐘鎮。\n琥珀岩谷：翠影林道左邊的樹叢會讓路，一直往北走。", "琉璃湖這一頁寫完了。", "琥珀岩谷這一頁寫完了。", "每天傍晚，風鈴村的點名多了三個名字。\n阿嵐往高原去了。從琥珀岩谷的山路往北，去找他。", "阿嵐先回家了一趟。前面的路，還有人在等。\n從高原右下角的路往東，去銀雪冰原。", "小璃跟你一起走了。\n從冰原左上角的冰拱門，可以去暗霧裂谷。", "安雅睡得很安穩。克勞斯和霧夜守著裂谷。\n雲裡的階梯，落在記憶鐘樓的頂端。", "光點都回家了。\n有一扇門，還沒有人敲。", "謝謝你陪星羽走到這裡。\n旅程還沒有結束：守護各地的鈴獸醒了，名冊也還有空白頁。"][n] + (["\n另一邊還有人在等你。", "\n該回風鈴村看看了。"][int(S.ch >= 10)] if n in [3, 4] else ""), 30, Color("d9e6df"), true)]
+	var a := [UI.lab("喚名之森　完" if n == 10 else "第%s章　完" % ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"][n - 1], 62 if wide else 76, Color("ffe3a1"), true, UI.kai), mons, UI.lab("你和 %d 隻夥伴，結伴了 %d 種鈴獸。\n總共玩了約 %d 分鐘。" % [S.party.size(), G.spc(), maxi(1, roundi(S.play / 60.0))], 32, Color.WHITE, true), UI.lab(["", "第二章從翠影林道開始。從 1 號林道往北走就到了，那裡的鈴獸比較強，記得先休息。", "天一亮就出發，去琥珀岩谷。\n橋斷了的那一邊，有人回不了家。" if G.S.f.get("way", 0) else "天一亮就出發，去琉璃湖。\n有一隻水獺，忘記了牠最喜歡的人。", "琉璃湖這一頁寫完了。", "琥珀岩谷這一頁寫完了。", "每天傍晚，風鈴村的點名多了三個名字。\n阿嵐往高原去了。從琥珀岩谷的山路往北，去找他。", "阿嵐先回家了一趟。前面的路，還有人在等。\n從高原右下角的路往東，去銀雪冰原。", "小璃跟你一起走了。\n從冰原左上角的冰拱門，可以去暗霧裂谷。", "安雅睡得很安穩。克勞斯和霧夜守著裂谷。\n雲裡的階梯，落在記憶鐘樓的頂端。", "光點都回家了。\n有一扇門，還沒有人敲。", "謝謝你陪星羽走到這裡。\n旅程還沒有結束：守護各地的鈴獸醒了，名冊也還有空白頁。"][n] + (["\n另一邊還有人在等你。", "\n該回風鈴村看看了。"][int(S.ch >= 10)] if n in [3, 4] else ""), 30, Color("d9e6df"), true)]
 	for l in a: if l is Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var b := UI.btn("繼續探索", true, 88 if wide else 104, 36); a.append(b); var v := UI.col(a, 16 if wide else 30); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; var mg := maxf(50, (view().x - (1140 if wide else 1000)) / 2); v.offset_left = mg; v.offset_right = -mg; endc.add_child(v)
 	endc.visible = true; Au.play("ending"); if kb: b.grab_focus()

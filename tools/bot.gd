@@ -70,6 +70,8 @@ func _process(dt: float) -> void:
 		if b[0] == "整理隊伍和牧場": i = 1
 		if opt.has("alt") and b[0] in ["會。", "對不起。", "要不要跟我走？", "我把牠帶出來。", "我幫妳特訓，贏比賽。", "把照片放回去"]: i = 1
 		if b[0] == "看看鈴獸牧場": i = 1
+		if b[0] == "先去琉璃湖。" and opt.get("way", "lake") == "rock": i = 1
+		if b[0].begins_with("出發去") and opt.has("alt"): i = 1
 		if b[0] == "你不壞。" and opt.has("alt"): i = 1
 		if b[0] == "第三座橋墩怎麼了？" and opt.has("alt"): i = 1
 		if b[0] == "我來跟牠打。": i = 0 if opt.has("fightturtle") else 1
@@ -97,12 +99,14 @@ func _panel() -> void:
 	var t: String = G.pan.head.text; shot("panel_" + t.left(5).replace("／", ""), .1); if shooting: return
 	if t == "選一個夥伴": G.pan.pick(int(opt.get("pick", "1")))
 	elif t in ["新的夥伴", "又遇見了"]: G.pan.pick("ok")
-	elif t == "隊伍已經有 6 隻了": G.pan.pick("r")
 	elif t == "換誰上場？":
 		var best := -1
 		for i in G.S.party.size(): if G.S.party[i].hp > 0 and not is_same(G.S.party[i], G.bat.B.me) and (best < 0 or G.S.party[i].lv > G.S.party[best].lv): best = i
 		G.pan.pick(best if best >= 0 else "x")
-	elif t == "背包": G.pan.pick(bagk if bagk else "x"); bagk = ""
+	elif t == "鐘聲之路" and belli >= 0:
+		shot("bells%d" % S_rung()); if shooting: return
+		G.pan.pick(belli if G.story.bell_on(belli) else "b"); belli = -1; belln += 1
+	elif t == "背包" and G.bat.visible: G.pan.pick(bagk if bagk else "x"); bagk = ""
 	elif t == "要給誰用？": G.pan.pick(maxi(0, G.S.party.find(G.bat.B.me)))
 	elif t == "雜貨攤": G.pan.pick("orb" if G.S.coin >= 20 and G.S.bag.orb < 15 else "potion" if G.S.coin >= 15 and G.S.bag.potion < 6 else "x")
 	elif t == "聽聲音，挑壞鐵":
@@ -113,6 +117,8 @@ func _panel() -> void:
 		plq = (plq + 1) % 8; G.pan.pick(plq)
 	elif tourq.size(): cool = .4; G.pan.pick(tourq.pop_front())
 	else: G.pan.pick("x")
+var belli := -1; var belln := 0; var homed := 0
+func S_rung() -> int: return G.story.rung()
 var plq := -1; var thrown := {}; var thrown_t := {}; var bagk := ""; var tourq := []
 func _battle() -> void:
 	var sl: Array = G.bat.slots; if sl.is_empty(): return
@@ -169,8 +175,20 @@ func hop(a: String, b: String) -> String:
 		if p[-1] == b: return p[1] if p.size() > 1 else a
 		for n in ROADS[p[-1]]: if not done.has(n): done[n] = 1; q.append(p + [n])
 	return a
+func dist(a: String, b: String) -> int:
+	var k := 0
+	while a != b and k < 30: a = hop(a, b); k += 1
+	return k
 func at(m: String) -> bool:
 	if G.S.map == m: return true
+	# 很遠的地方，而且兩邊都有敲過的鐘：用鐘過去
+	var me: int = G.story.bell_at(G.S.map)
+	if me >= 0 and G.S.ch >= 5 and G.S.ch < 15 and G.story.ROUTES[me].size() > 4 and G.story.stay() == "" and not (G.S.map == "tower1" and inside(G.main.player.position)) and not (G.S.map == "lake" and G.main.player.position.x > 700):
+		var best := -1; var bd := dist(G.S.map, m) - 1
+		for i in G.story.ROUTES.size():
+			var a: String = G.story.ROUTES[i][0]
+			if a != G.S.map and G.story.bell_on(i) and not (a == "plaza" and G.story.silent()) and dist(a, m) < bd: bd = dist(a, m); best = i
+		if best >= 0: belli = best; poke(G.story.ROUTES[me][4]); return false
 	var n := hop(G.S.map, m)
 	var p: Vector2 = G.main.player.position
 	if G.S.map == "moss" and n == "glade": use("bush")
@@ -219,6 +237,11 @@ func _walk() -> void:
 		if randf() < .02: thrown.clear()
 		fights += 1; if fights % 4000 == 0: say("練功中")
 		hunt(opt.grind); return
+	if S.ch >= 5 and S.party.size() < 6 and S.ranch.size() and cool < 0: # 從牧場帶進隊伍
+		var bi := 0; for i in S.ranch.size(): if S.ranch[i].lv > S.ranch[bi].lv: bi = i
+		cool = .5; tourq = ["ranch", ["r", bi], "join", "x"]; M.open_menu(); return
+	if S.ch >= 6 and S.map == "moss" and homed == 0 and S.bag.home > 0: homed = 1; say("用回村鈴"); tourq = ["bag", "home"]; M.open_menu(); return
+	if homed == 1: homed = 2; say("回村鈴到了 " + S.map); shot("home", 1.0); return
 	match int(S.ch):
 		0: if cool < 0: cool = 2; M.walk_toward(Vector2(430, 750))
 		2: if at("lane") and cool < 0: cool = 1; M.walk_toward(Vector2(470, 480))
@@ -284,7 +307,7 @@ func _walk() -> void:
 					if top() < 41 + int(opt.get("up", "0")): hunt("stairs")
 					elif at("altar"): use("eclipse")
 		15:
-			if not menu2: menu2 = true; tourq = ["heart", "b", "dex", "b", "go", 4]; M.open_menu(); return
+			if not menu2: menu2 = true; tourq = ["heart", "b", "dex", "b", "go", 11]; M.open_menu(); return
 			for c in [["canyon", "", "y1"], ["gear", "twins", "y2"], ["ice", "xueyin", "y3"], ["inn", "wen", "y4"], ["tower1", "klaus", "y5"], ["lake", "jie", "y6"], ["mist", "fisher", "y7"]]:
 				if G.flag(c[2]): continue
 				if fly(c[0]) and c[1] != "":

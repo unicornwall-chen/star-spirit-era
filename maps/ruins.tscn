@@ -101,7 +101,7 @@ arrive_dir = 0
 
 [node name="ToHall" type="Polygon2D" parent="Exits"]
 color = Color(1, 0.85, 0.2, 0.5)
-polygon = PackedVector2Array(905, 352, 972, 352, 972, 386, 905, 386)
+polygon = PackedVector2Array(905, 352, 972, 352, 972, 394, 905, 394)
 script = ExtResource("3")
 to_map = "hall"
 label = "翠影試煉堂"

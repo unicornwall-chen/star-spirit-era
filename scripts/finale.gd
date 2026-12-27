@@ -6,9 +6,6 @@ extends "res://scripts/story.gd"
 const LEGENDS := {
 	287: ["forge", "lg287", 45], 288: ["lake", "lg288", 45], 289: ["top", "lg289", 45], 290: ["ice", "lg290", 46], 291: ["canyon", "lg291", 46], 292: ["gear", "lg292", 46],
 	293: ["hall", "deer2", 46], 295: ["altar", "lg295", 47], 296: ["tower2", "lg296", 47], 298: ["glade", Vector2(300, 255), 46], 299: ["rift", "lg299", 47], 300: ["altar", "lg300", 50]}
-## 鐘聲之路：[地圖, 顯示名稱, 到達位置, 圖]
-const ROUTES := [["plaza", "風鈴村", Vector2(600, 470), "item/bell"], ["mist", "霧鐘鎮・琉璃湖", Vector2(330, 610), "mon/8"], ["canyon", "琥珀岩谷", Vector2(1095, 275), "mon/35"], ["gear", "齒輪風車城", Vector2(655, 600), "mon/292"],
-	["inn", "冰原旅館", Vector2(600, 456), "mon/28"], ["rift", "暗霧裂谷", Vector2(470, 412), "mon/244"], ["tower2", "記憶鐘樓", Vector2(600, 500), "item/bell"], ["altar", "星穹聖壇", Vector2(560, 540), "mon/297"]]
 ## 城鎮心事：[旗標, 名字, 完成的值, 開放條件, 還沒開放時的提示, 進行中的提示]
 var HEARTS := [
 	["sq1", "紅蘿蔔", 1, func(): return G.S.ch >= 11, "第五章以後，風鈴村", "風鈴村的白羽婆，好像有話想說。"],
@@ -47,7 +44,8 @@ func mark(spot: String) -> void:
 	for e in G.main.ents: if e.position == p and e.act.is_valid(): e.set_mark("！")
 func build(m: String) -> void:
 	if scene in ["bells", "home", "roll9"]: return
-	super.build(m); var c: int = G.S.ch; var late := c >= 15
+	super.build(m); var c: int = G.S.ch; var late := c >= 15; var bi := bell_at(m)
+	if bi >= 0 and ROUTES[bi].size() > 4 and scene == "" and c >= (4 if m == "plaza" else 5): put("", "item/bell", ring.bind(bi), {"id": "rbell", "pos": ROUTES[bi][4], "lb": "敲鐘", "near": 96.0, "solid": 20.0, "npc": false, "r": 1.0, "mark": m != "plaza" and not G.flag("bl_" + m)})
 	match m:
 		"plaza": if c >= 11 and scene == "" and (not G.flag("sq1")): mark("baiyu")
 		"road":
@@ -90,6 +88,8 @@ func build(m: String) -> void:
 func trigger(m: String) -> void:
 	var c: int = G.S.ch; var p: Vector2 = G.main.player.position
 	if scene != "": return
+	bell_near()
+	if G.busy: return
 	match m:
 		"stairs":
 			if c == 14 and st("n") == 0: G.main.event(func(): G.S.f.n = 1; G.S.heal = ["stairs", 560, 680]; await card("第九章　阿斯特"); G.main.refresh(); await tell("n_in")); return
@@ -307,6 +307,3 @@ func hearts() -> Variant:
 		var on: bool = h[3].call(); var v: int = st(h[0]); var ok: bool = v >= h[2]
 		a.append(G.pan.item("letter" if on else "orb", h[1] if on else "？？？", "聽完了。" if ok else h[5] + ("（進行中）" if v > 0 else "") if on else h[4] + "可以聽到。"))
 	return await G.pan.ask("城鎮心事（%d／6）" % HEARTS.filter(func(h): return st(h[0]) >= h[2]).size(), a, true, true)
-func routes() -> Variant:
-	var c := []; for i in ROUTES.size(): c.append(G.pan.dis(G.pan.small_card(UI.tex(ROUTES[i][3]), ROUTES[i][1], "現在在這裡" if G.S.map == ROUTES[i][0] else "", i), G.S.map == ROUTES[i][0]))
-	return await G.pan.ask("鐘聲之路", [G.pan.text("跟著鐘聲走，就到得了。想去哪裡？"), G.pan.grid(c, 230, 4)], true, true)

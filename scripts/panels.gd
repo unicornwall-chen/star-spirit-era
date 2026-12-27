@@ -82,13 +82,14 @@ func menu() -> void:
 	G.busy += 1; var jump := -1
 	while true:
 		var S: Dictionary = G.S; var c := []
-		for a in [["team", "隊伍", UI.mon(S.party[0].no) if S.party else UI.tex("item/orb"), "%d／6 隻" % S.party.size()], ["dex", "名冊", UI.tex("item/book"), "已結伴 %d 種" % G.spc() if S.ch >= 6 else "還沒拿到"], ["bag", "背包", UI.tex("item/potion"), "%d 枚星幣" % S.coin], ["log", "對話回顧", UI.tex("item/hanky"), "再看一次"], ["set", "設定與存檔", UI.tex("item/compass"), "已玩 %d 分鐘" % int(S.play / 60.0) if S.play >= 60 else "自動存檔中"], ["heart", "城鎮心事", UI.tex("item/letter"), "%d／6" % G.story.HEARTS.filter(func(h): return G.story.st(h[0]) >= h[2]).size()], ["go", "鐘聲之路", UI.tex("item/bell"), "去各地走走"]]:
-			if a[0] == "heart" and S.ch < 9 or a[0] == "go" and (S.ch < 15 or S.f.get("e", 0) == 0): continue
+		for a in [["team", "隊伍", UI.mon(S.party[0].no) if S.party else UI.tex("item/orb"), "%d／6 隻" % S.party.size()], ["ranch", "牧場", UI.mon(S.ranch[-1].no) if S.ranch else UI.tex("item/orb"), "%d 隻在這裡" % S.ranch.size()], ["dex", "名冊", UI.tex("item/book"), "已結伴 %d 種" % G.spc() if S.ch >= 6 else "還沒拿到"], ["bag", "背包", UI.tex("item/potion"), "%d 枚星幣" % S.coin], ["log", "對話回顧", UI.tex("item/hanky"), "再看一次"], ["set", "設定與存檔", UI.tex("item/compass"), "已玩 %d 分鐘" % int(S.play / 60.0) if S.play >= 60 else "自動存檔中"], ["heart", "城鎮心事", UI.tex("item/letter"), "%d／6" % G.story.HEARTS.filter(func(h): return G.story.st(h[0]) >= h[2]).size()], ["go", "鐘聲之路", UI.tex("item/bell"), "去各地走走" if S.ch >= 15 else "敲過 %d 座鐘" % G.story.rung()]]:
+			if a[0] == "heart" and S.ch < 9 or a[0] == "go" and (G.story.rung() < 1 or S.ch == 15 and S.f.get("e", 0) == 0) or a[0] == "ranch" and S.party.is_empty(): continue
 			c.append(key(UI.card(UI.col([UI.img(a[2], 150), clabel(a[1], 34, UI.INK, UI.bold), clabel(a[3], 26, UI.MUTE)], 2)), a[0]))
 		var k = await ask("選單", [grid(c, 230)])
 		var r = "x"
 		match k:
 			"team": r = await team()
+			"ranch": r = await ranch(true)
 			"dex":
 				if S.ch >= 6: r = await dex()
 				else: G.toast("完成第一章就會拿到名冊。"); r = "b"
@@ -97,10 +98,10 @@ func menu() -> void:
 			"heart": r = await G.story.hearts()
 			"go": r = await G.story.routes()
 			"set": r = await sets()
-		if k is String and k == "go" and r is int: jump = r; break
+		if r is int: jump = r; break
 		if not (r is String and r == "b"): break
 	G.busy -= 1; G.main.refresh(); G.save()
-	if jump >= 0: var t: Array = G.story.ROUTES[jump]; Au.bell(.8); G.main.go(t[0], t[2], 0)
+	if jump >= 0: Au.bell(.8); G.story.fly(jump)
 func team() -> Variant:
 	while true:
 		var c := []; for i in G.S.party.size(): c.append(mon_card(G.S.party[i], i))
@@ -129,7 +130,7 @@ func detail(m: Dictionary) -> Variant:
 		if bs: a.insert(1, UI.row(bs, 14))
 		var k = await ask(G.nm(m), a, true, true)
 		match k:
-			"join": G.S.ranch.erase(m); G.S.party.append(m); return "b"
+			"join": G.S.ranch.erase(m); G.S.party.append(m); G.toast(G.nm(m) + "加入了隊伍"); return "b"
 			"first": G.S.party.remove_at(i); G.S.party.push_front(m); G.main.trail.clear(); return "b"
 			"name": m.nick = await input_name(d.n, m.nick)
 			"evo": await G.evo.run(m); m.noev = 0
@@ -168,6 +169,10 @@ func bag() -> Variant:
 		if G.flag("clue1"): a.append(item("book", "線索：刮掉的名字", "遺跡的壁畫上，大家把發光的東西交給一個巨大的影子。影子的臉和名字，被人刮掉了。"))
 		var k = await ask("背包", a, true, true)
 		if k in ["x", "b"]: return k
+		if k == "home":
+			var no: String = G.story.homeless()
+			if no: G.toast(no); continue
+			S.bag.home -= 1; return 0 # 鐘聲之路的第 0 個：風鈴村
 		var i: int = await pick_mon("要給誰用？", func(m): return G.item_no(k, m))
 		if i >= 0: G.use_item(k, S.party[i]); G.toast(G.nm(S.party[i]) + "好多了")
 	return "x"
@@ -223,14 +228,18 @@ func sets() -> Variant:
 		var o: Dictionary = G.S.opt
 		var g := grid([key(UI.btn("音樂：" + ("開" if o.bgm else "關")), "bgm"), key(UI.btn("音效：" + ("開" if o.se else "關")), "se"), key(UI.btn("文字速度：" + G.dlg.SPD[G.dlg.spd()]), "spd"), key(UI.btn("劇情自動播放：" + ("開" if o.auto else "關")), "auto")], 250, 2)
 		for b in g.get_children(): b.size_flags_horizontal = SIZE_EXPAND_FILL
+		var g2 := grid([key(UI.btn("鈴獸屬性：" + ("顯示" if o.ty else "隱藏")), "ty"), key(UI.btn("相剋提示：" + ("顯示" if o.adv else "隱藏")), "adv")], 250, 2)
+		for b in g2.get_children(): b.size_flags_horizontal = SIZE_EXPAND_FILL
 		var df := UI.btn("難度：" + ("故事（受到的傷害少四成）" if o.story else "挑戰（正常傷害）"), false, 82, 29)
-		var k = await ask("設定與存檔", [g, key(df, "story"), key(UI.btn("戰鬥版面：" + G.bat.LAYOUTS[G.bat.lay()], false, 82, 29), "bl"), h3("存檔"), text("現在存在第 %d 格，會自動存檔。換一格以後，原本那格會留著現在的進度。" % (G.slot + 1)), grid([key(UI.btn("換一格存檔"), "mv"), key(UI.btn("重新開始"), "new")], 250, 2), h3("存檔碼"), text("想換手機，就把存檔碼複製起來，到新手機貼上。"), key(UI.btn("複製我的存檔碼", true), "out"), key(UI.btn("貼上存檔碼來讀取"), "in"), h3("回到標題"), key(UI.btn("存檔並回到標題"), "ti")], true, true)
+		var k = await ask("設定與存檔", [g, key(df, "story"), key(UI.btn("戰鬥版面：" + G.bat.LAYOUTS[G.bat.lay()], false, 82, 29), "bl"), g2, text("戰鬥中點一下情報框，也可以切換鈴獸屬性。", 26, UI.MUTE), h3("存檔"), text("現在存在第 %d 格，會自動存檔。換一格以後，原本那格會留著現在的進度。" % (G.slot + 1)), grid([key(UI.btn("換一格存檔"), "mv"), key(UI.btn("重新開始"), "new")], 250, 2), h3("存檔碼"), text("想換手機，就把存檔碼複製起來，到新手機貼上。"), key(UI.btn("複製我的存檔碼", true), "out"), key(UI.btn("貼上存檔碼來讀取"), "in"), h3("回到標題"), key(UI.btn("存檔並回到標題"), "ti")], true, true)
 		match k:
 			"bgm": o.bgm = 0 if o.bgm else 1; Au.vol()
 			"se": o.se = 0 if o.se else 1
 			"spd": o.spd = (G.dlg.spd() + 1) % 4
 			"auto": o.auto = 0 if o.auto else 1
 			"bl": o.bl = (G.bat.lay() + 1) % 4
+			"ty": o.ty = 0 if o.ty else 1
+			"adv": o.adv = 0 if o.adv else 1
 			"story": o.story = 0 if o.story else 1
 			"out": copy_code(G.encode())
 			"mv":
@@ -331,7 +340,7 @@ func input_name(orig: String, cur: String) -> String:
 ## 第一次結伴的介紹。取名留到選單裡，不打斷冒險
 func meet(m: Dictionary) -> void:
 	var d: Dictionary = G.D[m.no]
-	await ask("新的夥伴", [UI.row([UI.img(UI.mon(m.no), minf(330, bw() * .44)), UI.col([UI.lab(d.n, 42, UI.TEAL, true, UI.kai), UI.types(m.no), UI.lab("Lv.%d" % m.lv, 28), text(d.lo, 29)], 8)], 18), text("想取名字的時候，到「選單 → 隊伍」點牠就可以。", 26, UI.MUTE), key(UI.btn("一起走吧", true), "ok")], false, false, true)
+	await ask("新的夥伴", [UI.row([UI.img(UI.mon(m.no), minf(330, bw() * .44)), UI.col([UI.lab(d.n, 42, UI.TEAL, true, UI.kai), UI.types(m.no), UI.lab("Lv.%d" % m.lv, 28), text(d.lo, 29)], 8)], 18), text("牠會先去牧場。想帶在身邊、想取名字，到「選單 → 牧場」點牠就可以。", 26, UI.MUTE), key(UI.btn("一起走吧", true), "ok")], false, false, true)
 ## 故事裡的第一隻夥伴：當場取名
 func ask_name(m: Dictionary, neu: bool) -> String:
 	var nick := ""; var d: Dictionary = G.D[m.no]
@@ -340,21 +349,22 @@ func ask_name(m: Dictionary, neu: bool) -> String:
 		if k == "n": nick = await input_name(d.n, nick)
 		else: return nick
 	return ""
-func ranch() -> void:
+func ranch(back := false) -> Variant:
 	var a := -1
 	while true:
 		var P: Array = G.S.party; var R: Array = G.S.ranch; var c := []; var r := []
 		for i in P.size(): c.append(small_card(UI.mon(P[i].no), G.nm(P[i]), "Lv.%d" % P[i].lv, ["p", i], a == i))
 		for i in R.size(): r.append(small_card(UI.mon(R[i].no), G.nm(R[i]), "Lv.%d" % R[i].lv, ["r", i]))
-		var v := [text("先點隊伍裡的一隻，再點牧場裡的一隻，就能交換。直接點牧場裡的，可以看詳細、取名字。" if a < 0 else "再點一隻要交換的，或用下面的按鈕。"), h3("隊伍"), grid(c, 150)]
+		var v := [text("收服的鈴獸都會先來這裡。點牠可以看詳細、取名字、帶進隊伍（最多 6 隻）。\n想交換的話，先點隊伍裡的一隻，再點牧場裡的一隻。" if a < 0 else "再點一隻要交換的，或用下面的按鈕。"), h3("隊伍"), grid(c, 150)]
 		if a >= 0: v.append(dis(key(UI.btn("把%s送去牧場" % G.nm(P[a])), ["s", 0]), P.size() < 2))
-		v.append(h3("牧場")); v.append(grid(r, 150) if r else text("現在沒有鈴獸在牧場。隊伍滿 6 隻以後，新夥伴會來這裡。"))
-		var k = await ask("鈴獸牧場（%d 隻）" % R.size(), v)
-		if k is String: return
+		v.append(h3("牧場")); v.append(grid(r, 150) if r else text("現在沒有鈴獸在牧場。收服的鈴獸都會先來這裡。"))
+		var k = await ask("鈴獸牧場（%d 隻）" % R.size(), v, true, back)
+		if k is String: return k
 		if k[0] == "p": a = -1 if a == k[1] else k[1]
 		elif k[0] == "s": var m = P[a]; P.remove_at(a); G.heal(m); R.append(m); a = -1
 		elif a >= 0: var m = R[k[1]]; G.heal(P[a]); R[k[1]] = P[a]; P[a] = m; a = -1
-		elif await detail(R[k[1]]) == "x": return
+		elif await detail(R[k[1]]) == "x": return "x"
+	return "x"
 func shop() -> void:
 	while true:
 		var a := [text("攤子上貼著紙條：「老闆去釣魚了，錢放罐子裡就好。」\n你有 %d 枚星幣。" % G.S.coin)]

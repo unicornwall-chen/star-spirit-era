@@ -61,7 +61,7 @@ arrive_dir = 2
 
 [node name="ToIce" type="Polygon2D" parent="Exits"]
 color = Color(1, 0.85, 0.2, 0.5)
-polygon = PackedVector2Array(796, 258, 850, 258, 848, 273, 796, 273)
+polygon = PackedVector2Array(796, 258, 850, 258, 848, 281, 796, 281)
 script = ExtResource("3")
 to_map = "ice"
 label = "極光聖堂"

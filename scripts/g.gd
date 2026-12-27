@@ -8,6 +8,7 @@ const ITEMS := {
 	"potion": ["星果回復藥", "恢復 30 點體力。", 15],
 	"cure": ["晨露解毒劑", "解除灼傷、麻痺、睡眠。", 15],
 	"soup": ["梅花暖心湯", "體力全滿，異常全消。", 60],
+	"home": ["回村鈴", "搖一搖，就會跟著鐘聲回到風鈴村。用過一次，鈴鐺就會安靜下來。", 30],
 	"stew": ["沒有藏的湯", "隊伍裡每一隻的體力都恢復，累倒的也會站起來。紅蘿蔔切得很大塊。", 150]}
 var C: Array; var M: Dictionary; var D := {}; var TEXT: Dictionary
 var S := {}
@@ -36,8 +37,8 @@ func norm(v: Variant) -> Variant:
 # ---------- 狀態與存檔（格式跟舊網頁版相同，進度可以沿用）----------
 func fresh() -> Dictionary:
 	return {"v": 1, "map": "fog", "x": 662, "y": 40, "dir": 0, "ch": 0, "f": {}, "party": [], "ranch": [],
-		"bag": {"orb": 0, "potion": 0, "cure": 0, "soup": 0, "stew": 0}, "coin": 0, "seen": {}, "caught": {},
-		"opt": {"bgm": 1, "se": 1, "story": 1, "spd": 1, "auto": 0, "bl": 1}, "heal": ["plaza", 1060, 540], "log": [], "play": 0}
+		"bag": {"orb": 0, "potion": 0, "cure": 0, "soup": 0, "home": 0, "stew": 0}, "coin": 0, "seen": {}, "caught": {},
+		"opt": {"bgm": 1, "se": 1, "story": 1, "spd": 1, "auto": 0, "bl": 1, "ty": 1, "adv": 1}, "heal": ["plaza", 1060, 540], "log": [], "play": 0}
 func flag(k: String) -> bool:
 	var v = S.f.get(k, 0)
 	return not v.is_empty() if v is Array or v is String or v is Dictionary else bool(v)

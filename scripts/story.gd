@@ -8,7 +8,7 @@ func nar(t: String) -> void: await G.dlg.nar(t)
 func choose(a: Array) -> int: return await G.dlg.choose(a)
 func hush() -> void: G.dlg.hush()
 func goal() -> Array:
-	var c: int = G.S.ch; var g := {0: "往前走，走到聽不見鐘聲為止", 2: "往南走，去靜蘭家看看", 3: "回到村子的巨樹下", 4: "從村子北邊走進 1 號林道", 5: "在草叢裡找夥伴，準備好再往北走", 6: "從 1 號林道往北，走進翠影林道", 7: "穿過林道，去看看青苔遺跡的石牆", 8: "走進發著綠光的石門", 9: "", 10: ["聽不見村子的鐘聲。回 1 號林道看看", "霧裡有鈴獸迷路了。叫醒牠們（%d／3）" % range(3).filter(func(i): return G.flag("ls%d" % i)).size(), "快去村口！從 1 號林道往南走", "", ""][G.S.f.get("v", 0)], 11: ["從琥珀岩谷往北的山路，去星風高原", "往高原北邊走，去齒輪風車城", "去高原左邊的風車山丘找雷莎", "阿嵐在大風車上。從風車城的大風車上去", ""][G.S.f.get("g", 0)], 12: ["從高原右下角的路，去銀雪冰原", "往東走，去找亮著燈的旅館", "去旅館後面的冰宮，極光聖堂", "準備好了，就去跟雪音說話", ""][G.S.f.get("h", 0)],
+	var c: int = G.S.ch; var g := {0: "往前走，走到聽不見鐘聲為止", 2: "往南走，去靜蘭家看看", 3: "回到村子的巨樹下", 4: "從村子北邊走進 1 號林道", 5: "在草叢裡找夥伴。收服的鈴獸在選單的「牧場」，可以帶進隊伍" if G.S.party.size() < 3 else "準備好了，就往北走", 6: "從 1 號林道往北，走進翠影林道", 7: "穿過林道，去看看青苔遺跡的石牆", 8: "走進發著綠光的石門", 9: "", 10: ["聽不見村子的鐘聲。敲一下鐘，回 1 號林道看看", "霧裡有鈴獸迷路了。叫醒牠們（%d／3）" % range(3).filter(func(i): return G.flag("ls%d" % i)).size(), "快去村口！從 1 號林道往南走", "", ""][G.S.f.get("v", 0)], 11: ["從琥珀岩谷往北的山路，去星風高原", "往高原北邊走，去齒輪風車城", "去高原左邊的風車山丘找雷莎", "阿嵐在大風車上。從風車城的大風車上去", ""][G.S.f.get("g", 0)], 12: ["從高原右下角的路，去銀雪冰原", "往東走，去找亮著燈的旅館", "去旅館後面的冰宮，極光聖堂", "準備好了，就去跟雪音說話", ""][G.S.f.get("h", 0)],
 		13: ["從冰原左上角的冰拱門，去暗霧裂谷", "準備好了，就去跟霧夜說話", "往裂谷深處走，去記憶鐘樓", "準備好了，就去跟莫爾說話", "從書庫後面的螺旋梯上去", "去鐘樓頂端找克勞斯", ""][G.S.f.get("t", 0)],
 		14: "幫赤鋼找五塊好鐵（%d／5）" % irons() if irons() < 5 or not G.flag("br12") else "自由探索（第九章製作中）"}
 	if c == 9:
@@ -17,10 +17,10 @@ func goal() -> Array:
 		if G.S.map in ["canyon", "forge"] and R < 4: return ["琥珀岩谷", b]
 		if L in [1, 2, 3] or R == 4: return ["琉璃湖", a]
 		if R in [1, 2, 3] or L == 4: return ["琥珀岩谷", b]
-		return ["想去哪裡都可以", "琉璃湖：1 號林道往東\n琥珀岩谷：翠影林道左邊的樹叢"]
-	return ["試著捕捉鈴獸" if c == 5 and G.S.party.size() < 2 else "第五章" if c == 10 else "第六章" if c == 11 else "第七章" if c == 12 and G.S.f.get("h", 0) else "第八章" if c == 13 and G.S.f.get("t", 0) else "現在", g[c]] if g.has(c) else []
-func lake_goal() -> String: return ["從 1 號林道往東，過溪谷到霧鐘鎮", "從鎮下方的木棧道往琉璃湖畔走", "棧道盡頭有琴聲，去跟清瀾說話", "晚上了。從棧道盡頭渡水，去湖心的祭壇", ""][G.S.f.get("lk", 0)]
-func rock_goal() -> String: return ["從翠影林道左邊的樹叢，一直往北到岩谷", "往山上走，去熔爐找赤鋼師傅", "晚上了。去鐵橋斷掉的地方找赤鋼", "", ""][G.S.f.get("rk", 0)]
+		return ["琥珀岩谷", b] if G.S.f.get("way", 0) else ["琉璃湖", a]
+	return ["試著捕捉鈴獸" if c == 5 and G.S.party.size() + G.S.ranch.size() < 2 else "第五章" if c == 10 else "第六章" if c == 11 else "第七章" if c == 12 and G.S.f.get("h", 0) else "第八章" if c == 13 and G.S.f.get("t", 0) else "現在", g[c]] if g.has(c) else []
+func lake_goal() -> String: return ["敲一下路邊的鐘，選「霧鐘鎮」出發", "從鎮下方的木棧道往琉璃湖畔走", "棧道盡頭有琴聲，去跟清瀾說話", "晚上了。從棧道盡頭渡水，去湖心的祭壇", ""][G.S.f.get("lk", 0)]
+func rock_goal() -> String: return ["敲一下路邊的鐘，選「琥珀岩谷」出發", "往山上走，去熔爐找赤鋼師傅", "晚上了。去鐵橋斷掉的地方找赤鋼", "", ""][G.S.f.get("rk", 0)]
 func kalu_away() -> bool: return false
 func closed(_m: String, _to: String) -> bool: return false
 func irons() -> int: return range(5).filter(func(i): return G.flag("ir%d" % i)).size()
@@ -52,7 +52,8 @@ func blocked(m: String, to: String) -> String:
 		["moss", "ruins"]: return "那隻青苔龜好像有話想說。先聽聽看吧。" if c < 7 else ""
 		["ruins", "hall"]: return "（石門裡的光還很暗。先看看左邊那面牆吧。）" if c < 8 else ""
 		["road", "ford"]: return "（再往東是溪谷。先把這條林道走熟吧。）" if c < 6 else ""
-		["ford", "mist"]: return "（前面的霧太濃了，看不見路。……等我再可靠一點。）" if c < 9 else ""
+		["ford", "mist"]: return "（前面的霧太濃了，看不見路。……等我再可靠一點。）" if c < 9 else "（說好先去岩谷的。那邊的人還在等。）" if later(0) else ""
+		["deep", "canyon"]: return "（說好先去湖邊的。那邊的人還在等。）" if later(1) else ""
 		["road", "plaza"]: if c == 10 and G.S.f.get("v", 0) < 2: return "（還有鈴獸在霧裡迷路。先叫醒牠們吧。）"
 		["gate", "road"]: return "（霧太濃了，不能往回走。）"
 		["gate", "plaza"]: return "（古木翁還站在那裡。不能走。）"
@@ -64,6 +65,75 @@ func blocked(m: String, to: String) -> String:
 		["rift", "tower1"]: return "（太暗了，看不清楚路。先跟霧夜說話吧。）" if G.S.f.get("t", 0) < 2 else ""
 		["gear", "top"]: return "（大風車的門鎖著。門上寫著「試煉通過才能上去」。）" if G.S.f.get("g", 0) < 3 else ""
 	return ""
+
+# ---------- 路邊的鐘：紀錄點，也能互相傳送 ----------
+## [地圖, 顯示名稱, 到達位置, 圖, 鐘的位置]
+const ROUTES := [["plaza", "風鈴村", Vector2(385, 445), "item/bell", Vector2(300, 415)], ["road", "1 號林道", Vector2(931, 483), "mon/46", Vector2(985, 440)],
+	["moss", "翠影林道", Vector2(651, 525), "mon/16", Vector2(585, 485)], ["glade", "林間密徑", Vector2(931, 292), "mon/2", Vector2(985, 322)], ["ford", "1 號林道・溪谷", Vector2(215, 430), "mon/40", Vector2(160, 382)],
+	["mist", "霧鐘鎮", Vector2(290, 600), "npc/fisherman", Vector2(222, 628)], ["lake", "琉璃湖畔", Vector2(270, 590), "mon/8", Vector2(205, 556)], ["canyon", "琥珀岩谷", Vector2(1125, 290), "mon/35", Vector2(1185, 268)],
+	["high", "星風高原", Vector2(815, 495), "mon/281", Vector2(885, 500)], ["gear", "齒輪風車城", Vector2(655, 600), "mon/292", Vector2(735, 588)], ["snow", "銀雪冰原", Vector2(710, 425), "mon/45", Vector2(775, 452)],
+	["inn", "冰原旅館", Vector2(500, 530), "mon/28", Vector2(430, 512)], ["rift", "暗霧裂谷", Vector2(595, 385), "mon/244", Vector2(560, 342)], ["tower1", "記憶鐘樓", Vector2(700, 500), "mon/153", Vector2(765, 520)],
+	["tower2", "鐘樓頂端", Vector2(600, 500), "item/bell"], ["altar", "星穹聖壇", Vector2(539, 539), "mon/297", Vector2(478, 520)]]
+const STOP := [["mist", "琉璃湖", Vector2(290, 600), "沿著 1 號林道往東，過了溪谷，\n走到聞得見水的味道。"], ["canyon", "琥珀岩谷", Vector2(1125, 290), "穿過翠影林道，沿著山路往北，\n走到石頭都變成了紅色。"]]
+func bell_at(m: String) -> int:
+	for i in ROUTES.size(): if ROUTES[i][0] == m: return i
+	return -1
+func rung() -> int: return ROUTES.filter(func(r): return G.flag("bl_" + r[0])).size()
+## 第九階段（兩條路）：下一站是哪裡。0 湖、1 岩谷、-1 沒有
+func next_stop() -> int:
+	if G.S.ch != 9: return -1
+	var L: int = G.S.f.get("lk", 0); var R: int = G.S.f.get("rk", 0); var w: int = G.S.f.get("way", 0)
+	if L == 0 and R == 0: return w
+	return 1 if L >= 4 and R == 0 else 0 if R >= 4 and L == 0 else -1
+## 還沒輪到這條路（先走完選的那一條）
+func later(w: int) -> bool: return G.S.ch == 9 and G.S.f.get(["lk", "rk"][w], 0) == 0 and next_stop() != w
+func bell_on(i: int) -> bool: return G.S.ch >= 15 or G.flag("bl_" + ROUTES[i][0]) or (next_stop() >= 0 and STOP[next_stop()][0] == ROUTES[i][0])
+## 現在不能跟著鐘聲走的原因
+func stay() -> String:
+	if G.S.ch < 4 or scene != "" or (G.S.ch == 14 and G.S.f.get("n", 0) >= 3) or (G.S.ch == 15 and G.S.f.get("e", 0) != 1): return "現在還不能離開這裡。"
+	return ""
+func silent() -> bool: return G.S.ch == 10 and G.S.f.get("v", 0) < 3
+func homeless() -> String:
+	if G.S.map == "plaza": return "這裡就是風鈴村。"
+	return "搖了搖，沒有回聲。村子的鐘，聽不見了。" if silent() else stay()
+func keep_bell(i: int) -> void:
+	var r: Array = ROUTES[i]; G.S.f["bl_" + r[0]] = 1; G.S.heal = [r[0], r[2].x, r[2].y]; var e := find("rbell")
+	if e: e.set_mark("")
+## 走到鐘的旁邊，就會自動記住
+func bell_near() -> bool:
+	var i := bell_at(G.S.map)
+	if i < 0 or ROUTES[i].size() < 5 or G.S.ch < 5 or scene != "" or G.busy or G.flag("bl_" + G.S.map) or G.main.player.position.distance_to(ROUTES[i][4]) > 105: return false
+	keep_bell(i); Au.bell(.8)
+	if G.flag("bl1"): G.toast("記住了%s的鐘聲" % ROUTES[i][1]); G.save()
+	else:
+		G.S.f.bl1 = 1; G.main.event(func(): await nar("【路邊的鐘響了一聲，記住了你的腳步。】"); await nar("【敲一下鐘，就能走到其它敲過的鐘那裡。夥伴累倒的時候，也會從最後一座鐘醒來。】"); await give("home", 1); await nar("【離鐘很遠也想回家，就打開背包，搖一搖回村鈴。村子的雜貨攤也有賣。】"))
+	return true
+func ring(i: int) -> void:
+	Au.bell(); keep_bell(i); G.save()
+	if range(ROUTES.size()).filter(bell_on).size() < 2: await tell("world_0"); await nar("【鐘聲傳得很遠。再找到別座鐘，就能互相走過去。】"); return
+	var r = await routes(true)
+	if r is int: Au.bell(.8); await fly(r)
+func fly(i: int) -> void: await G.main.go(ROUTES[i][0], ROUTES[i][2], 0)
+## 鐘的清單。在鐘旁邊（或全破以後）才能出發，其它時候只能看
+func routes(near := false) -> Variant:
+	var go: bool = near or G.S.ch >= 15; var c := []; var no := stay(); var nx := next_stop()
+	for i in ROUTES.size():
+		var r: Array = ROUTES[i]; var on := bell_on(i)
+		if r.size() < 5 and not on: continue
+		var here: bool = G.S.map == r[0]; var mute: bool = r[0] == "plaza" and silent()
+		c.append(G.pan.dis(G.pan.small_card(UI.tex(r[3]) if on else UI.tex("item/orb"), r[1] if on else "？？？", "現在在這裡" if here else "聽不見鐘聲" if mute else "下一站" if nx >= 0 and STOP[nx][0] == r[0] else "" if on else "還沒找到鐘", i), here or mute or not on or not go or no != ""))
+	return await G.pan.ask("鐘聲之路", [G.pan.text(no if no else "跟著鐘聲走，就到得了。想去哪裡？" if go else "走到路邊的鐘旁邊，敲一下就能出發。"), G.pan.grid(c, 230, 4)], true, not near)
+## 以前的存檔沒有紀錄，照劇情進度補上走過的地方
+func old_bells() -> void:
+	var S: Dictionary = G.S; var f: Dictionary = S.f
+	if G.flag("bl0") or S.ch < 5: f.bl0 = 1; return
+	f.bl0 = 1; f.bl1 = 1; S.bag.home += 1; var L: int = f.get("lk", 0); var R: int = f.get("rk", 0)
+	for q in [["plaza", true], ["road", true], ["moss", S.ch >= 7], ["ford", L > 0], ["mist", L > 0], ["lake", L > 1], ["glade", R > 0], ["canyon", R > 0], ["high", S.ch > 11 or f.get("g", 0) > 0], ["gear", S.ch > 11 or f.get("g", 0) > 1], ["snow", S.ch > 12 or f.get("h", 0) > 0], ["inn", S.ch > 12 or f.get("h", 0) > 1], ["rift", S.ch > 13 or f.get("t", 0) > 0], ["tower1", S.ch > 13 or f.get("t", 0) > 2]]: if q[1]: f["bl_" + q[0]] = 1
+## 選好路就直接出發，到了就開始那一章
+func depart(w: int) -> void:
+	await G.fader.to(true, STOP[w][3]); await G.wait(2.6); G.heal_all(); G.main.set_map(STOP[w][0], STOP[w][2], 0); keep_bell(bell_at(STOP[w][0])); G.save(); await G.fader.to(false); await arrive(w)
+func arrive(w: int) -> void:
+	G.S.f[["lk", "rk"][w]] = 1; await card(["第三章　不認得的水獺", "第四章　第三座橋墩"][w]); await tell(["mist_in", "canyon_in"][w])
 
 # ---------- 地圖上的人與物 ----------
 func put(spot: String, img: String, act := Callable(), o := {}) -> Actor:
@@ -87,7 +157,7 @@ func build(m: String) -> void:
 	var c: int = G.S.ch
 	match m:
 		"plaza":
-			put("bell", "item/bell", func(): Au.bell(); await tell("world_0"), {"lb": "敲鐘", "near": 66.0, "solid": 26.0, "npc": false})
+			if c < 4 or scene != "": put("bell", "item/bell", func(): Au.bell(); await tell("world_0"), {"lb": "敲鐘", "near": 66.0, "solid": 26.0, "npc": false})
 			if c == 1: put("baiyu_roll", "npc/baiyu", Callable(), {"r": 1.08}); put("aran_roll", "walk/aran", Callable(), {"dir": 3}); return
 			if scene == "mourn":
 				put("mourn1", "npc/chenghai", Callable(), {"r": 1.22}); put("mourn2", "npc/jinglan", Callable(), {"r": 1.08}); put("mourn3", "npc/kalu", Callable(), {"r": 1.2}); put("mourn4", "npc/xiaodi", Callable(), {"r": 1.02}); return
@@ -170,10 +240,10 @@ func trigger(m: String) -> void:
 			if S.ch == 10 and S.f.get("v", 0) == 0: G.main.event(func(): S.f.v = 1; await card("第五章　古木翁"); G.main.refresh(); await tell("v0")); return
 			if S.ch == 4 and p.y < 700 and p.x > 700: G.main.event(kalu)
 			elif S.ch == 5 and p.y < 215 and p.x > 380 and p.x < 700 and now > hint.get("rival", 0.0): hint.rival = now + 9; G.main.event(rival_ask)
-		"mist": if S.ch >= 9 and S.f.get("lk", 0) == 0: G.main.event(func(): S.f.lk = 1; await card("第三章　不認得的水獺"); await tell("mist_in"))
+		"mist": if S.ch >= 9 and S.f.get("lk", 0) == 0: G.main.event(arrive.bind(0))
 		"canyon":
 			if S.ch >= 9 and S.f.get("rk", 0) == 3 and scene == "": G.main.event(func(): S.f.rk = 4; await done(4)) # 在早上那段離開遊戲的話，從這裡接回來
-			if S.ch >= 9 and S.f.get("rk", 0) == 0: G.main.event(func(): S.f.rk = 1; await card("第四章　第三座橋墩"); await tell("canyon_in"))
+			if S.ch >= 9 and S.f.get("rk", 0) == 0: G.main.event(arrive.bind(1))
 		"moss":
 			if S.ch != 6: return
 			if not G.flag("c2"): G.main.event(func(): S.f.c2 = 1; Au.se("chapter"); await G.fader.to(true, "第二章　先聽，再說"); await G.wait(2.0); await G.fader.to(false))
@@ -297,7 +367,7 @@ func linye() -> void:
 	if r != "win": await tell("linye_5"); return
 	await tell("linye_6"); G.S.f.badge1 = 1; Au.se("got"); await tell("linye_7"); hush(); await G.fader.to(true, "黃昏"); await G.wait(.9); Au.play("story"); G.dlg.cg("two"); await G.fader.to(false); await tell("linye_8")
 	var w := await choose(["先去琉璃湖。", "先去琥珀岩谷。"]); G.S.f.way = w; await say("hero", "橋斷了，那邊的人回不了家。我先去岩谷。" if w else "被自己的鈴獸忘記，一定很難過。我先去湖邊。", "firm"); hush()
-	await G.fader.to(true); G.dlg.cg(""); G.S.ch = 9; G.main.player.position = Vector2(700, 640); G.main.player.dir = 0; G.S.x = 700; G.S.y = 640; G.main.trail.clear(); G.main.refresh(); await G.fader.to(false); await G.main.ending(2)
+	await G.fader.to(true); G.dlg.cg(""); G.S.ch = 9; G.main.player.position = Vector2(700, 640); G.main.player.dir = 0; G.S.x = 700; G.S.y = 640; G.main.trail.clear(); G.main.refresh(); await G.fader.to(false); await G.main.ending(2); await depart(w)
 
 # ---------- 第三章　不認得的水獺 ----------
 func house() -> void: await tell("house0"); G.S.heal = ["mist", 470, 520]; await rest(); await tell("world_13")
@@ -358,6 +428,10 @@ func done(n: int) -> void:
 	await G.fader.to(true); G.dlg.cg(""); G.main.refresh(); Au.play(G.main.map.bgm); await G.fader.to(false)
 	if both: G.S.ch = 10; await tell("both"); hush()
 	await G.main.ending(n)
+	if both: return
+	var w := next_stop(); await nar("【%s，還有人在等你。】" % STOP[w][1])
+	if await choose(["出發去%s" % STOP[w][1], "先在這裡準備一下"]) == 0: hush(); await depart(w)
+	else: await nar("【準備好了，敲一下鐘，選「%s」就能出發。】" % STOP[w][1])
 
 # ---------- 第四章　第三座橋墩 ----------
 func canyon() -> void:

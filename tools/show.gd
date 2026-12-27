@@ -7,12 +7,13 @@ func _ready() -> void:
 	if opt.has("title"): await title(); return
 	if opt.has("status"): await status(); return
 	if opt.has("act"): await acts(); return
+	if opt.has("bells"): await bells(); return
 	if opt.has("credits"): # 片尾：直接跳到指定秒數拍照
 		G.S = G.fresh(); for i in 90: G.S.caught[str(i * 3 + 1)] = 1
 		G.main.ttl.visible = false; var c := Credits.new(); G.main.layer(11).add_child(c)
 		for x in [2.0, 30.0, 70.0, 79.0, 82.5]: c.t = x; await get_tree().create_timer(.3).timeout; await shot("cr_%d" % x)
 		get_tree().quit(); return
-	G.S = G.fresh(); G.S.ch = 9; G.S.opt.bl = int(opt.get("bl", "1")); G.S.party = [G.make(int(opt.get("me", "5")), 18, {"iv": 20}), G.make(1, 9)]; G.S.bag = {"orb": 5, "potion": 3, "cure": 1, "soup": 1}
+	G.S = G.fresh(); G.S.ch = 9; G.S.opt.bl = int(opt.get("bl", "1")); G.S.party = [G.make(int(opt.get("me", "5")), 18, {"iv": 20}), G.make(1, 9)]; G.S.bag = {"orb": 5, "potion": 3, "cure": 1, "soup": 1, "home": 1, "stew": 0}
 	G.main.ttl.visible = false; G.main.hud.visible = true; G.main.set_map(opt.get("map", "moss"), Vector2(600, 600)); G.bat.start({"foe": [G.make(int(opt.get("foe", "17")), 18, {"iv": 20})]})
 	await get_tree().create_timer(4.5).timeout; await shot("a_menu")
 	if G.S.opt.bl != 3: G.bat.act.emit(0); await get_tree().create_timer(.3).timeout; await shot("b_moves")
@@ -94,4 +95,22 @@ func acts() -> void:
 		f.call(); var n := 0; var extra := 0
 		while extra < 9: await get_tree().create_timer(.05).timeout; await shot("m_%s_%02d" % [q.replace(":", "_"), n]); n += 1; extra += int(done[0])
 		b.fm.reset(); await get_tree().create_timer(.6).timeout
+	get_tree().quit()
+
+## --bells=1：每一座鐘的位置、丟球機率、屬性開關、牧場與設定
+func bells() -> void:
+	var w := func(t := .3): await get_tree().create_timer(t).timeout
+	G.S = G.fresh(); G.S.ch = 12; G.S.f = {"bl0": 1, "bl1": 1, "lk": 4, "rk": 4, "h": 3, "t": 3, "g": 4, "v": 4, "mei": 1}; G.S.coin = 500; G.S.party = [G.make(76, 20), G.make(9, 21), G.make(27, 20)]; G.S.ranch = [G.make(43, 9), G.make(289, 40), G.make(181, 30)]; G.S.bag.orb = 9; G.S.bag.home = 2; G.S.bag.potion = 3
+	G.main.ttl.visible = false; G.main.hud.visible = true
+	for r in G.story.ROUTES:
+		if r.size() < 5: continue
+		G.main.set_map(r[0], r[2]); var P: Actor = G.main.player; var ok: bool = G.main.free_at(r[2]); var a := []
+		for e in G.main.ents: if e.position != r[4] and e.position.distance_to(r[4]) < 60: a.append([e.lb, e.position])
+		for e in G.main.map.exits: G.S.ch = 12; a.append(G.main.find_path(e.poly[0]).size())
+		G.main.mist.visible = false; await w.call(1.0); print("鐘 %s 站得住=%s 可敲=%s 記住=%s 附近=%s" % [r[0], ok, G.main.near.lb if G.main.near else "-", G.flag("bl_" + r[0]), a]); await shot("bell_" + r[0])
+		if not G.flag("bl_" + r[0]): G.story.bell_near(); print("   走近後 ", G.flag("bl_" + r[0]))
+	G.pan.shop(); await w.call(); await shot("p_shop"); G.pan.pick("x"); G.pan.ranch(true); await w.call(); await shot("p_ranch"); G.pan.pick("x"); G.pan.sets(); await w.call(); await shot("p_sets"); G.pan.pick("x"); G.story.routes(true); await w.call(); await shot("p_routes"); G.pan.pick("x")
+	G.main.set_map("moss", Vector2(640, 515)); G.bat.start({"foe": [G.make(76, 18)]}); await w.call(5.0); await shot("b_a")
+	G.bat.B.foe.hp = 5; G.bat.cards(); G.bat.act.emit(1); await w.call(); await shot("b_bag"); G.pan.pick("x"); await w.call(); await shot("b_low")
+	var e := InputEventMouseButton.new(); e.pressed = true; e.button_index = MOUSE_BUTTON_LEFT; e.position = G.bat.fc.position + Vector2(60, 40); e.global_position = e.position; get_viewport().push_input(e, true); await w.call(); await shot("b_hide"); print("點情報框後 ty=", G.S.opt.ty)
 	get_tree().quit()
