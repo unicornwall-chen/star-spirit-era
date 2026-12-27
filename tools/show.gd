@@ -6,6 +6,7 @@ func _ready() -> void:
 	RenderingServer.render_loop_enabled = false; await get_tree().create_timer(.5).timeout
 	if opt.has("title"): await title(); return
 	if opt.has("status"): await status(); return
+	if opt.has("act"): await acts(); return
 	G.S = G.fresh(); G.S.ch = 9; G.S.opt.bl = int(opt.get("bl", "1")); G.S.party = [G.make(int(opt.get("me", "5")), 18, {"iv": 20}), G.make(1, 9)]; G.S.bag = {"orb": 5, "potion": 3, "cure": 1, "soup": 1}
 	G.main.ttl.visible = false; G.main.hud.visible = true; G.main.set_map(opt.get("map", "moss"), Vector2(600, 600)); G.bat.start({"foe": [G.make(int(opt.get("foe", "17")), 18, {"iv": 20})]})
 	await get_tree().create_timer(4.5).timeout; await shot("a_menu")
@@ -68,3 +69,24 @@ func status() -> void:
 	G.S.party = [b.B.me, G.make(5, 26), G.make(8, 22), G.make(28, 25), G.make(46, 20), G.make(1, 9)]; G.S.party[3].hp = 0; G.S.party[2].st = "brn"; G.S.party[4].nick = "小雲"; b.B.me.st = 0
 	G.pan.pick_swap("換誰上場？", func(_q): return ""); await get_tree().create_timer(.4).timeout; await shot("d_swap"); G.pan.pick("x"); await get_tree().create_timer(.3).timeout
 	G.pan.meet(G.make(8, 6)); await get_tree().create_timer(.4).timeout; await shot("e_meet"); G.pan.pick("ok"); await get_tree().create_timer(.3).timeout; G.pan.detail(G.S.party[4]); await get_tree().create_timer(.4).timeout; await shot("f_name"); get_tree().quit()
+
+## --act=fire_m1,miss:grass_p1：我方對敵方出招（含被打中的反應），每 .05 秒拍一張
+func acts() -> void:
+	G.S = G.fresh(); G.S.ch = 9; G.S.party = [G.make(int(opt.get("me", "5")), 24, {"iv": 20})]; G.S.bag = {"orb": 5, "potion": 3, "cure": 1, "soup": 1, "stew": 0}
+	G.main.ttl.visible = false; G.main.set_map(opt.get("map", "moss"), Vector2(600, 600)); G.bat.start({"foe": [G.make(int(opt.get("foe", "17")), 24, {"iv": 20})]}); var b = G.bat
+	for i in 14: await get_tree().create_timer(.05).timeout; if b.fm.a > .5 and i > 3: await shot("in_%02d" % i)
+	await get_tree().create_timer(4.0).timeout; b.clear()
+	for q in opt.act.split(","):
+		var id: String = q.get_slice(":", q.get_slice_count(":") - 1); var v: Dictionary = G.M[id]; b.ml.text = v.n + "！"; var done := [false]
+		var f := func():
+			if q.begins_with("miss"): await b.fx.miss(v, b.mm, b.fm)
+			elif q.begins_with("foe"): await b.fx.play(v, b.fm, b.mm); await b.react(b.mm, .3, 2.0, false)
+			else:
+				await b.fx.play(v, b.mm, b.fm)
+				if v.c != "s": await b.react(b.fm, .4, 2.0, false)
+			if q.begins_with("ko"): b.down(b.fm)
+			done[0] = true
+		f.call(); var n := 0; var extra := 0
+		while extra < 9: await get_tree().create_timer(.05).timeout; await shot("m_%s_%02d" % [q.replace(":", "_"), n]); n += 1; extra += int(done[0])
+		b.fm.reset(); await get_tree().create_timer(.6).timeout
+	get_tree().quit()

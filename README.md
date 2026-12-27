@@ -49,6 +49,7 @@
 | `scripts/splash.gd` | 片頭：WALLDY STUDIO 金線品牌動畫（配樂 `audio/bgm/j_walldy.ogg`），點一下可跳過 |
 | `scripts/title.gd` | 標題畫面：動態背景、逐字登場的標題、選單。標題字與背景素材的產生程式在 `tools/title/` |
 | `scripts/status.gd` | 狀態顯示：情報框旁的標籤、鈴獸身上的效果、成功時跳出的大字 |
+| `scripts/mo.gd` | 戰鬥中的鈴獸：一張圖畫在網格上，蓄力、撲擊、後彈、殘影、拍翅膀都用程式彎曲身體做出來 |
 | `scripts/fx.gd` | 招式演出：屬性決定顏色、形狀、聲音，種類決定動作。放進 `art/fx/招式代號.webp` 就會改用那一招的專屬圖 |
 | `scripts/panels.gd` | 選單、隊伍、名冊、背包、牧場、商店、設定 |
 | `scripts/dialog.gd`、`hold.gd`、`evolve.gd`、`fader.gd` | 對話、呼喚名字、進化、轉場 |

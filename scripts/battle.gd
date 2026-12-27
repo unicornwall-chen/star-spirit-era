@@ -11,30 +11,7 @@ var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: T
 var fm: Mo; var mm: Mo; var am: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
 var fs := HFlowContainer.new(); var ms := HFlowContainer.new()
 var pan := Panel.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := Control.new(); var skip := false; var slots := []
-
-## 場上的一隻鈴獸
-class Mo extends Control:
-	var im := TextureRect.new(); var stf := Status.Body.new(); var me := false; var t := randf() * 3; var off := Vector2.ZERO; var k := 1.0; var glow := 1.0; var a := 1.0; var top := 0.0; var tw: Tween
-	func _init(mine: bool) -> void:
-		me = mine; set_meta("shk", Vector2.ZERO); mouse_filter = MOUSE_FILTER_IGNORE; im.mouse_filter = MOUSE_FILTER_IGNORE
-		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; add_child(im); add_child(stf)
-	func _process(dt: float) -> void:
-		t += dt; im.size = size; im.pivot_offset = Vector2(size.x / 2, size.y); im.scale = Vector2(k, k * (1 + .012 + .012 * sin(t * 2.6))); im.position = off * size; im.modulate = Color(glow, glow, glow, a)
-		stf.size = size; stf.position = im.position; stf.visible = a > .6 and k > .6
-		if stf.k == "slp": im.modulate = Color(glow * .72, glow * .76, glow * .95, a)
-		elif stf.k == "par" and fmod(t, 1.1) < .12: im.position.x += sin(t * 90) * size.x * .008
-		queue_redraw()
-	func _draw() -> void:
-		draw_set_transform(Vector2(size.x / 2, size.y * .95), 0, Vector2(1, .2)); draw_circle(Vector2.ZERO, size.x * .38 * minf(k, 1), Color(.1, .23, .11, .4 * a))
-	func go(props: Dictionary, d: float) -> void:
-		if tw: tw.kill()
-		tw = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-		for p in props: tw.tween_property(self, p, props[p], d)
-	## 換圖，順便量出圖的頭頂在哪（0＝框的最上面）
-	func show_mon(x: Texture2D) -> void:
-		im.texture = x; var g := x.get_image(); if g.is_compressed(): g.decompress()
-		var s := float(maxi(g.get_width(), g.get_height())); top = clampf((s - g.get_height()) / 2 / s + g.get_used_rect().position.y / s, 0, .5)
-	func reset() -> void: go({"off": Vector2.ZERO, "k": 1.0, "glow": 1.0, "a": 1.0}, .28)
+var cz := 1.0; var cc := Vector2(.5, .5); var ct: Tween # 鏡頭：拉近幾倍、對準戰場的哪裡
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; clip_contents = true
@@ -67,9 +44,9 @@ func _process(_dt: float) -> void:
 		if land: pan.size = Vector2(W * .42, H); pan.position = Vector2(W * .58, 0); A.size.x = W * .58
 		else: pan.size = Vector2(W, 470 + sb); pan.position = Vector2(0, H - 470 - sb); A.size.y = H - 470 - sb
 	else: bot = sb + ([0, 204, 96, 206] if land else [0, 296, 100, 262])[l]
-	bg.position = k - Vector2(26, 26); bg.size = A.size + Vector2(52, 52)
+	bg.position = (k - Vector2(26, 26) - A.size * cc) * cz + A.size * cc; bg.size = (A.size + Vector2(52, 52)) * cz
 	# 每隻鈴獸的情報都放在牠自己頭上：對手在右上、我方在左下
-	var cw := minf(400, A.size.x * (.46 if l == 0 or not land else .3)); fc.size = Vector2(cw, 0); mc.size = Vector2(cw, 0)
+	var cw := minf(400, A.size.x * (.46 if l == 0 or not land else .3)); var hh := maxf(fc.get_combined_minimum_size().y, mc.get_combined_minimum_size().y); fc.size = Vector2(cw, hh); mc.size = Vector2(cw, hh) # 兩邊一樣大
 	var fh := fc.size.y; var ch := mc.size.y; var f: float; var q: float; var av := A.size.y - bot
 	if land:
 		f = minf(av * .62, A.size.x * (.46 if l == 0 else .3)); q = minf(av - ch - 34, A.size.x * (.5 if l == 0 else .36))
@@ -85,12 +62,13 @@ func _process(_dt: float) -> void:
 	if am.visible: mm.position.x += A.size.x * (.1 if land else .12); am.size = Vector2(q, q) * .72; am.position = Vector2(maxf(0, mm.position.x - q * .5), mm.position.y + q * .16)
 	var my := maxf(14, mm.position.y + mm.top * q - ch - 8); var mx := clampf(mm.position.x + (q - cw) / 2, 14, A.size.x - cw - 14)
 	if my < fm.position.y + f: mx = maxf(14, minf(mx, fm.position.x - cw - 6)) # 跟對手同高時往左讓開
-	mc.position = Vector2(mx, my)
+	mc.position = Vector2(mx, my); var foc := A.size * cc
 	# 狀態標籤：排在情報框靠場地中間的那一側，一個都不會蓋到
 	var sw := clampf(fc.position.x - 14 - 10, 146, 330); fs.size = Vector2(sw, 0); fs.position = fc.position + Vector2(-sw - 10, 4)
 	sw = clampf(A.size.x - mc.position.x - cw - 24, 146, 330); if my < fm.position.y + f and mx + cw + sw > fc.position.x: sw = 150
 	ms.size = Vector2(sw, 0); ms.position = mc.position + Vector2(cw + 10, 4)
-	fm.position += k * .7; mm.position += k * .7
+	for e in [fm, mm, am]: e.position = foc + (e.position - foc) * cz + k * .7; e.size *= cz
+	for c in [fc, mc, fs, ms]: c.modulate.a = move_toward(c.modulate.a, 0.0 if fx.cut else 1.0, _dt * 7) # 大招喊招式名的時候先讓開
 	_place(W, H, H - sb - 14, land, l)
 func _rc(b: Control, x: float, y: float, w: float, h: float) -> void: b.position = Vector2(x, y); b.size = Vector2(w, h)
 func _place(W: float, H: float, bt: float, land: bool, l: int) -> void:
@@ -152,13 +130,15 @@ func card(p: PanelContainer, m: Dictionary, me: bool) -> void:
 		r.add_child(hp); var b := Bar.new(float(m.hp) / h, 18); var a := [UI.row([n, UI.lab("Lv.%d" % m.lv, 28)]), r, b]
 		var xb: Bar = null
 		if me: xb = Bar.new(x, 9, Color("3a86c8")); a.append(xb)
+		else: var gap := Control.new(); gap.custom_minimum_size.y = 9; gap.mouse_filter = MOUSE_FILTER_IGNORE; a.append(gap) # 對手沒有經驗條，留一樣高的位置
 		p.add_child(UI.col(a, 6)); p.set_meta("h", [hp, b, xb])
 	var o: Array = p.get_meta("h")
 	if me: o[0].text = "%d／%d" % [m.hp, h]; o[2].to(x)
 	else: o[0].text = "★" if G.has(m.no) and not B.get("tr") else ""
 	o[1].to(float(m.hp) / h)
-func cards() -> void: card(fc, B.foe, false); card(mc, B.me, true); tags(fs, fm, B.foe, B.fb); tags(ms, mm, B.me, B.mb)
+func cards() -> void: card(fc, B.foe, false); card(mc, B.me, true); tags(fs, fm, B.foe, B.fb); tags(ms, mm, B.me, B.mb); _tired()
 ## 情報框旁的狀態標籤，跟鈴獸身上的效果
+func _tired() -> void: mm.tired = B.me.hp < G.mx(B.me) * .3; fm.tired = B.foe.hp < G.mx(B.foe) * .3
 func tags(p: HFlowContainer, e: Mo, m: Dictionary, b: Dictionary) -> void:
 	var L := Status.list(m, b); e.stf.k = m.st if G.has_st(m) and m.hp > 0 else ""
 	if p.get_meta("m", "") == str(L): return
@@ -167,8 +147,10 @@ func tags(p: HFlowContainer, e: Mo, m: Dictionary, b: Dictionary) -> void:
 func pop(me: bool, k: String, t: String, c: Color) -> void:
 	var e := mm if me else fm; add_child(Status.Pop.new(k, t, c, Rect2(e.position, e.size)))
 func set_mon(e: Mo, m: Dictionary) -> void:
-	e.show_mon(UI.mon(m.no)); e.im.flip_h = e.me != (m.no in FACE_RIGHT); if e.tw: e.tw.kill()
-	e.k = .05; e.glow = 3; e.a = 1; e.off = Vector2.ZERO; e.reset(); Au.cry(m.no); await G.wait(.36)
+	e.show_mon(UI.mon(m.no), m.no); e.im.flip_h = e.me != (m.no in FACE_RIGHT); if e.tw: e.tw.kill()
+	# 從外側跳進場，落地壓一下、揚起塵土
+	e.k = .35; e.glow = 3; e.a = 1; e.off = Vector2(-.55 * e.dir(), 0); e.lean = .2; e.rot = 0; e.sq = 1.1; e.th = 0; e.go({"off": Vector2.ZERO, "k": 1.0, "glow": 1.0, "lean": 0.0}, .3, Tween.TRANS_QUAD, Tween.EASE_OUT); e.leap(.42, .3); await G.wait(.3)
+	fx.dust(e, 7); e.go({"sq": .78}, .06); await G.wait(.06); e.settle(.34); Au.cry(m.no); await G.wait(.2)
 func new_st() -> Dictionary: return {"atk": 0, "matk": 0, "def": 0, "res": 0, "spd": 0, "acc": 0}
 func stage(me: bool, k: String, n: int) -> void:
 	var b: Dictionary = B.mb if me else B.fb; var m: Dictionary = B.me if me else B.foe; var o: int = b[k]; b[k] = clampi(o + n, -4, 4); Au.se("buff" if n > 0 else "down")
@@ -180,6 +162,24 @@ func inflict(me: bool, s: String) -> void:
 	if G.has_st(m): await msg("可是沒有效果。", .6); return
 	m.st = s; if s == "slp": m.sl = 1 + randi() % 3
 	cards(); pop(me, s, Status.AIL[s][0], Status.AIL[s][1]); await msg({"brn": "%s被灼傷了！", "par": "%s麻痺了，可能會動不了！", "slp": "%s睡著了。"}[s] % G.nm(m))
+## 被打中的反應：傷害越大彈得越遠、停格越久、鏡頭推得越近
+func react(e: Mo, part: float, ef: float, cr: bool) -> void:
+	var p := clampf(.35 + part * 1.3 + (.2 if ef > 1 else -.12 if ef < 1 else 0.0) + (.25 if cr else 0.0), .25, 1.25); e.hurt(p); fx.shake = maxf(fx.shake, 5 + p * 12)
+	if p > .6: zoom(1 + .06 * p, e, .08)
+	await G.wait(.05); await stop(.03 + .07 * p); fx.dust(e, int(3 + p * 5)); await G.wait(.07); e.settle(.36); zoom(1.0, null, .3); await G.wait(.3)
+## 停格：打中的瞬間兩邊都定住一下，才有重量
+func stop(s: float) -> void:
+	for e in [fm, mm, am]: e.freeze(true)
+	fx.set_process(false); await G.wait(s); fx.set_process(true)
+	for e in [fm, mm, am]: e.freeze(false)
+## 鏡頭推近／拉回。e＝對準誰，null＝不換位置
+func zoom(k: float, e: Mo, d: float) -> void:
+	if ct: ct.kill()
+	ct = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT); ct.tween_property(self, "cz", k, d)
+	if e and cz < 1.01: cc = ((e.position + e.size * Vector2(.5, .55)) / size).clamp(Vector2(.15, .3), Vector2(.85, .7))
+func cheer(e: Mo, n := 2) -> void: # 開心地跳
+	for i in n: e.go({"sq": .84}, .07); await G.wait(.07); e.go({"sq": 1.08}, .1); e.leap(.2, .28); await G.wait(.28)
+	e.settle(.25)
 func use_move(me: bool, slot: int) -> void:
 	var a: Dictionary = B.me if me else B.foe; var d: Dictionary = B.foe if me else B.me; var ab: Dictionary = B.mb if me else B.fb; var db: Dictionary = B.fb if me else B.mb; var ae := mm if me else fm; var de := fm if me else mm
 	if a.hp <= 0 or d.hp <= 0: return
@@ -191,12 +191,13 @@ func use_move(me: bool, slot: int) -> void:
 	var v := {"n": "掙扎", "t": G.D[a.no].ty[0], "c": "p", "w": 30, "a": 100, "k": "x"}
 	if slot >= 0: v = G.M[a.mv[slot][0]]; a.mv[slot][1] = maxi(0, a.mv[slot][1] - 1)
 	await msg("%s使出了%s！" % [who, v.n], .66)
-	if v.a and v.k != "buff" and v.k != "heal" and randf() * 100 > v.a * G.amul(ab.acc): await msg("可是沒有打中。", .62); return
+	if v.a and v.k != "buff" and v.k != "heal" and randf() * 100 > v.a * G.amul(ab.acc):
+		await fx.miss(v, ae, de); await msg("%s躲開了！" % G.nm(d), .62); return
 	if v.c != "s":
 		var e: float = G.eff(v.t, d.no); var cr := randf() < .042; var x: int = G.dmg(a, ab, d, db, v, cr, randf_range(.85, 1))
 		if not me and G.S.opt.story: x = maxi(1, int(x * .6))
 		await fx.play(v, ae, de); Au.se("sup" if e > 1 else "weak" if e < 1 else "hit"); d.hp = maxi(0, d.hp - x); cards()
-		de.go({"glow": 2.4, "off": Vector2(.05, 0)}, .06); await G.wait(.16); de.go({"glow": 1.0, "off": Vector2.ZERO}, .18); await G.wait(.32)
+		await react(de, float(x) / G.mx(d), e, cr)
 		if cr: await msg("擊中要害！", .58)
 		if e > 1: await msg("效果絕佳！", .62)
 		elif e < 1: await msg("效果不太好……", .62)
@@ -224,7 +225,7 @@ func ally_turn() -> void:
 	if v.is_empty(): return
 	await msg("%s使出了%s！" % [B.ally.n, v.n], .66)
 	await fx.play(v, am, fm); var e: float = G.eff(v.t, d.no); Au.se("sup" if e > 1 else "weak" if e < 1 else "hit"); d.hp = maxi(0, d.hp - maxi(1, int(G.dmg(a, st, d, B.fb, v, false, .92) * .55))); cards()
-	fm.go({"glow": 2.4, "off": Vector2(.05, 0)}, .06); await G.wait(.16); fm.go({"glow": 1.0, "off": Vector2.ZERO}, .18); await G.wait(.32)
+	await react(fm, .15, e, false)
 func join(m: Dictionary, n: String) -> void: B.ally = {"m": m, "n": n}; am.a = 0; am.im.texture = null; await set_mon(am, m)
 func foe_move() -> int:
 	var f: Dictionary = B.foe; var L := []; B.fs = B.get("fs", 0) + 1
@@ -249,13 +250,13 @@ func throw_orb() -> bool:
 	var m: Dictionary = B.foe; G.S.bag.orb -= 1; ml.text = "丟出了晨露球！"; clear(); Au.se("thr")
 	var a := mm.position + Vector2(mm.size.x / 2 - 59, 0); var b := fm.position + Vector2(fm.size.x / 2 - 59, fm.size.y * .3); orb.position = a; orb.rotation = 0; orb.visible = true
 	var w := create_tween(); w.tween_method(func(t: float): orb.position = a.lerp(b, t) - Vector2(0, sin(t * PI) * 150); orb.rotation = t * TAU, 0.0, 1.0, .5); await w.finished
-	fm.go({"k": .05, "glow": 3.0}, .25); Au.se("find"); await G.wait(.32); fm.a = 0
+	fm.go({"k": .05, "glow": 3.0, "sq": 1.2}, .25, Tween.TRANS_BACK, Tween.EASE_IN); Au.se("find"); await G.wait(.32); fm.a = 0
 	orb.rotation = 0; w = create_tween(); w.tween_property(orb, "position:y", fm.position.y + fm.size.y - 108, .45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT); await G.wait(.6)
 	var p := 1.0 if B.sure else chance(m); var ok := randf() < p; var n := 3 if ok else 2 if randf() < p + .2 else 1
 	for i in n:
 		w = create_tween(); w.tween_property(orb, "rotation", -.42, .12); w.tween_property(orb, "rotation", .42, .2); w.tween_property(orb, "rotation", 0.0, .12); Au.se("shk"); await G.wait(.78)
 	if not ok:
-		orb.visible = false; fm.a = 1; fm.reset(); Au.cry(m.no); B.pity += .05; await msg("只差一點點！牠還沒準備好。" if n > 1 else "牠跑出來了！牠還不想走。", 1.1); return false
+		orb.visible = false; fm.a = 1; fm.settle(.35); fm.leap(.25, .3); Au.cry(m.no); B.pity += .05; await msg("只差一點點！牠還沒準備好。" if n > 1 else "牠跑出來了！牠還不想走。", 1.1); return false
 	ml.text = "球停下來了。"; await G.hold.call_name("叫牠的名字\n「%s」" % G.D[m.no].n); Au.se("got"); await msg("%s回應了你！" % G.D[m.no].n, 1.7); orb.visible = false
 	return true
 func learn(m: Dictionary, from: int) -> void:
@@ -273,6 +274,7 @@ func add_xp(m: Dictionary, x: int) -> void:
 	m.xp += x
 	while m.lv < 100 and m.xp >= (m.lv + 1) ** 3:
 		var o: Array = G.stats(m); var f: int = m.lv; m.lv += 1; var n: Array = G.stats(m); m.hp = mini(n[0], m.hp + n[0] - o[0]); cards(); Au.se("up")
+		if is_same(m, B.me): cheer(mm)
 		await msg("%s升到 %d 級！體力 +%d，速度 +%d" % [G.nm(m), m.lv, n[0] - o[0], n[5] - o[5]], 1.3); await learn(m, f); m.evq = 1
 	cards()
 func award(f: Dictionary) -> void:
@@ -374,8 +376,9 @@ func ask_act() -> Dictionary:
 func recall() -> void:
 	var m: Dictionary = B.me; var n: String = m.nick if m.nick else G.D[m.no].n; ml.text = "牠看著你，不知道自己是誰。"; await pick([{"cls": "cmd", "h": "喊名字", "pri": 1}]); await G.hold.call_name("喊牠的名字\n「%s」" % n); G.forgot.erase(m.id); m.st = 0; m.hp = mini(G.mx(m), m.hp + int(G.mx(m) * .25)); Au.cry(m.no); mm.go({"glow": 2.2}, .12); cards(); await msg("%s想起來了！" % n, 1.1); mm.go({"glow": 1.0}, .2)
 func swap(i: int) -> void:
-	var m: Dictionary = G.S.party[i]; mm.go({"a": 0.0, "off": Vector2(0, .18)}, .24); await G.wait(.26); B.me = m; B.mb = new_st(); B.used[m.id] = 1; cards(); await set_mon(mm, m); await msg("去吧，%s！" % G.nm(m), .6)
-func down(e: Mo) -> void: Au.se("faint"); e.go({"a": 0.0, "off": Vector2(0, .18), "k": .8}, .35)
+	var m: Dictionary = G.S.party[i]; mm.wind(.1); await G.wait(.1); mm.go({"a": 0.0, "off": Vector2(-.7, 0), "lean": -.1, "sq": 1.05}, .24, Tween.TRANS_QUAD, Tween.EASE_IN); await G.wait(.25); B.me = m; B.mb = new_st(); B.used[m.id] = 1; cards(); await set_mon(mm, m); await msg("去吧，%s！" % G.nm(m), .6)
+func down(e: Mo) -> void: # 晃一下，往後倒
+	Au.se("faint"); e.jit = .6; e.go({"rot": -.42, "sq": .8, "off": Vector2(-.12 * e.dir(), .02)}, .34, Tween.TRANS_QUAD, Tween.EASE_IN); get_tree().create_timer(.34).timeout.connect(func(): fx.dust(e, 8); e.go({"a": 0.0, "off": Vector2(-.12 * e.dir(), .1)}, .35))
 ## o.foe：對手陣列；o.tr：訓練師名字；o.tut：教學；o.nc：不能捕捉。回傳 win／lose／run／catch
 func start(o: Dictionary) -> String:
 	var S: Dictionary = G.S; G.busy += 1; var lead = null
@@ -383,7 +386,7 @@ func start(o: Dictionary) -> String:
 	if lead == null: G.busy -= 1; return "lose"
 	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": o.get("pity", 0.0), "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "fog": o.get("fog", 0.0), "fogi": -1, "forget": o.get("forget", false), "end": "", "calm": 0, "turn": 0}
 	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25) if G.S.map != "rift" else Color.WHITE; visible = true; G.main.hud.visible = false
-	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
+	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); cz = 1.0; restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
 	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else "野生的%s出現了！" % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
 	if o.get("ally"): await join(o.ally[0], o.ally[1]); await msg("%s也站了出來！" % o.ally[1], .8)
 	var res := ""
@@ -426,7 +429,7 @@ func start(o: Dictionary) -> String:
 			await swap(await G.pan.pick_swap("換誰上場？", func(q): return "牠需要休息。" if q.hp <= 0 else "", false))
 	if res == "win":
 		var c := 0; for f in B.foes: c += f.lv * (20 if B.tr else 4)
-		S.coin += c; Au.se("win"); await msg("獲得 %d 枚星幣。" % c, 1.0)
+		S.coin += c; Au.se("win"); cheer(mm, 3); await msg("獲得 %d 枚星幣。" % c, 1.0)
 	var cat = B.foe if res == "catch" else null
 	if cat: await award(cat)
 	await G.fader.to(true); visible = false; orb.visible = false; G.main.hud.visible = true; Au.play(G.main.map.bgm)

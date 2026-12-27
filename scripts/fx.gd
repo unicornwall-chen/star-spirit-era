@@ -100,60 +100,78 @@ func w(t: float) -> void: await G.wait(t)
 func hit(ty: int, p: Vector2, big: float, sh := 6.0) -> void: pic(ty, p, big * .4, big * 1.3); burst(p, ty, 12, 520, big * .05); shake = maxf(shake, sh)
 ## 平常不放圖的招式（先制、強化、治癒、弱化、異常），有專屬圖時才多放一張
 func extra(p: Vector2, z: float) -> void: if own: pic(0, p, z * .5, z * 1.15, .8, .15)
+## 腳邊揚起塵土
+func dust(e: Mo, n: int) -> void:
+	var f := e.position + Vector2(e.size.x * (.5 + e.off.x), e.size.y * .95)
+	for i in n: one(f + Vector2(randf_range(-.3, .3) * e.size.x, 0), Vector2(randf_range(-230, 230), randf_range(-130, -20)), 5, e.size.x * randf_range(.03, .075), randf_range(.35, .65), Vector2(0, -40), .93, 24)
+## 撲過去：前傾、拉長，後腳踢起塵土
+func rush(a: Mo, to: Vector2, d := .13) -> void: dust(a, 5); a.go({"off": to, "sq": 1.1, "lean": .24, "th": .1, "glow": 1.0, "a": 1.0}, d, Tween.TRANS_QUAD, Tween.EASE_IN)
+## 跳回原位
+func home(a: Mo, d := .3) -> void: a.go(Mo.REST, d, Tween.TRANS_QUAD, Tween.EASE_IN_OUT); a.leap(.24, d); get_tree().create_timer(d).timeout.connect(func(): dust(a, 3); a.sq = .88; a.settle(.24))
+## 沒打中：對手往後一閃
+func miss(v: Dictionary, a: Mo, d: Mo) -> void:
+	a.wind(.13); await w(.14); Au.se("thr", 1.2)
+	if v.k in ["p1", "p2", "p3", "prio", "x"]: rush(a, dash(a, d, .42), .13)
+	else: a.go({"lean": .2, "th": .12, "sq": 1.05}, .1); _shot(v.t, mid(a), mid(d) + Vector2(a.dir() * d.size.x * .3, -d.size.y * .5), .32, 40, d.size.x * .08)
+	await w(.07); Au.se("run", 1.4); d.go({"off": Vector2(-.3 * d.dir(), 0), "lean": -.2, "sq": .92}, .12, Tween.TRANS_QUAD, Tween.EASE_OUT); d.leap(.2, .26); await w(.22); home(a, .24); dust(d, 4); d.settle(.34); await w(.2)
 func dash(a, d, k := .56) -> Vector2: return (mid(d) - mid(a)) / a.size * k
 ## 播放一招；回傳時剛好是「打中」的瞬間
-func play(v: Dictionary, a: Control, d: Control) -> void:
+func play(v: Dictionary, a: Mo, d: Mo) -> void:
 	var ty: int = v.t; var A := mid(a); var B := mid(d); var z := d.size.x; var k: String = v.k; dim_to = .38; own = "fx/" + v.id if ResourceLoader.exists("res://art/fx/%s.webp" % v.get("id", "")) else ""
 	mir = 1.0 if A.x <= B.x else -1.0
 	match k:
 		"m1" when own: # 有專屬圖：整張圖飛過去
-			a.go({"glow": 1.6}, .12); Au.se("t%d" % ty); pic(ty, A, a.size.x * .25, a.size.x * .6, .3, 0); await w(.12); fly(v.id, A, B, z * .72, .34); await w(.3); a.go({"glow": 1.0}, .2); hit(ty, B, z * .95)
+			a.wind(.13); a.glow = 1.6; Au.se("t%d" % ty); pic(ty, A, a.size.x * .25, a.size.x * .6, .3, 0); await w(.13); a.go({"lean": .22, "th": .14, "sq": 1.06, "off": Vector2(.05 * a.dir(), 0), "glow": 1.0}, .08); fly(v.id, A, B, z * .72, .34); await w(.3); a.settle(.3); hit(ty, B, z * .95)
 		"m1": # 三連射
-			a.go({"glow": 1.5}, .1); Au.se("t%d" % ty)
-			for i in 3: _shot(ty, A, B + Vector2(randf_range(-.14, .14), randf_range(-.14, .14)) * z, .26, (i - 1) * 90.0, z * .09); await w(.1)
-			a.go({"glow": 1.0}, .2); await w(.18); hit(ty, B, z * .95)
+			a.wind(.13); a.glow = 1.5; Au.se("t%d" % ty); await w(.12)
+			for i in 3: a.go({"lean": .2, "th": .13, "sq": 1.05, "off": Vector2(.04 * a.dir(), 0)}, .04); get_tree().create_timer(.05).timeout.connect(func(): a.go({"lean": -.02, "th": 0.0, "sq": .95, "off": Vector2(-.02 * a.dir(), 0)}, .05)); _shot(ty, A, B + Vector2(randf_range(-.14, .14), randf_range(-.14, .14)) * z, .26, (i - 1) * 90.0, z * .09); await w(.1)
+			a.settle(.3); await w(.18); hit(ty, B, z * .95)
 		"p1", "x": # 衝上去連抓三下
-			a.go({"off": dash(a, d)}, .16); await w(.15)
-			for i in 3: slash(ty, B + Vector2(0, (i - 1) * z * .1), z * .56, [-.5, .6, -.1][i] + (PI if i == 1 else 0.0)); burst(B, ty, 5, 420, z * .05); Au.se("weak", .9 + i * .15); shake = 5; await w(.09)
-			Au.se("t%d" % ty); pic(ty, B, z * .3, z * .9, .4); a.go({"off": Vector2.ZERO}, .26)
+			a.wind(.14); await w(.15); rush(a, dash(a, d), .13); await w(.13)
+			for i in 3: a.go({"off": dash(a, d) + Vector2(.05 * a.dir(), [0, -.05, .02][i]), "lean": [.3, .06, .34][i], "th": [.16, .02, .18][i], "sq": [1.0, 1.08, .94][i]}, .05); d.jit = .5; slash(ty, B + Vector2(0, (i - 1) * z * .1), z * .56, [-.5, .6, -.1][i] + (PI if i == 1 else 0.0)); burst(B, ty, 5, 420, z * .05); Au.se("weak", .9 + i * .15); shake = 5; await w(.09)
+			Au.se("t%d" % ty); pic(ty, B, z * .3, z * .9, .4); home(a)
 		"prio": # 瞬間穿過
-			a.go({"a": .15, "glow": 2.4}, .06); lines(ty, A, B); if own: fly(v.id, A, B, z * .8, .2)
+			a.wind(.07, .7); await w(.07); a.go({"a": .15, "glow": 2.4, "lean": .3}, .05); dust(a, 6); lines(ty, A, B); if own: fly(v.id, A, B, z * .8, .2)
 			Au.se("run", 1.5); await w(.12); a.go({"off": dash(a, d, .7), "a": 1.0, "glow": 1.0}, .05); await w(.06)
-			slash(ty, B, z * .7, -.6, .3); slash(ty, B, z * .7, .7 + PI, .3); Au.se("t%d" % ty, 1.3); extra(B, z); burst(B, ty, 10, 700, z * .045); shake = 7; a.go({"off": Vector2.ZERO}, .2)
+			slash(ty, B, z * .7, -.6, .3); slash(ty, B, z * .7, .7 + PI, .3); Au.se("t%d" % ty, 1.3); extra(B, z); burst(B, ty, 10, 700, z * .045); shake = 7; home(a, .24)
 		"m2": # 蓄力後從天而降
-			_gather(ty, A, a.size.x); a.go({"glow": 1.7, "k": 1.06}, .28); Au.se("buff"); await w(.36); a.go({"glow": 1.0, "k": 1.0}, .2); Au.se("t%d" % ty)
+			_gather(ty, A, a.size.x); a.go({"glow": 1.7, "k": 1.06, "air": .16, "lean": -.12, "sq": 1.08}, .28); Au.se("buff"); await w(.36); a.go({"glow": 1.0, "k": 1.0, "air": 0.0, "lean": .22, "th": .14, "sq": .88}, .09, Tween.TRANS_QUAD, Tween.EASE_IN); Au.se("t%d" % ty)
 			for i in 9: var q := B + Vector2(randf_range(-.42, .42), randf_range(-.1, .32)) * z; _shot(ty, q + Vector2(randf_range(-120, 120), -size.y * .55), q, .24, 0, z * .1); await w(.06)
-			await w(.16); shake = 12; hit(ty, B, z * 1.15, 13); ring(ty, B + Vector2(0, z * .3), z * .1, z * .75, .5, .35)
+			a.settle(.35); await w(.16); shake = 12; hit(ty, B, z * 1.15, 13); ring(ty, B + Vector2(0, z * .3), z * .1, z * .75, .5, .35)
 		"p2": # 跳起來重踩
-			a.go({"off": Vector2(dash(a, d).x * .7, dash(a, d).y - .75), "k": 1.12}, .24); Au.se("thr", .8); await w(.28); a.go({"off": dash(a, d, .7), "k": 1.0}, .09); await w(.1)
+			a.wind(.18, 1.5); await w(.18); dust(a, 7); bat.zoom(1.05, d, .3); a.go({"off": Vector2(dash(a, d).x * .7, dash(a, d).y - .46), "k": 1.1, "sq": 1.16, "lean": .1, "rot": -.12}, .26, Tween.TRANS_QUAD, Tween.EASE_OUT); Au.se("thr", .8); await w(.3); a.go({"off": dash(a, d, .7), "k": 1.0, "sq": 1.1, "lean": .1, "rot": .16}, .09, Tween.TRANS_QUAD, Tween.EASE_IN); await w(.09); a.go({"sq": .72, "rot": 0.0, "lean": 0.0}, .04); d.go({"sq": .7}, .05)
 			var f := B + Vector2(0, z * .34); ring(ty, f, z * .1, z * .95, .5, .3, 26); ring(ty, f, z * .05, z * .6, .4, .3, 16); shake = 17; Au.se("t%d" % ty, .75); Au.se("hit", .7)
 			for i in 20: one(f + Vector2(randf_range(-.5, .5) * z, 0), Vector2(randf_range(-160, 160), randf_range(-900, -350)), ty, z * .055 * randf_range(.7, 1.5), .75, Vector2(0, 1700))
-			pic(ty, B, z * .4, z * 1.15); a.go({"off": Vector2.ZERO}, .3)
+			pic(ty, B, z * .4, z * 1.15); await bat.stop(.06); home(a, .34)
 		"m3": # 光束
-			_gather(ty, A, a.size.x * 1.2); a.go({"glow": 2.0}, .35); Au.se("buff", .8); await w(.42); beam = {"a": A, "b": B, "ty": ty, "t": 0.0, "life": .75, "w": z * .2}; Au.se("t%d" % ty, .8); shake = 9; await w(.12)
-			for i in 5: burst(B, ty, 6, 620, z * .05); shake = 10; await w(.08)
-			a.go({"glow": 1.0}, .2); hit(ty, B, z * 1.35, 14)
+			_gather(ty, A, a.size.x * 1.2); bat.zoom(1.05, a, .35); a.jit = .5; a.go({"glow": 2.0, "lean": -.2, "sq": .9, "off": Vector2(-.05 * a.dir(), 0)}, .35); Au.se("buff", .8); await w(.42); bat.zoom(1.03, null, .1); a.go({"lean": .2, "th": .16, "sq": 1.0, "off": Vector2(-.1 * a.dir(), 0)}, .07); beam = {"a": A, "b": B, "ty": ty, "t": 0.0, "life": .75, "w": z * .2}; Au.se("t%d" % ty, .8); shake = 9; await w(.12)
+			for i in 5: burst(B, ty, 6, 620, z * .05); shake = 10; a.jit = .5; d.jit = .8; d.go({"off": Vector2(-.02 * i * d.dir(), 0), "lean": -.05 * i}, .07); await w(.08)
+			a.settle(.35); hit(ty, B, z * 1.35, 14)
 		"p3": # 殘影亂舞再一記重擊
-			for i in 4: lines(ty, A if i == 0 else B + Vector2.from_angle(i * 2.1) * z * .8, B); a.go({"off": dash(a, d, .66) + Vector2.from_angle(i * 1.9) * .35, "a": .5}, .07); slash(ty, B, z * .6, i * 1.4, .22); Au.se("weak", 1.1 + i * .12); burst(B, ty, 5, 520, z * .045); shake = 6; await w(.11)
-			a.go({"off": Vector2(dash(a, d).x, dash(a, d).y - .5), "a": 1.0, "k": 1.15}, .14); await w(.17); a.go({"off": dash(a, d, .66), "k": 1.0}, .07); await w(.07); Au.se("t%d" % ty, .7); slash(ty, B, z * .95, -1.2, .4); ring(ty, B, z * .1, z * .9); hit(ty, B, z * 1.4, 20); a.go({"off": Vector2.ZERO}, .3)
+			a.wind(.12); await w(.12); bat.zoom(1.07, d, .3)
+			for i in 4: d.jit = .6; lines(ty, A if i == 0 else B + Vector2.from_angle(i * 2.1) * z * .8, B); a.go({"off": dash(a, d, .66) + Vector2.from_angle(i * 1.9) * .35, "a": .6, "lean": .3 if i % 2 else -.1, "sq": 1.1}, .07); slash(ty, B, z * .6, i * 1.4, .22); Au.se("weak", 1.1 + i * .12); burst(B, ty, 5, 520, z * .045); shake = 6; await w(.11)
+			a.go({"off": Vector2(dash(a, d).x, dash(a, d).y - .36), "a": 1.0, "k": 1.12, "lean": -.2, "sq": 1.12, "rot": -.2}, .14); await w(.17); a.go({"off": dash(a, d, .66), "k": 1.0, "lean": .34, "th": .16, "rot": .12, "sq": .94}, .07); await w(.07); Au.se("t%d" % ty, .7); slash(ty, B, z * .95, -1.2, .4); ring(ty, B, z * .1, z * .9); hit(ty, B, z * 1.4, 20); await bat.stop(.08); home(a, .34)
 		"ult": # 全場變暗、招式名、漩渦、爆發
-			dim_to = .78; Au.se("sup", .7); cut = {"n": v.n, "ty": ty, "t": 0.0, "life": 1.05}; a.go({"glow": 1.8, "k": 1.1}, .4); await w(.95); Au.se("t%d" % ty, .7)
-			for i in 34: var an := i * .55; var q := Vector2.from_angle(an) * z * (1.15 - i * .018); one(B + q, -q * 2.2 + q.orthogonal() * 2.6, ty, z * .06, .55, Vector2.ZERO, .985); if i % 3 == 0: await w(.045)
+			dim_to = .78; Au.se("sup", .7); cut = {"n": v.n, "ty": ty, "t": 0.0, "life": 1.05}; bat.zoom(1.1, a, .5); a.jit = .5; a.go({"glow": 1.8, "k": 1.12, "air": .22, "lean": -.12, "sq": 1.08}, .5); await w(.8); a.jit = 1; await w(.15); bat.zoom(1.05, null, .12); a.go({"air": .1, "lean": .28, "th": .18, "sq": 1.02}, .08); Au.se("t%d" % ty, .7)
+			for i in 34: var an := i * .55; var q := Vector2.from_angle(an) * z * (1.15 - i * .018); one(B + q, -q * 2.2 + q.orthogonal() * 2.6, ty, z * .06, .55, Vector2.ZERO, .985); d.jit = .7; if i % 3 == 0: await w(.045)
 			flash = 1.0; Au.se("sup", .8); shake = 26; pic(ty, B, z * .6, z * 2.6, 1.0, 1.4); pic(ty, B, z * .3, z * 1.7, .8, -1.2); for i in 3: ring(ty, B, z * .1, z * (1.0 + i * .45), .5 + i * .16, 1, 24)
-			burst(B, ty, 46, 1050, z * .065); a.go({"glow": 1.0, "k": 1.0}, .3)
+			burst(B, ty, 46, 1050, z * .065); await bat.stop(.09); a.air = 0; a.leap(.2, .3); a.settle(.4)
 		"buff":
-			Au.se("t%d" % ty, 1.2); a.go({"glow": 1.6}, .2); extra(A, a.size.x)
+			Au.se("t%d" % ty, 1.2); a.go({"sq": .84, "glow": 1.3}, .12); await w(.12); a.go({"glow": 1.6, "sq": 1.14, "k": 1.08, "lean": -.06}, .16, Tween.TRANS_BACK, Tween.EASE_OUT); a.jit = .5; extra(A, a.size.x)
 			for i in 3: ring(ty, A + Vector2(0, a.size.y * (.32 - i * .24)), a.size.x * .5, a.size.x * .56, .6, .28, 12); await w(.13); for j in 5: one(A + Vector2(randf_range(-.42, .42) * a.size.x, a.size.y * .3), Vector2(0, randf_range(-420, -260)), ty, a.size.x * .05, .8, Vector2.ZERO, 1.0, 21)
-			a.go({"glow": 1.0}, .3)
+			a.settle(.35)
 		"heal":
+			a.go({"sq": .94, "glow": 1.25}, .3)
 			extra(A, a.size.x)
 			for i in 4: ring(2, A + Vector2(0, a.size.y * .32), a.size.x * .2, a.size.x * .55, .6, .28, 10); await w(.11); for j in 5: one(A + Vector2(randf_range(-.42, .42) * a.size.x, randf_range(-.1, .35) * a.size.y), Vector2(0, randf_range(-240, -130)), 2 if j % 2 else ty, a.size.x * .035, .9, Vector2.ZERO, 1.0, 23 if j % 2 else -1)
+			a.leap(.12, .26); a.settle(.3)
 		"debuff":
-			Au.se("t%d" % ty, .8)
+			a.wind(.12, .7); await w(.12); a.go({"lean": .16, "th": .1, "sq": 1.04}, .08); Au.se("t%d" % ty, .8)
 			for i in 3: _shot(ty, A, B, .22, (i - 1) * 60.0, z * .07); await w(.07)
-			await w(.14); extra(B, z)
+			a.settle(.3); await w(.14); extra(B, z); d.go({"sq": .84, "lean": -.08}, .3)
 			for i in 3: ring(ty, B + Vector2(0, z * (-.3 + i * .24)), z * .56, z * .4, .5, .28, 12); await w(.11); for j in 5: one(B + Vector2(randf_range(-.42, .42), -.35) * z, Vector2(0, randf_range(260, 420)), ty, z * .05, .7, Vector2.ZERO, 1.0, 22)
-		"ctrl": extra(B, z); await _ctrl(v.e, ty, A, B, z)
+			d.settle(.3)
+		"ctrl": a.wind(.12, .7); await w(.12); a.go({"lean": .16, "th": .1, "sq": 1.04}, .1); extra(B, z); d.jit = .4; await _ctrl(v.e, ty, A, B, z); a.settle(.3)
 	dim_to = 0.0
 ## 專屬圖裡，招式原本朝哪個方向飛（度）。之後的圖都畫成朝右＝0
 const HEAD := {"fire_m1": 140.0, "water_m1": -20.0, "grass_m1": -45.0, "wind_m1": 45.0, "crystal_m1": -14.0}
