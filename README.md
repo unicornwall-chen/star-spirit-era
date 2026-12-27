@@ -8,6 +8,10 @@
 
 12 隻守護鈴獸各有一座守護舞台，跟著章節開放：先聽見傳聞，再接受試煉，通過以後才能丟球。選單的「守護鈴獸」可以看進度。
 
+忘記的招式可以免費換回來：選單的「隊伍」點一隻鈴獸（在牧場的也可以），按「回想招式」。
+
+城鎮裡敲敲門、跟路邊的鈴獸說說話，各章會有不同的反應。另外藏了六段小插曲；營火旁除了休息也可以聊天。
+
 全破後在選單就能用「鐘聲之路」回到各地，把名冊補齊。
 
 線上玩：https://unicornwall-chen.github.io/star-spirit-era/
@@ -30,7 +34,7 @@
 
 | 想改什麼 | 去哪裡改 |
 |---|---|
-| 台詞 | `data/story.json`，每句是「說話的人、內容、表情」 |
+| 台詞 | `script/` 裡的劇本（寫法在 `0說明.txt`），改完執行 `python3 tools/script.py`，會產生 `data/story.json` |
 | 地圖上人物、寶箱的位置 | `maps/` 的場景，拖動 `Spots` 裡的點 |
 | 哪裡可以走 | 同一個場景的 `Walk`（藍，可走）與 `Block`（紅，障礙） |
 | 草叢範圍、會遇到誰、等級 | `Grass`（綠）的形狀，還有地圖根節點右側的 `Monsters`、`Level Min`、`Level Max` |
@@ -57,16 +61,18 @@
 | `scripts/mo.gd` | 戰鬥中的鈴獸：一張圖畫在網格上，蓄力、撲擊、後彈、殘影、拍翅膀都用程式彎曲身體做出來 |
 | `scripts/fx.gd` | 招式演出：屬性決定顏色、形狀、聲音，種類決定動作。放進 `art/fx/招式代號.webp` 就會改用那一招的專屬圖 |
 | `scripts/guard.gd` | 守護鈴獸的剪影、影子與舞台光圈 |
+| `scripts/crest.gd` | 12 隻守護鈴獸各自的紋章、身上的發光紋路 |
 | `scripts/panels.gd` | 選單、隊伍、名冊、背包、牧場、商店、設定 |
 | `scripts/dialog.gd`、`hold.gd`、`evolve.gd`、`fader.gd` | 對話、呼喚名字、進化、轉場 |
 | `scripts/story.gd` | 劇情順序與地圖上的人物 |
-| `scripts/finale.gd`、`lights.gd`、`credits.gd` | 第九章、終章、城鎮心事、守護鈴獸；接光點；片尾名單（製作名單的文字在 `credits.gd`） |
+| `scripts/finale.gd`、`lights.gd`、`credits.gd` | 第九章、終章、城鎮心事、小插曲、村民、守護鈴獸；接光點；片尾名單（製作名單的文字在 `credits.gd`） |
 | `web/music/` | 網頁版的配樂（mp3），瀏覽器在背景載入，不包進遊戲檔。循環點在 `data/loops.json`；換曲後把 `web/shell.html` 裡的 `.mp3?v=2` 加一號。`audio/bgm/` 是在 Godot 裡直接執行時用的同一批曲子 |
 | `web/` | 網頁外殼、主畫面 App 圖示、傳連結的預覽圖。同檔名覆蓋圖示，再把 `shell.html` 裡的 `?v=2` 加一號就會換掉 |
 | `scripts/map.gd`、`map_exit.gd`、`actor.gd` | 地圖、出口、人物 |
 | `scripts/au.gd` | 音樂與音效播放 |
 | `tools/bot.gd` | 自動試玩：`godot --path . --fixed-fps 60 -- --bot` |
 | `tools/show.gd` | 開發用：直接開戰鬥、連拍指定招式 |
+| `tools/script.py` | 把 `script/` 的劇本轉成遊戲用的 `data/story.json` |
 | `tools/fonts.py` | 新增台詞用到罕見字時，重新縮字型 |
 | `tools/music/` | 產生配樂與音效的程式 |
 

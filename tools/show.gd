@@ -8,6 +8,7 @@ func _ready() -> void:
 	if opt.has("status"): await status(); return
 	if opt.has("act"): await acts(); return
 	if opt.has("bells"): await bells(); return
+	if opt.has("gods"): await gods(); return
 	if opt.has("guards"): await guards(); return
 	if opt.has("credits"): # 片尾：直接跳到指定秒數拍照
 		G.S = G.fresh(); for i in 90: G.S.caught[str(i * 3 + 1)] = 1
@@ -132,4 +133,18 @@ func guards() -> void:
 	G.main.set_map("road", Vector2(760, 470)); G.S.ch = 5; await w.call(.5); Guard.pass_by(288, G.main.player.position, G.main.map.person_height); await w.call(1.6); await shot("r0"); await w.call(3.0)
 	for r in G.story.RUMOR:
 		G.S.ch = 13; G.S.f.t = 2; G.S.f.h = 4; G.main.set_map(r[1], G.story.ROUTES[G.story.bell_at(r[1])][2] if G.story.bell_at(r[1]) >= 0 else Vector2(670, 560)); await w.call(.5); Guard.rise(r[0], G.main.player.position, G.main.map.person_height, r[3]); await w.call(1.8); await shot("r%d" % r[0]); await w.call(2.0)
+	get_tree().quit()
+
+## --gods=1：十二隻守護鈴獸的登場、戰鬥畫面，還有學招式的面板
+func gods() -> void:
+	var w := func(t := .3): await get_tree().create_timer(t).timeout
+	G.S = G.fresh(); G.S.ch = 16; G.S.f = {"bl0": 1}; G.S.party = [G.make(6, 40), G.make(9, 41)]; G.S.bag.orb = 9; G.main.ttl.visible = false; G.main.hud.visible = true
+	var m: Dictionary = G.S.party[0]; print("會的招式 ", m.mv, " 回想 ", G.pan.known(m))
+	G.pan.learn(m, "fire_m1"); await w.call(); await shot("q_learn"); G.pan.pick("no"); await w.call(.1); G.pan.recall(m); await w.call(); await shot("q_recall"); G.pan.pick("x"); await w.call(.1); G.pan.detail(m); await w.call(); await shot("q_detail"); G.pan.pick("x"); await w.call(.1)
+	for n in G.story.LEGENDS:
+		if opt.gods != "1" and int(opt.gods) != n: continue
+		G.main.set_map(G.story.LEGENDS[n][0], Vector2(600, 500)); G.bat.start({"foe": [G.make(n, 45)], "nc": true, "guard": 1, "bgm": "legend"}); await w.call(3.9); await shot("a%d" % n); await w.call(5.0); await shot("b%d" % n)
+		G.bat.visible = false; G.bat.B.guard = 0; G.busy = 0
+		if G.bat.title: G.bat.title.queue_free(); G.bat.title = null
+		await w.call(.1)
 	get_tree().quit()

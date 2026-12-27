@@ -154,5 +154,5 @@ position = Vector2(640, 440)
 gizmo_extents = 24.0
 
 [node name="lg300" type="Marker2D" parent="Spots"]
-position = Vector2(793, 206)
+position = Vector2(793, 222)
 gizmo_extents = 24.0

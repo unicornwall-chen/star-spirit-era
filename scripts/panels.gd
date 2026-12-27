@@ -124,7 +124,7 @@ func detail(m: Dictionary) -> Variant:
 			p.add_child(UI.col([UI.row([UI.ty(v.t, 36), UI.lab(v.n, 30, UI.INK, false, UI.bold), UI.lab(("威力 %d" % v.w if v.w else "變化") + "　%d／%d 次" % [w[1], v.pp], 26, UI.MUTE)], 10), text(v.d, 26)], 0)); a.append(p)
 		for l in d.L:
 			if l[0] > m.lv: a.append(text("%d 級會學到%s。" % [l[0], G.M[l[1]].n])); break
-		var bs := []
+		var bs := [key(UI.btn("回想招式"), "moves")]
 		if i > 0: bs.append(key(UI.btn("排到第一", true), "first"))
 		if i < 0 and G.S.party.size() < 6: bs.append(key(UI.btn("帶進隊伍", true), "join"))
 		if i >= 0 and G.can_evo(m): bs.append(key(UI.btn("進化", true), "evo"))
@@ -134,8 +134,42 @@ func detail(m: Dictionary) -> Variant:
 			"join": G.S.ranch.erase(m); G.S.party.append(m); G.toast(G.nm(m) + "加入了隊伍"); return "b"
 			"first": G.S.party.remove_at(i); G.S.party.push_front(m); G.main.trail.clear(); return "b"
 			"name": m.nick = await input_name(d.n, m.nick)
+			"moves": if await recall(m) == "x": return "x"
 			"evo": await G.evo.run(m); m.noev = 0
 			_: return k
+	return "x"
+## 招式卡：屬性、威力、命中、次數、效果都寫清楚
+func move_card(id: String, k = null, tag := "", hot := false) -> Control:
+	var v: Dictionary = G.M[id]; var kind: String = {"p": "物理", "m": "法術"}.get(v.c, "變化")
+	var top := UI.row([UI.ty(v.t, 38), UI.lab(v.n, 31, UI.INK, false, UI.bold)], 10)
+	if tag: top.add_child(UI.lab(tag, 25, UI.RED if hot else UI.TEAL, false, UI.bold))
+	var s := "%s・%s　%s　%s　%d 次" % [G.NAMES[v.t], kind, "威力 %d" % v.w if v.w else "沒有傷害", "命中 %d" % v.a if v.a else "一定成功", v.pp]
+	var body := UI.col([top, text(s, 26, UI.INK), text(v.d, 26, UI.MUTE)], 2)
+	if k == null: var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(Color("fff3c9") if hot else Color("efe0be"), 14, 4 if hot else 0, UI.GOLD, 16, 8)); p.add_child(body); p.size_flags_horizontal = SIZE_EXPAND_FILL; return p
+	var b := UI.card(body, 8); b.size_flags_horizontal = SIZE_EXPAND_FILL; return key(b, k)
+## 學新招式。還有空位就直接學會，只顯示能力；滿四招才需要選要換掉哪一招
+func learn(m: Dictionary, id: String, again := false) -> bool:
+	var new := move_card(id, null, "回想" if again else "新招式", true); var pp: int = G.M[id].pp
+	if m.mv.size() < 4: m.mv.append([id, pp]); await ask("%s學會了%s！" % [G.nm(m), G.M[id].n], [new, key(UI.btn("好", true), "ok")], false); return true
+	var c := []; for i in m.mv.size(): c.append(move_card(m.mv[i][0], i, "換掉這招"))
+	var r = await ask("%s想學%s" % [G.nm(m), G.M[id].n], [new, text("只能記住四招。要換掉哪一招？忘記的招式，可以在「隊伍」點牠，用「回想招式」學回來。", 27), grid(c, 420, 2), key(UI.btn("先不學"), "no")], false)
+	if not r is int: return false
+	var o: String = G.M[m.mv[r][0]].n; m.mv[r] = [id, pp]; Au.se("up"); G.toast("忘記了%s，學會了%s！" % [o, G.M[id].n]); return true
+## 學得會的全部招式：現在的型態，加上進化以前的
+func known(m: Dictionary) -> Array:
+	var out := []; var n: int = m.no
+	while n > 0:
+		for l in G.D[n].L: if l[0] <= m.lv and not l[1] in out: out.append(l[1])
+		var pre := 0; for k in G.D: if int(G.D[k].get("to", 0)) == n and int(k) != n: pre = int(k)
+		n = pre
+	return out.filter(func(id): return not m.mv.any(func(v): return v[0] == id))
+func recall(m: Dictionary) -> String:
+	while true:
+		var L := known(m); var a := [text("現在記得的招式", 28, UI.TEAL), grid(m.mv.map(func(v): return move_card(v[0])), 420, 2), text("想得起來的招式（點一下學回來，不用花錢）" if L else "會的招式現在都記得。升級以後，還會學到新的。", 28, UI.TEAL)]
+		if L: a.append(grid(L.map(func(id): return move_card(id, id)), 420, 2))
+		var k = await ask("%s的招式" % G.nm(m), a, true, true)
+		if k in ["x", "b"]: return k
+		await learn(m, k, true)
 	return "x"
 func where(n: int) -> String:
 	var w := []

@@ -11,12 +11,13 @@ var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: T
 var fm: Mo; var mm: Mo; var am: Mo; var fc := PanelContainer.new(); var mc := PanelContainer.new()
 var fs := HFlowContainer.new(); var ms := HFlowContainer.new()
 var pan := Panel.new(); var mbox := PanelContainer.new(); var ml: Label; var grid := Control.new(); var skip := false; var slots := []
+var crest := Crest.new(); var title: VBoxContainer # 守護鈴獸背後的紋章、登場時的名號
 var cz := 1.0; var cc := Vector2(.5, .5); var ct: Tween # 鏡頭：拉近幾倍、對準戰場的哪裡
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; clip_contents = true
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; add_child(bg); dimr.color = Color("0a1420"); dimr.modulate.a = 0; add_child(dimr)
-	fm = Mo.new(false); mm = Mo.new(true); am = Mo.new(true); add_child(fm); add_child(am); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
+	crest.rays = true; crest.visible = false; add_child(crest); fm = Mo.new(false); mm = Mo.new(true); am = Mo.new(true); add_child(fm); add_child(am); add_child(mm); fx = Fx.new(); fx.bat = self; add_child(fx)
 	orb = UI.img(UI.tex("item/orb"), 118); orb.visible = false; orb.size = Vector2(118, 118); orb.pivot_offset = Vector2(59, 59); add_child(orb)
 	for c in [fc, mc]: c.add_theme_stylebox_override("panel", UI.box(Color("fbf4e2ea"), 20, 3, UI.WOOD, 16, 7)); c.mouse_filter = MOUSE_FILTER_PASS; c.gui_input.connect(_card_tap); add_child(c)
 	for c in [fs, ms]: c.mouse_filter = MOUSE_FILTER_IGNORE; c.add_theme_constant_override("h_separation", 6); c.add_theme_constant_override("v_separation", 6); add_child(c)
@@ -55,18 +56,27 @@ func _process(_dt: float) -> void:
 		var up := 112.0 if l == 2 else 14.0; f = W * .56; q = W * .68; av -= up; var room := av - fh - 24 - ch - 8
 		if f + q > room: f = minf(f, W * .97 - cw - 26); q = minf(q, (av - fh - 24) * .56); f = minf(f, av - fh - 24 - q)
 		fm.position = Vector2(W * .97 - f, 24 + fh + maxf(0, room - f - q) * .4); mm.position = Vector2(W * .01, av - q)
+	var god: bool = B.guard > 0 # 守護鈴獸：佔滿半個戰場，情報框讓到旁邊
+	if god and land and l != 0: f = minf(av * 1.02, A.size.x * .5); fm.position = Vector2(A.size.x * .985 - f, maxf(6, av - f - 6))
+	elif god: fm.position.x -= f * .22; fm.position.y -= f * .1; f *= 1.24
 	if B.foe.no == 294 and land: fm.position -= Vector2(f * .22, f * .12); f *= 1.34 # 蝕夜特別大
 	fm.size = Vector2(f, f); mm.size = Vector2(q, q)
 	fc.position = Vector2(clampf(fm.position.x + (f - cw) / 2, 14, A.size.x - cw - 14), maxf(14, fm.position.y + fm.top * f - fh - 8))
+	if god and land: fc.position = Vector2(clampf(fm.position.x - cw * .55, 14, A.size.x - cw - 14), 14)
+	crest.visible = god
+	if god: crest.size = Vector2(f, f) * 1.16 * cz; crest.position = A.size * cc + (fm.position + Vector2(f, f) / 2 - A.size * cc) * cz - crest.size / 2 + k * .4; crest.modulate.a = 1.0 if title or not fc.visible else 1.0 - fx.dim * .6
 	am.visible = B.get("ally") != null # 一起作戰的夥伴站在我方斜後面
 	if am.visible: mm.position.x += A.size.x * (.1 if land else .12); am.size = Vector2(q, q) * .72; am.position = Vector2(maxf(0, mm.position.x - q * .5), mm.position.y + q * .16)
 	var my := maxf(14, mm.position.y + mm.top * q - ch - 8); var mx := clampf(mm.position.x + (q - cw) / 2, 14, A.size.x - cw - 14)
-	if my < fm.position.y + f: mx = maxf(14, minf(mx, fm.position.x - cw - 6)) # 跟對手同高時往左讓開
+	if god and land: mx = minf(mx, fc.position.x - cw - 12); mx = maxf(14, mx)
+	elif my < fm.position.y + f: mx = maxf(14, minf(mx, fm.position.x - cw - 6)) # 跟對手同高時往左讓開
 	mc.position = Vector2(mx, my); var foc := A.size * cc
 	# 狀態標籤：排在情報框靠場地中間的那一側，一個都不會蓋到
 	var sw := clampf(fc.position.x - 14 - 10, 146, 330); fs.size = Vector2(sw, 0); fs.position = fc.position + Vector2(-sw - 10, 4)
 	sw = clampf(A.size.x - mc.position.x - cw - 24, 146, 330); if my < fm.position.y + f and mx + cw + sw > fc.position.x: sw = 150
 	ms.size = Vector2(sw, 0); ms.position = mc.position + Vector2(cw + 10, 4)
+	if god and land: fs.size = Vector2(cw, 0); fs.position = fc.position + Vector2(0, fh + 6)
+	if title: title.position = Vector2(W * .06, H * .3)
 	for e in ([fm, mm, am] if am.visible else [fm, mm]): e.position = foc + (e.position - foc) * cz + k * .7; e.size *= cz
 	for c in [fc, mc, fs, ms]: c.modulate.a = move_toward(c.modulate.a, 0.0 if fx.cut else 1.0, _dt * 7) # 大招喊招式名的時候先讓開
 	_place(W, H, H - sb - 14, land, l)
@@ -154,6 +164,18 @@ func set_mon(e: Mo, m: Dictionary) -> void:
 	# 從外側跳進場，落地壓一下、揚起塵土
 	e.k = .35; e.glow = 3; e.a = 1; e.off = Vector2(-.55 * e.dir(), 0); e.lean = .2; e.rot = 0; e.sq = 1.1; e.th = 0; e.go({"off": Vector2.ZERO, "k": 1.0, "glow": 1.0, "lean": 0.0}, .3, Tween.TRANS_QUAD, Tween.EASE_OUT); e.leap(.42, .3); await G.wait(.3)
 	fx.dust(e, 7); e.go({"sq": .78}, .06); await G.wait(.06); e.settle(.34); Au.cry(m.no); await G.wait(.2)
+## 守護鈴獸登場：天色暗下來，紋章一圈一圈展開，黑影落地，再報出名號
+func advent() -> void:
+	var n: int = B.foe.no; crest.no = n; crest.grow = 0.0; crest.t = 0.0; ml.text = ""; mbox.modulate.a = 0; fc.visible = false; mc.visible = false
+	fx.dim_to = .62; Au.bell(.45); await G.wait(.5)
+	var w := create_tween().set_parallel(); w.tween_property(crest, "grow", 1.0, 1.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); w.tween_method(func(x: float): crest.t += x, .16, .0, 1.1); Au.se("find", .6); await G.wait(1.0)
+	fm.show_mon(UI.mon(n), n); fm.im.flip_h = n in FACE_RIGHT; fm.k = 1.35; fm.glow = 0.0; fm.a = 0; fm.off = Vector2(0, -.5); fm.lean = 0; fm.rot = 0; fm.sq = 1.0; fm.th = 0; Au.cry(n)
+	fm.go({"a": 1.0, "off": Vector2.ZERO, "k": 1.0}, .5, Tween.TRANS_QUAD, Tween.EASE_IN); await G.wait(.5); fx.shake = 26.0; fx.dust(fm, 16); Au.se("t5"); fm.go({"sq": .82}, .07); await G.wait(.07); fm.settle(.5)
+	fm.go({"glow": 1.0}, .6)
+	var nm: PackedStringArray = G.D[n].n.split("・"); title = UI.col([UI.lab("守護鈴獸", 32, Crest.tone2(n)), UI.lab(nm[0], 84, Color.WHITE, false, UI.kai), UI.lab(nm[1] if nm.size() > 1 else "", 42, Color("ffe3a1"), false, UI.kai)], 0); title.modulate.a = 0; title.mouse_filter = MOUSE_FILTER_IGNORE; add_child(title)
+	for q in title.get_children(): if q is Label: q.add_theme_constant_override("outline_size", 14); q.add_theme_color_override("font_outline_color", Color("0a1420"))
+	create_tween().tween_property(title, "modulate:a", 1.0, .35); Au.cry(n); await G.wait(1.9); w = create_tween().set_parallel(); w.tween_property(title, "modulate:a", 0.0, .3); fx.dim_to = 0.0; await G.wait(.4)
+	title.queue_free(); title = null; mbox.modulate.a = 1; fc.visible = true; mc.visible = true
 func new_st() -> Dictionary: return {"atk": 0, "matk": 0, "def": 0, "res": 0, "spd": 0, "acc": 0}
 func stage(me: bool, k: String, n: int) -> void:
 	var b: Dictionary = B.mb if me else B.fb; var m: Dictionary = B.me if me else B.foe; var o: int = b[k]; b[k] = clampi(o + n, -4, 4); Au.se("buff" if n > 0 else "down")
@@ -271,12 +293,7 @@ func learn(m: Dictionary, from: int) -> void:
 	for l in G.D[m.no].L:
 		var id: String = l[1]
 		if l[0] <= from or l[0] > m.lv or m.mv.any(func(v): return v[0] == id): continue
-		var n: String = G.M[id].n
-		if m.mv.size() < 4: m.mv.append([id, G.M[id].pp]); Au.se("up"); await msg("%s學會了%s！" % [G.nm(m), n], 1.1); continue
-		await msg("%s想學%s，要忘記哪一招？" % [G.nm(m), n], 1.1); var a := []
-		for v in m.mv: a.append({"h": "換掉 " + G.M[v[0]].n, "s": mvs(G.M[v[0]])})
-		a.append({"h": "不學", "s": mvs(G.M[id]) + "（新招式）", "full": 1}); var i: int = await pick(a)
-		if i < m.mv.size(): var o: String = G.M[m.mv[i][0]].n; m.mv[i] = [id, G.M[id].pp]; await msg("忘記了%s，學會了%s！" % [o, n], 1.2)
+		Au.se("up"); await G.pan.learn(m, id)
 func mvs(v: Dictionary) -> String: return "%s・%s" % [G.NAMES[v.t], "威力 %d" % v.w if v.w else "變化"]
 func add_xp(m: Dictionary, x: int) -> void:
 	m.xp += x
@@ -395,7 +412,10 @@ func start(o: Dictionary) -> String:
 	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": o.get("pity", 0.0), "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "guard": o.get("guard", 0), "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "fog": o.get("fog", 0.0), "fogi": -1, "forget": o.get("forget", false), "end": "", "calm": 0, "turn": 0}
 	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25) if G.S.map != "rift" else Color.WHITE; visible = true; G.main.hud.visible = false
 	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); cz = 1.0; restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
-	await set_mon(fm, B.foe); await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else ("%s看著你。" if B.guard else "野生的%s出現了！") % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
+	fm.im.material = Crest.rune(B.foe.no) if B.guard else null
+	if B.guard: await advent()
+	else: await set_mon(fm, B.foe)
+	await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else ("%s看著你。" if B.guard else "野生的%s出現了！") % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
 	if o.get("ally"): await join(o.ally[0], o.ally[1]); await msg("%s也站了出來！" % o.ally[1], .8)
 	var res := ""
 	while res == "":

@@ -97,6 +97,7 @@ func _side(k: String) -> int:
 func say(c: String, text: String, face := "calm", to := "") -> void:
 	G.busy += 1; visible = true; box.visible = true; ch.visible = false
 	var I = CH.get(c)
+	if c.begins_with("@"): I = [c.substr(1), "", 1] # 沒有大頭照的路人
 	if c == "pal": I = [G.nm(G.story.first()) + "的心聲", "", 1]
 	if I:
 		nl.text = I[0]; nm.visible = true; var k: String = "pal" if c == "pal" else I[1]

@@ -23,14 +23,12 @@ static func rise(no: int, at: Vector2, h: float, c: Color) -> void:
 	s.position = Vector2(at.x + side * h * 2.6, maxf(at.y - h * 1.5, h * 1.9)); s.modulate.a = 0; s.z_index = 3; G.main.actors.add_child(s); var k := s.scale; s.scale = k * .82
 	Au.cry(no); var w := s.create_tween(); w.tween_property(s, "modulate:a", 1.0, .9); w.parallel().tween_property(s, "scale", k, 1.6).set_trans(Tween.TRANS_SINE); w.tween_interval(.5); w.tween_property(s, "modulate:a", 0.0, .9); w.parallel().tween_property(s, "position:y", s.position.y - h * .4, .9)
 	await w.finished; s.queue_free()
-## 牠腳下的光圈
+## 牠腳下的紋章與往上飄的光點；身上有流動的紋路
 static func stage(a: Actor, no: int, h: float) -> void:
-	var g := Guard.new(); g.ring = h * 1.25; g.col = Fx.COL[G.D[no].ty[0]].lerp(Color.WHITE, .35); a.add_child(g); a.move_child(g, 0)
+	var g := Guard.new(); g.no = no; g.ring = h * 1.9; g.col = Crest.tone(no); a.add_child(g); a.move_child(g, 0); a.spr.material = Crest.rune(no)
+var no := 0
 func _process(dt: float) -> void: t += dt; queue_redraw()
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0, Vector2(1, .5)); var b := .75 + .25 * sin(t * 1.7)
-	draw_circle(Vector2.ZERO, ring, Color(col, .26 * b)); draw_arc(Vector2.ZERO, ring, 0, TAU, 48, Color(col, .95 * b), 4.0, true); draw_arc(Vector2.ZERO, ring * .8, 0, TAU, 40, Color(col, .55 * b), 2.0, true)
-	for i in 8: var q := t * .35 + i * TAU / 8; draw_line(Vector2.from_angle(q) * ring * .84, Vector2.from_angle(q) * ring * .96, Color(col, .7 * b), 2.6, true)
-	draw_set_transform(Vector2.ZERO)
-	for i in 9: # 往上飄的光點
-		var f := fmod(t * .28 + i * .37, 1.0); var x := sin(i * 2.4 + t * .5) * ring * .85; draw_circle(Vector2(x, cos(i * 1.7) * ring * .35 - f * ring * 1.7), 2.6 * (1 - f * .5), Color(col.lerp(Color.WHITE, .4), sin(f * PI) * .9))
+	Crest.paint(self, no, Vector2.ZERO, ring, t, .5, false)
+	for i in 14: # 往上飄的光點
+		var f := fmod(t * .22 + i * .37, 1.0); var x := sin(i * 2.4 + t * .5) * ring * .8; draw_circle(Vector2(x, cos(i * 1.7) * ring * .35 - f * ring * 2.1), 3.4 * (1 - f * .5), Color(col.lerp(Color.WHITE, .4), sin(f * PI) * .9))

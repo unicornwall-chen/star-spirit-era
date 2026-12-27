@@ -71,6 +71,9 @@ func _process(dt: float) -> void:
 		if opt.has("alt") and b[0] in ["會。", "對不起。", "要不要跟我走？", "我把牠帶出來。", "我幫妳特訓，贏比賽。", "把照片放回去"]: i = 1
 		if b[0] == "看看鈴獸牧場": i = 1
 		if b[0] == "先去琉璃湖。" and opt.get("way", "lake") == "rock": i = 1
+		if b[0] == "問算命婆婆": asked += 1; i = mini(asked - 1, 3)
+		if b[0] == "是毛球狸！": i = 2
+		if b[0].begins_with("唸《"): i = randi() % 3
 		if b[0].begins_with("出發去") and opt.has("alt"): i = 1
 		if b[0] == "你不壞。" and opt.has("alt"): i = 1
 		if b[0] == "第三座橋墩怎麼了？" and opt.has("alt"): i = 1
@@ -99,6 +102,8 @@ func _panel() -> void:
 	var t: String = G.pan.head.text; shot("panel_" + t.left(5).replace("／", ""), .1); if shooting: return
 	if t == "選一個夥伴": G.pan.pick(int(opt.get("pick", "1")))
 	elif t in ["新的夥伴", "又遇見了"]: G.pan.pick("ok")
+	elif "學會了" in t: G.pan.pick("ok")
+	elif "想學" in t: G.pan.pick(0)
 	elif t == "換誰上場？":
 		var best := -1
 		for i in G.S.party.size(): if G.S.party[i].hp > 0 and not is_same(G.S.party[i], G.bat.B.me) and (best < 0 or G.S.party[i].lv > G.S.party[best].lv): best = i
@@ -117,6 +122,7 @@ func _panel() -> void:
 		plq = (plq + 1) % 8; G.pan.pick(plq)
 	elif tourq.size(): cool = .4; G.pan.pick(tourq.pop_front())
 	else: G.pan.pick("x")
+var said_far := {}; var asked := 0; var sided := {}
 var belli := -1; var belln := 0; var homed := 0
 func S_rung() -> int: return G.story.rung()
 var plq := -1; var thrown := {}; var thrown_t := {}; var bagk := ""; var tourq := []
@@ -245,6 +251,21 @@ func _walk() -> void:
 	if S.ch >= 6 and S.map == "moss" and homed == 0 and S.bag.home > 0: homed = 1; say("用回村鈴"); tourq = ["bag", "home"]; M.open_menu(); return
 	if homed == 1: homed = 2; say("回村鈴到了 " + S.map); shot("home", 1.0); return
 	if opt.has("guard") and S.ch >= int(opt.get("gfrom", "11")) and S.ch <= 14 and (S.ch != 10 or S.f.get("v", 0) == 0) and G.story.stay() == "" and guard_tour(): return
+	if opt.has("side") and S.ch >= 4 and S.ch != 10 and G.story.scene == "":
+		for e in M.ents:
+			if not e.has_meta("side") or not e.act.is_valid(): continue
+			var sk := "%s@%d" % [e.get_meta("side"), S.ch]
+			if sided.get(sk, 0) >= 3 or not S.party.any(func(m): return m.hp > 0): continue
+			var q: Array = M.find_path(e.position); if q.is_empty() or q[-1].distance_to(e.position) > e.near * .9 and M.player.position.distance_to(e.position) > e.near * .95: if not said_far.has(sk): said_far[sk] = 1; say("走不到 " + sk + " %s" % (q[-1].distance_to(e.position) if q else -1)); sided[sk] = 9; continue
+			if poke(e.position): sided[sk] = 9; say("聊天 " + sk)
+			else: sided[sk] = sided.get(sk, 0) + .004; if sided[sk] >= 3: say("到不了 " + sk + " %s" % M.player.position)
+			return
+	if opt.has("side") and G.story.stay() == "":
+		for t in {6: ["lane", "market"], 12: ["market", "forge", "gear", "mist", "canyon"], 13: ["market"], 16: ["lane", "market", "mist", "canyon", "gear", "snow", "inn", "hall", "high"]}.get(int(S.ch), []):
+			var tk := "%s@%d" % [t, S.ch]
+			if sided.has(tk): continue
+			if fly(t) if S.ch >= 15 else at(t): sided[tk] = 1; say("到了 " + tk)
+			return
 	match int(S.ch):
 		0: if cool < 0: cool = 2; M.walk_toward(Vector2(430, 750))
 		2: if at("lane") and cool < 0: cool = 1; M.walk_toward(Vector2(470, 480))
