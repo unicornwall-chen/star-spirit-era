@@ -9,6 +9,10 @@ func _ready() -> void:
 	if opt.has("act"): await acts(); return
 	if opt.has("bells"): await bells(); return
 	if opt.has("gods"): await gods(); return
+	if opt.has("evs"):
+		if opt.evs == "1": await evs()
+		else: await evrun()
+		return
 	if opt.has("guards"): await guards(); return
 	if opt.has("credits"): # 片尾：直接跳到指定秒數拍照
 		G.S = G.fresh(); for i in 90: G.S.caught[str(i * 3 + 1)] = 1
@@ -147,4 +151,27 @@ func gods() -> void:
 		G.bat.visible = false; G.bat.B.guard = 0; G.busy = 0
 		if G.bat.title: G.bat.title.queue_free(); G.bat.title = null
 		await w.call(.1)
+	get_tree().quit()
+
+## --evs=1：村民大頭照與六段小插曲的劇情圖
+func evs() -> void:
+	G.S = G.fresh(); G.S.ch = 12; G.main.ttl.visible = false; G.main.hud.visible = true; G.main.set_map("plaza", Vector2(620, 480)); var D = G.dlg
+	for q in [["風鈴師傅", "一個風鈴要燒三次。"], ["老先生", "三斤？我沒有要買魚！"], ["水果攤老闆", "橘子被偷了！"], ["算命婆婆", "你包包沒關好。"], ["磨坊主人", "第十八次。"], ["藥房老闆", "藥！我賣藥！"], ["裁縫師", "這件要改。"], ["鐘錶匠", "昨天沒有爆炸。"], ["老太太", "現在是下午。"], ["登山客", "湯太好喝了。"], ["高個子", "祕密任務！"], ["矮個子團員", "你地圖拿反了啦。"]]:
+		D.say("hero", "你好。"); await get_tree().create_timer(.4).timeout; D.next(); D.next(); await get_tree().create_timer(.2).timeout
+		D.say("@" + q[0], q[1]); await get_tree().create_timer(.9).timeout; await shot("f_" + q[0]); D.next(); D.next(); await get_tree().create_timer(.2).timeout; D.hush()
+	for i in 6: D.pic("ev%d" % (i + 1)); D.say("hero", "這裡是台詞的位置，看看有沒有擋到臉。"); await get_tree().create_timer(4.0).timeout; await shot("ev%d" % (i + 1)); D.next(); D.next(); await get_tree().create_timer(.2).timeout; D.hush()
+	get_tree().quit()
+
+## --evs=2：把五段沒有戰鬥的小插曲從頭跑完，每張劇情圖拍一張
+func evrun() -> void:
+	G.S = G.fresh(); G.S.ch = 14; G.S.party = [G.make(6, 40)]; G.main.ttl.visible = false; G.main.hud.visible = true; G.main.set_map("market", Vector2(600, 520)); var D = G.dlg; var st: Array = [false]
+	for q in [["ev1", [3, 2]], ["ev3", [1]], ["ev4", [0]], ["ev5", [2]], ["ev6", [2]]]:
+		var picks: Array = q[1].duplicate(); st[0] = false; var seen := ""; var run := func(): await G.story.call(q[0]); st[0] = true
+		run.call(); var n := 0
+		while not st[0] and n < 2000:
+			n += 1; await get_tree().create_timer(.12).timeout
+			if D.cgv.visible and D.box.visible and D.cg_name + D.tx.text != seen: seen = D.cg_name + D.tx.text; print(q[0], " 圖=", D.cg_name, " ", D.nl.text if D.nm.visible else "旁白", "：", D.tx.text)
+			if D.ch.visible: D.chosen.emit(picks.pop_front())
+			elif D.active(): D.next()
+		print(q[0], " 結束=", st[0], " 旗標=", G.flag(q[0]), " 圖收起=", not D.cgv.visible, " busy=", G.busy)
 	get_tree().quit()

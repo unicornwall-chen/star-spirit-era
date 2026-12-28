@@ -10,6 +10,7 @@ var lean := 0.0  ## 身體往前（正）、往後（負）傾
 var sq := 1.0    ## 壓扁（<1）、拉長（>1）
 var th := 0.0    ## 頭往前探
 var rot := 0.0   ## 以腳為軸轉（正＝往前倒）
+var amp := 1.0   ## 跳躍高度的倍率：頂天立地的大隻跳低一點，頭才不會衝出畫面
 var air := 0.0   ## 離地多高（身長的倍數）
 var jit := 0.0   ## 抖動，會自己停
 var kind := 0    ## 0 走獸、1 拍翅膀、2 飄浮、3 笨重
@@ -37,7 +38,7 @@ class Pic extends Control:
 func _init(mine: bool) -> void:
 	me = mine; set_meta("shk", Vector2.ZERO); mouse_filter = MOUSE_FILTER_IGNORE; add_child(im); add_child(stf)
 func dir() -> float: return 1.0 if me else -1.0
-func now() -> Dictionary: return {"o": off, "k": k, "lean": lean, "sq": sq, "th": th, "rot": rot, "air": air}
+func now() -> Dictionary: return {"o": Vector2(off.x, off.y * amp if off.y < 0 else off.y), "k": k, "lean": lean, "sq": sq, "th": th, "rot": rot, "air": air * amp}
 ## 網格每個點現在的位置
 func shape(q: Dictionary, s: Pic) -> PackedVector2Array:
 	var W := size.x; var z := 4.0 / 3 if striking else 1.0 # 出招圖的畫布大一圈（512 對 384），動作才放得下

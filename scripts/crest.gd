@@ -1,7 +1,6 @@
 class_name Crest extends Control
-## 守護鈴獸的專屬紋章。每一隻的外圈相同（鐘的刻度），裡面的圖樣跟著牠的屬性與故事。
-## [主紋, 幾個, 中心星形的角數]
-const KIND := {287: ["flame", 8, 8], 288: ["wave", 7, 7], 289: ["bolt", 6, 6], 290: ["snow", 6, 6], 291: ["rock", 6, 6], 292: ["gear", 8, 8], 293: ["gem", 8, 4], 295: ["wing", 6, 5], 296: ["clock", 12, 12], 298: ["petal", 8, 5], 299: ["twin", 2, 7], 300: ["star", 12, 12]}
+## 守護鈴獸的專屬紋章。每一隻的外圈相同（鐘刻與小鈴鐺），裡面的圖樣跟著牠的屬性與故事（art/crest/編號.webp）。
+const KIND := [287, 288, 289, 290, 291, 292, 293, 295, 296, 298, 299, 300]
 ## 身上由下往上流過的光（地圖和戰鬥共用）
 const RUNE := "shader_type canvas_item; uniform vec4 c : source_color; uniform float k = 1.0; varying vec4 m; void vertex(){ m = COLOR; }
 void fragment(){
@@ -27,56 +26,28 @@ func _draw() -> void:
 	var r := R if R > 0 else minf(size.x, size.y) / 2; paint(self, no, size / 2 if R <= 0 else Vector2.ZERO, r * grow, t, flat, rays)
 
 static func _xf(o: Vector2, rot: float, flat_: float) -> Transform2D: return Transform2D(0, o) * Transform2D(Vector2(1, 0), Vector2(0, flat_), Vector2.ZERO) * Transform2D(rot, Vector2.ZERO)
+## 圖分成兩塊畫：外圈（鐘刻和小鈴鐺）慢慢轉，裡面的圖樣不動。圖比圓大一點，留給光暈
+const CUT := {287: 0.715, 288: 0.705, 289: 0.72, 290: 0.755, 291: 0.705, 292: 0.71, 293: 0.715, 295: 0.705, 296: 0.765, 298: 0.71, 299: 0.72, 300: 0.725}
+const SEG := 48
+static var mesh := {}
+static func _mesh(cut: float) -> Array:
+	if not mesh.has(cut):
+		var p := PackedVector2Array(); var u := PackedVector2Array(); var x := PackedInt32Array()
+		for i in SEG + 1: for r: float in [cut, 1.0]: var d := Vector2.from_angle(i * TAU / SEG) * r; p.append(d); u.append(d * .5 + Vector2(.5, .5))
+		for i in SEG: var j := i * 2; x.append_array([j, j + 1, j + 3, j, j + 3, j + 2])
+		var p2 := PackedVector2Array([Vector2.ZERO]); var u2 := PackedVector2Array([Vector2(.5, .5)]); var x2 := PackedInt32Array()
+		for i in SEG + 1: var d := Vector2.from_angle(i * TAU / SEG) * cut; p2.append(d); u2.append(d * .5 + Vector2(.5, .5))
+		for i in SEG: x2.append_array([0, i + 1, i + 2])
+		mesh[cut] = [p, u, x, p2, u2, x2]
+	return mesh[cut]
 static func paint(ci: CanvasItem, n: int, o: Vector2, r: float, t_: float, fl: float, ray: bool) -> void:
 	if r < 4: return
-	var a := tone(n); var b := tone2(n); var K: Array = KIND[n]; var w := maxf(1.5, r * .012)
+	var a := tone(n); var b := tone2(n)
 	if ray: # 背後的光芒
 		ci.draw_set_transform_matrix(_xf(o, t_ * .05, fl))
 		for i in 18: var q := i * TAU / 18; var l := r * (1.35 + .22 * sin(t_ * 1.3 + i * 2.1)); ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2.from_angle(q - .075) * l, Vector2.from_angle(q + .075) * l]), PackedColorArray([Color(b, .34), Color(b, 0), Color(b, 0)]))
-	ci.draw_set_transform_matrix(_xf(o, 0, fl)); ci.draw_circle(Vector2.ZERO, r, Color(a.darkened(.55), .3)); ci.draw_circle(Vector2.ZERO, r * .62, Color(a, .1))
-	# 外圈：慢慢轉的鐘刻
-	ci.draw_set_transform_matrix(_xf(o, t_ * .12, fl)); ci.draw_arc(Vector2.ZERO, r, 0, TAU, 72, Color(a, .95), w * 1.7, true); ci.draw_arc(Vector2.ZERO, r * .9, 0, TAU, 72, Color(b, .7), w, true)
-	for i in 48: var q := i * TAU / 48; var d := Vector2.from_angle(q); ci.draw_line(d * r * (.905 if i % 4 == 0 else .945), d * r * .99, Color(b, .9 if i % 4 == 0 else .5), w * (1.5 if i % 4 == 0 else .8), true)
-	# 中心星形：反著轉
-	ci.draw_set_transform_matrix(_xf(o, -t_ * .18, fl)); var p: int = K[2]; var sk := maxi(2, int(p * .4)); var s := PackedVector2Array()
-	for i in p: s.append(Vector2.from_angle(i * TAU / p) * r * .52); s.append(Vector2.from_angle((i + sk) % p * TAU / p) * r * .52)
-	ci.draw_multiline(s, Color(b, .75), w, true); ci.draw_arc(Vector2.ZERO, r * .53, 0, TAU, 56, Color(a, .85), w * 1.2, true)
-	# 主紋：一圈
-	var num: int = K[1]
-	for i in num:
-		var q := i * TAU / num + t_ * .12; ci.draw_set_transform_matrix(_xf(o, 0, fl) * Transform2D(q, Vector2.from_angle(q) * r * .71)); motif(ci, K[0], r * .17, a, b, w, t_ + i * .7)
-	if K[0] == "clock": # 兩根指針
-		for h in [[.44, -t_ * .9, 1.8], [.3, -t_ * .15, 2.8]]: ci.draw_set_transform_matrix(_xf(o, h[1], fl)); ci.draw_line(Vector2.ZERO, Vector2(r * h[0], 0), Color(b, .95), w * h[2], true)
-	if K[0] == "twin":
-		for i in 2: var q := t_ * .4 + i * PI; ci.draw_set_transform_matrix(_xf(o, 0, fl) * Transform2D(q, Vector2.from_angle(q) * r * .27)); motif(ci, "star", r * .15, a, b, w, t_ + i * PI)
+	ci.draw_set_transform_matrix(_xf(o, 0, fl)); ci.draw_circle(Vector2.ZERO, r, Color(a.darkened(.78), .5)) # 墊一層暗色，雪地上也看得清楚
+	var tx := UI.tex("crest/%d" % n); var M := _mesh(CUT[n]); var z := Transform2D(0, Vector2.ONE * r / .943, 0, Vector2.ZERO); var c := Color(1.12, 1.12, 1.12, .9 + .1 * sin(t_ * 1.7)); var cs := PackedColorArray()
+	cs.resize(M[0].size()); cs.fill(c); ci.draw_set_transform_matrix(_xf(o, t_ * .1, fl) * z); RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), M[2], M[0], cs, M[1], PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+	cs.resize(M[3].size()); cs.fill(c); ci.draw_set_transform_matrix(_xf(o, 0, fl) * z); RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), M[5], M[3], cs, M[4], PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
-## 單一圖樣，朝外（+x）畫，z＝大小
-static func motif(ci: CanvasItem, k: String, z: float, a: Color, b: Color, w: float, t_: float) -> void:
-	var f := Color(a, .62 + .25 * sin(t_ * 2.0)); var l := Color(b, .98); var p := PackedVector2Array()
-	match k:
-		"flame": p = PackedVector2Array([Vector2(1.35, -.18), Vector2(.8, .2), Vector2(.35, .5), Vector2(-.15, .6), Vector2(-.6, .45), Vector2(-.85, .1), Vector2(-.78, -.25), Vector2(-.45, -.5), Vector2(.2, -.62), Vector2(-.02, -.32), Vector2(.12, -.12), Vector2(.6, -.14)])
-		"bolt": p = PackedVector2Array([Vector2(1.1, -.1), Vector2(.05, .5), Vector2(.12, .1), Vector2(-1, .4), Vector2(-.1, -.5), Vector2(-.12, -.08)])
-		"rock": for i in 6: p.append(Vector2.from_angle(i * TAU / 6) * (.82 if i % 2 else .95))
-		"gem": p = PackedVector2Array([Vector2(1.1, 0), Vector2(.1, .5), Vector2(-.8, 0), Vector2(.1, -.5)])
-		"wing": p = PackedVector2Array([Vector2(1.2, -.35), Vector2(.7, .25), Vector2(.05, .5), Vector2(-.8, .35), Vector2(-.9, .05), Vector2(-.2, -.05), Vector2(.4, -.3)])
-		"petal": for i in 14: var q := i * TAU / 14; p.append(Vector2(cos(q) * .95 + .1, sin(q) * .46 * (1.0 + .5 * cos(q))))
-		"star": for i in 8: p.append(Vector2.from_angle(i * TAU / 8) * (1.0 if i % 2 == 0 else .34))
-		"gear": for i in 24: p.append(Vector2.from_angle((i + .5) * TAU / 24) * (.92 if i % 4 < 2 else .66))
-		"twin": for i in 5: p.append(Vector2.from_angle(-.95 + i * .475) * 1.0); 
-		"clock": ci.draw_line(Vector2(-z * .5, 0), Vector2(z * .55, 0), l, w * 2.2, true); ci.draw_circle(Vector2(z * .8, 0), w * 1.6, l); return
-		"wave":
-			for c in 2:
-				var s := PackedVector2Array(); for i in 16: var q := i / 15.0; s.append(Vector2.from_angle(PI * .9 - q * 5.2) * z * (.95 - q * .72) * (1.0 - c * .3) + Vector2(z * .05, 0))
-				ci.draw_polyline(s, [l, f][c], w * (1.8 - c * .5), true)
-			return
-		"snow":
-			for i in 6:
-				var d := Vector2.from_angle(i * TAU / 6); ci.draw_line(Vector2.ZERO, d * z, l, w * 1.3, true)
-				for s in [-1, 1]: ci.draw_line(d * z * .55, d * z * .55 + d.rotated(s * .9) * z * .34, f, w, true)
-			return
-	if k == "twin": for i in range(4, -1, -1): p.append(Vector2.from_angle(-.95 + i * .475) * Vector2(.62, .72) + Vector2(.08, 0)) # 彎月
-	for i in p.size(): p[i] *= z
-	ci.draw_colored_polygon(p, f); p.append(p[0]); ci.draw_polyline(p, l, w, true)
-	if k == "gear": ci.draw_circle(Vector2.ZERO, z * .3, Color(b, .9))
-	elif k == "rock": ci.draw_polyline(PackedVector2Array([Vector2(-.4, -.6) * z, Vector2(.05, -.1) * z, Vector2(-.2, .25) * z, Vector2(.3, .7) * z]), l, w * .8, true)
-	elif k == "gem": ci.draw_line(Vector2(.1, .5) * z, Vector2(.1, -.5) * z, l, w * .7, true)

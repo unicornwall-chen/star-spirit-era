@@ -61,7 +61,7 @@
 | `scripts/mo.gd` | 戰鬥中的鈴獸：一張圖畫在網格上，蓄力、撲擊、後彈、殘影、拍翅膀都用程式彎曲身體做出來 |
 | `scripts/fx.gd` | 招式演出：屬性決定顏色、形狀、聲音，種類決定動作。放進 `art/fx/招式代號.webp` 就會改用那一招的專屬圖 |
 | `scripts/guard.gd` | 守護鈴獸的剪影、影子與舞台光圈 |
-| `scripts/crest.gd` | 12 隻守護鈴獸各自的紋章、身上的發光紋路 |
+| `scripts/crest.gd` | 守護鈴獸的紋章（圖在 `art/crest/`，外圈會慢慢轉）與身上流過的光 |
 | `scripts/panels.gd` | 選單、隊伍、名冊、背包、牧場、商店、設定 |
 | `scripts/dialog.gd`、`hold.gd`、`evolve.gd`、`fader.gd` | 對話、呼喚名字、進化、轉場 |
 | `scripts/story.gd` | 劇情順序與地圖上的人物 |

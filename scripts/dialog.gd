@@ -9,9 +9,11 @@ const CH := {"hero": ["星羽", "hero", 0], "kid": ["小星羽", "kid", 0], "wom
 	"yan": ["小焰的心聲", "fox", 1], "mom": ["媽媽", "suqing", 1], "dad": ["爸爸", "luyuan", 1], "leisha": ["雷莎", "leisha", 1], "feng": ["小風", "twins", 1], "lun": ["小輪", "twins", 1], "baker": ["麵包店老闆娘", "baker", 1],
 	"wen": ["溫奶奶", "wen", 1], "xueyin": ["雪音", "xueyin", 1], "wuye": ["霧夜", "wuye", 1], "moer": ["莫爾", "moer", 1], "anya": ["安雅的聲音", "", 1], "anya2": ["安雅", "anya", 1], "aster": ["阿斯特", "aster", 1], "eclipse": ["蝕夜", "eclipse", 1], "all": ["所有人", "", 1], "ami": ["阿密", "", 1], "judge": ["裁判", "", 1], "tailor": ["裁縫師", "", 1], "shade": ["幽影狼的心聲", "", 1], "pal": ["夥伴的心聲", "", 1]}
 ## 原圖臉朝右的人（其他都朝左或正面）。左邊的人要朝右、右邊的人要朝左，才像在看著對方說話
-const FACE_R := ["hero", "kid", "baiyu", "chenghai", "jinglan", "kalu", "leisha", "linye", "meihua", "qinglan", "suqing", "tiechui", "xiaodi", "xiaoli"]
+## 村民的大頭照（face/代號_calm），只有一種表情
+const FOLK := {"高個子": "f_tall", "矮個子": "f_short", "水果攤老闆": "f_fruit", "算命婆婆": "f_fortune", "老先生": "f_oldman", "磨坊主人": "f_mill", "藥房老闆": "f_drug", "裁縫師": "f_tailor", "風鈴師傅": "f_chime", "鐘錶匠": "f_clock", "老太太": "f_granny", "登山客": "f_guest"}
+const FACE_R := ["f_tall", "f_oldman", "f_drug", "f_chime", "f_clock", "f_fruit", "f_mill", "hero", "kid", "baiyu", "chenghai", "jinglan", "kalu", "leisha", "linye", "meihua", "qinglan", "suqing", "tiechui", "xiaodi", "xiaoli"]
 ## 劇情圖：[直式一開始看哪裡, 直式最後看哪裡]
-const CGS := {"mist": [.28, .72], "deer": [.36, .44], "roll": [.47, .47], "hanky": [.47, .52], "mural": [.2, .62], "two": [.12, .88], "again": [.2, .75], "bridge": [.25, .85], "ayue": [.35, .6], "brow": [.95, .6], "tower": [.4, .62], "foxhand": [.25, .6], "window": [.3, .55], "mural2": [.15, .8], "soup": [.2, .75], "letter": [.42, .62], "anya": [.35, .68], "lights": [.5, .5], "catch": [.1, .85], "dawn": [.2, .8], "hug": [.35, .5], "climb": [.3, .9]}
+const CGS := {"ev1": [.3, .8], "ev2": [.2, .75], "ev3": [.15, .75], "ev4": [.7, .35], "ev5": [.3, .5], "ev6": [.35, .7], "mist": [.28, .72], "deer": [.36, .44], "roll": [.47, .47], "hanky": [.47, .52], "mural": [.2, .62], "two": [.12, .88], "again": [.2, .75], "bridge": [.25, .85], "ayue": [.35, .6], "brow": [.95, .6], "tower": [.4, .62], "foxhand": [.25, .6], "window": [.3, .55], "mural2": [.15, .8], "soup": [.2, .75], "letter": [.42, .62], "anya": [.35, .68], "lights": [.5, .5], "catch": [.1, .85], "dawn": [.2, .8], "hug": [.35, .5], "climb": [.3, .9]}
 ## 橫式時把圖往上移多少（重點在畫面下方、會被對話框蓋住的圖）
 const CGUP := {"brow": .17, "foxhand": .2, "again": -.03, "bridge": -.1, "ayue": -.2, "tower": .1, "letter": .16, "climb": .2}
 const CGDROP := ["climb"] ## 反過來：先看下面的人，再慢慢往上帶
@@ -97,7 +99,7 @@ func _side(k: String) -> int:
 func say(c: String, text: String, face := "calm", to := "") -> void:
 	G.busy += 1; visible = true; box.visible = true; ch.visible = false
 	var I = CH.get(c)
-	if c.begins_with("@"): I = [c.substr(1), "", 1] # 沒有大頭照的路人
+	if c.begins_with("@"): I = [c.substr(1), _key(c), 1] # 村民與路人（沒有大頭照的 _key 是空的）
 	if c == "pal": I = [G.nm(G.story.first()) + "的心聲", "", 1]
 	if I:
 		nl.text = I[0]; nm.visible = true; var k: String = "pal" if c == "pal" else I[1]
@@ -139,7 +141,7 @@ func _to(L: Array, i: int) -> String:
 			var q := _key(L[j][0]); if q != "" and q != k: return q
 			j += s
 	return ""
-func _key(c: String) -> String: return "pal" if c == "pal" else CH[c][1] if CH.has(c) else ""
+func _key(c: String) -> String: return FOLK.get(c.substr(1).trim_suffix("團員"), "") if c.begins_with("@") else "pal" if c == "pal" else CH[c][1] if CH.has(c) else ""
 func hush() -> void:
 	box.visible = false; nm.visible = false; nx.visible = false; pl.visible = false; pr.visible = false; ch.visible = false; slot = ["", ""]; last = -1; prev = ""
 func next() -> void:

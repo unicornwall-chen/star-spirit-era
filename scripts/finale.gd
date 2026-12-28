@@ -105,7 +105,7 @@ func build(m: String) -> void:
 	if scene == "" and c >= 4 and not night(m): folks(m)
 	for n in LEGENDS:
 		if scene != "" or LEGENDS[n][0] != m or G.has(n) or not awake(n): continue
-		var a := put("", "mon/%d" % n, legend.bind(n), {"pos": post(n), "r": 3.5, "solid": 40.0, "near": 140.0, "lb": "挑戰", "mark": true}); Guard.stage(a, n, G.main.map.person_height)
+		var a := put("", "mon/%d" % n, legend.bind(n), {"pos": post(n), "r": clampf((post(n).y - 26) / G.main.map.person_height, 2.2, 3.5), "solid": 40.0, "near": 140.0, "lb": "挑戰", "mark": true}); Guard.stage(a, n, G.main.map.person_height)
 func trigger(m: String) -> void:
 	var c: int = G.S.ch; var p: Vector2 = G.main.player.position
 	if scene != "": return
@@ -314,7 +314,7 @@ var FOLKS := {
 	"gear": [["t_clock", Vector2(650, 280), "敲鐘錶店的門"], ["t_granny", Vector2(775, 512), "敲老太太的門"], ["t_cog", Vector2(480, 408), 31]],
 	"snow": [["t_rabbit", Vector2(623, 440), 43], ["gn2", Vector2(500, 380), "看雪堆", func(): return G.S.ch >= 12 and not G.flag("gn2")]],
 	"inn": [["t_guest", Vector2(402, 508), "敲客房的窗戶"], ["gn3", Vector2(325, 520), "看廚房後門", func(): return G.S.ch >= 13 and G.flag("gn2")]],
-	"rift": [["t_lantern", Vector2(425, 442), 41, func(): return st("t") >= 2]],
+	"rift": [["t_lantern", Vector2(425, 466), 41, func(): return st("t") >= 2]],
 	"tower1": [["t_book", Vector2(880, 478), 254, func(): return G.S.ch > 13 or st("t") >= 4]]}
 func folks(m: String) -> void:
 	for q in FOLKS.get(m, []):
@@ -341,6 +341,15 @@ func goons(k: String) -> void:
 
 # ---------- 小插曲 ----------
 func ev_done(i: int) -> void: G.S.f["ev%d" % i] = 1; hush(); G.main.refresh()
+## 換上劇情圖（空字串＝收起來）；show＝換圖、唸完、收起來
+func lift(n: String) -> void:
+	hush(); await G.fader.to(true)
+	if n: G.dlg.pic(n)
+	else: G.dlg.cg("")
+	await G.fader.to(false)
+func show(n: String, keys: Array) -> void:
+	await lift(n); for k in keys: await tell(k)
+	await lift("")
 func ev1() -> void:
 	if not G.flag("ev1a"): await tell("ev1a"); G.S.f.ev1a = 1
 	while true:
@@ -349,24 +358,24 @@ func ev1() -> void:
 		if i < 3: await tell(["ev1_fortune", "ev1_mill", "ev1_tanuki"][i]); continue
 		if await choose(["是毛球狸！", "是磨坊的水獺！", "是老闆你自己！", "再查一下"]) == 2: break
 		await tell("ev1_wrong")
-	await tell("ev1_right"); await coins(200); await give("potion", 3); ev_done(1)
+	await tell("ev1_right"); await show("ev1", ["ev1_cg"]); await tell("ev1_end"); await coins(200); await give("potion", 3); ev_done(1)
 func ev2() -> void:
 	await tell("ev2a"); if not able(): return
 	await tell("ev2b"); hush(); var r: String = await G.bat.start({"foe": [G.make(69, mini(34, guard_lv(288) - 1), {"iv": 16})], "nc": true, "bgm": "legend"}); G.heal_all()
-	if r == "win": await tell("ev2w"); await give("orb", 12); G.see(69); ev_done(2)
+	if r == "win": await show("ev2", ["ev2w"]); await give("orb", 12); G.see(69); ev_done(2)
 	else: await tell("ev2l")
 func ev3() -> void:
-	await tell("ev3a"); await tell("ev3b"); await tell("ev3_meat" if await choose(["吃肉", "喝水"]) == 0 else "ev3_water"); await tell("ev3c"); await give("soup", 3); ev_done(3)
+	await tell("ev3a"); await lift("ev3"); await tell("ev3b"); await tell("ev3_meat" if await choose(["吃肉", "喝水"]) == 0 else "ev3_water"); await lift(""); await tell("ev3c"); await give("soup", 3); ev_done(3)
 func ev4() -> void:
-	await tell("ev4a"); await tell("ev4b"); await tell(["ev4_wire", "ev4_count", "ev4_hat"][await choose(["問紅色的線", "請小輪唸帳本", "問小風的帽子"])]); await tell("ev4c"); await coins(500); await give("soup", 2); ev_done(4)
+	await tell("ev4a"); await tell("ev4b"); await tell(["ev4_wire", "ev4_count", "ev4_hat"][await choose(["問紅色的線", "請小輪唸帳本", "問小風的帽子"])]); await show("ev4", ["ev4c"]); await coins(500); await give("soup", 2); ev_done(4)
 func ev5() -> void:
-	await tell("ev5a"); hush(); await G.fader.to(true); await G.wait(.6); await G.fader.to(false); await tell("ev5b"); await tell(["ev5_cough", "ev5_pal", "ev5_hide"][await choose(["咳嗽提醒她", "請夥伴去帶路", "相信她"])]); await tell("ev5c"); await give("soup", 3); ev_done(5)
+	await tell("ev5a"); hush(); await G.fader.to(true); await G.wait(.6); await G.fader.to(false); await tell("ev5b"); await tell(["ev5_cough", "ev5_pal", "ev5_hide"][await choose(["咳嗽提醒她", "請夥伴去帶路", "相信她"])]); await show("ev5", ["ev5c"]); await tell("ev5d"); await give("soup", 3); ev_done(5)
 func ev6() -> void:
 	await tell("ev6a")
 	while true:
 		var i := await choose(["唸《鐘樓管理辦法》", "唸《一百種紅蘿蔔料理》", "唸沒有書名的那本"]); await tell(["ev6_law", "ev6_carrot", "ev6_story"][i])
 		if i == 2: break
-	await tell("ev6c"); await give("orb", 10); ev_done(6)
+	await show("ev6", ["ev6_nap"]); await tell("ev6c"); await give("orb", 10); ev_done(6)
 func baker() -> void:
 	if G.S.ch in [12, 13, 14] and not G.flag("ev4"): await ev4(); return
 	await super.baker()

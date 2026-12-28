@@ -4,7 +4,7 @@ signal act(i: int)
 const STR := {"atk": "物攻", "matk": "法攻", "def": "物防", "res": "法防", "spd": "速度", "acc": "命中"}
 var B := {}
 ## 原圖臉朝右的鈴獸（其他都朝左）。戰鬥時我方一律朝右、對手一律朝左。
-const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 37, 40, 43, 54, 64, 67, 68, 70, 71, 73, 74, 76, 77, 79, 80, 85, 88, 91, 92, 94, 95, 97, 98, 118, 119, 121, 122, 124, 125, 127, 133, 166, 173, 175, 178, 181, 187, 188, 193, 202, 205, 208, 209, 211, 214, 217, 220, 223, 226, 232, 235, 244, 247, 251, 253, 254, 262, 265, 268, 271, 280, 281, 283, 286, 289]
+const FACE_RIGHT := [1, 11, 13, 14, 16, 17, 18, 37, 40, 43, 54, 64, 67, 68, 70, 71, 73, 74, 76, 77, 79, 80, 85, 88, 91, 92, 94, 95, 97, 98, 118, 119, 121, 122, 124, 125, 127, 133, 166, 173, 175, 178, 181, 187, 188, 193, 202, 205, 208, 209, 211, 214, 217, 220, 223, 226, 232, 235, 244, 247, 251, 253, 254, 262, 265, 268, 271, 280, 281, 283, 286]
 ## 戰鬥版面：0 原版、1 底部細列、2 浮動圓鈕、3 招式牌
 const LAYOUTS := ["原版", "底部細列", "浮動圓鈕", "招式牌"]
 var bg := TextureRect.new(); var dimr := ColorRect.new(); var fx: Fx; var orb: TextureRect
@@ -67,6 +67,7 @@ func _process(_dt: float) -> void:
 	elif mine and land: q = minf((av - ch - 34) / mv, A.size.x * (.62 if l == 0 else .46)); mm.position = Vector2(A.size.x * .01, av - q)
 	elif mine: q = minf(W * .84, (av - fm.position.y - f * .6 - ch) / mv); mm.position = Vector2(W * .01, av - q)
 	fm.size = Vector2(f, f); mm.size = Vector2(q, q)
+	fm.amp = 1.0 if not fc.visible else .16 if big and land else .5 if big else 1.0; mm.amp = .4 if mine else 1.0
 	fc.position = Vector2(clampf(fm.position.x + (f - cw) / 2, 14, A.size.x - cw - 14), maxf(14, fm.position.y + fm.top * f - fh - 8))
 	if big: fc.position = Vector2(clampf(maxf(fm.position.x - cw * .94, cw + 26 if mine and land else 14.0), 14, A.size.x - cw - 14), 14)
 	crest.visible = god
@@ -183,7 +184,7 @@ func advent() -> void:
 	var w := create_tween().set_parallel(); w.tween_property(crest, "grow", 1.0, 1.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); w.tween_method(func(x: float): crest.t += x, .16, .0, 1.1); Au.se("find", .6); await G.wait(1.0)
 	fm.show_mon(UI.mon(n), n); fm.im.flip_h = n in FACE_RIGHT; fm.k = 1.35; fm.glow = 0.0; fm.a = 0; fm.off = Vector2(0, -.5); fm.lean = 0; fm.rot = 0; fm.sq = 1.0; fm.th = 0; Au.cry(n)
 	fm.go({"a": 1.0, "off": Vector2.ZERO, "k": 1.0}, .5, Tween.TRANS_QUAD, Tween.EASE_IN); await G.wait(.5); fx.shake = 26.0; fx.dust(fm, 16); Au.se("t5"); fm.go({"sq": .82}, .07); await G.wait(.07); fm.settle(.5)
-	fm.go({"glow": 1.0}, .6)
+	create_tween().tween_property(fm, "glow", 1.0, .6) # 不能用 go：會把落地回彈停在一半，整場都是扁的
 	var nm: PackedStringArray = G.D[n].n.split("・"); title = UI.col([UI.lab("守護鈴獸", 32, Crest.tone2(n)), UI.lab(nm[0], 84, Color.WHITE, false, UI.kai), UI.lab(nm[1] if nm.size() > 1 else "", 42, Color("ffe3a1"), false, UI.kai)], 0); title.modulate.a = 0; title.mouse_filter = MOUSE_FILTER_IGNORE; add_child(title)
 	for q in title.get_children(): if q is Label: q.add_theme_constant_override("outline_size", 14); q.add_theme_color_override("font_outline_color", Color("0a1420"))
 	create_tween().tween_property(title, "modulate:a", 1.0, .35); Au.cry(n); await G.wait(1.9); w = create_tween().set_parallel(); w.tween_property(title, "modulate:a", 0.0, .3); fx.dim_to = 0.0; await G.wait(.4)
