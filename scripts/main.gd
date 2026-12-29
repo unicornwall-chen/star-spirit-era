@@ -3,7 +3,7 @@ extends Node2D
 const RUN := 2.3
 var map; var ents: Array[Actor] = []; var wild: Array[Actor] = []; var player: Actor; var buddy: Actor; var pals: Array[Actor] = []; var trail: Array[Vector2] = []; var signs := []
 var actors := Node2D.new(); var marks := Node2D.new(); var tintc := CanvasModulate.new()
-var cam := Vector2.ZERO; var z := 1.0; var step := 0.0; var moving := false; var near: Actor; var spawn_t := 0.0; var dusk := false; var hide_buddy := false
+var cam := Vector2.ZERO; var z := 1.0; var step := 0.0; var moving := false; var near: Actor; var spawn_t := 0.0; var dusk := false; var hide_buddy := false; var big_buddy := false
 var talk := 0.0; var joy := {}; var target := {}; var kb := false; var safe_bottom := 0.0; var clock := 0.0; var bell_t := 0.0; var map_cache := {}
 var hud := Control.new(); var goal := PanelContainer.new(); var goal_a: Label; var goal_b: Label; var bm: Button; var ab: Button; var loc: Label; var joyv := Control.new(); var mist := ColorRect.new()
 var toastp := PanelContainer.new(); var toastl: Label; var toast_tw: Tween; var ttl := Control.new(); var endc := Control.new(); var root: Array[Control] = []; var rest45 := 0.0
@@ -97,7 +97,7 @@ func refresh() -> void:
 	if g: goal_a.text = g[0]; goal_b.text = g[1]
 	if buddy: buddy.queue_free(); buddy = null
 	if G.S.party.size() and G.S.map != "fog":
-		buddy = Actor.new(); buddy.setup("mon/%d" % G.S.party[0].no, map.person_height * .58, false, .3); buddy.visible = false; actors.add_child(buddy)
+		buddy = Actor.new(); big_buddy = Crest.KIND.has(G.S.party[0].no); buddy.setup("mon/%d" % G.S.party[0].no, map.person_height * (2.0 if big_buddy else .58), false, .3); buddy.visible = false; actors.add_child(buddy)
 	for p in pals: p.queue_free()
 	pals.clear()
 	for n in G.story.pals(G.S.map): var a := Actor.new(); a.setup(n, map.person_height * (1.08 if "xiaoli" in n else 1.12), true); a.visible = false; actors.add_child(a); pals.append(a)
@@ -312,7 +312,9 @@ func _meet(w: Actor) -> void:
 		if r == "lose": await G.bat.lost())
 func _buddy() -> void:
 	if not buddy: return
-	var q := trail[maxi(0, trail.size() - 14)] if trail.size() else player.position; var h: float = map.person_height; buddy.visible = q.distance_to(player.position) > h * .2 and not hide_buddy
+	var q := trail[maxi(0, trail.size() - (26 if big_buddy else 14))] if trail.size() else player.position; var h: float = map.person_height; buddy.visible = q.distance_to(player.position) > h * (.5 if big_buddy else .2) and not hide_buddy
+	if big_buddy: # 守護鈴獸跟在後面也是大隻的；擋到主角的時候變淡
+		var d := q - player.position; buddy.modulate.a = move_toward(buddy.modulate.a, .4 if d.y > 2 and d.y < h * 2.1 and absf(d.x) < h * .9 else 1.0, .06)
 	buddy.position = q - Vector2(0, .5); if buddy.turn == 0: buddy.hop = absf(sin(step * 11)) * 4 if moving else 0.0
 	if absf(q.x - player.position.x) > 4 and (moving or G.busy == 0): buddy.flip(q.x < player.position.x)
 	for i in pals.size(): # 同行夥伴跟在後面

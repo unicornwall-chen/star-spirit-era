@@ -275,14 +275,17 @@ func legend(n: int) -> void:
 			var f: Dictionary = G.bat.B.foe
 			if up[0] or f.hp > G.mx(f) * .5: return
 			up[0] = true; Au.cry(n); G.bat.fm.go({"glow": 2.2, "k": 1.08}, .25); f.hp = mini(G.mx(f), f.hp + int(G.mx(f) * .25)); f.st = 0; for k in ["atk", "matk", "spd"]: G.bat.B.fb[k] = mini(6, G.bat.B.fb[k] + 1)
-			G.bat.cards(); await G.bat.msg("%s認真起來了！" % G.D[n].n, 1.2); G.bat.fm.settle(.3)})
+			G.bat.cards(); await G.bat.msg("%s認真起來了！" % G.D[n].n, 1.2); G.bat.fm.settle(.3),
+			"yield": func(): G.S.f["tr%d" % n] = 1; G.heal_all(); G.bat.cards(); G.save(); await tell("gd_yes")})
 		if t == "lose": await G.bat.lost(); return
+		if t in ["catch", "run"] and G.flag("tr%d" % n): await met(n, t); return
 		if t != "win": await nar("【%s沒有走遠。準備好了，再來找牠。】" % G.D[n].n); return
-		G.S.f["tr%d" % n] = 1; G.heal_all(); G.save(); await tell("gd_yes"); hush()
 	if G.S.bag.orb < 1: await say("hero", "（晨露球用完了。去雜貨攤買幾顆再來。）"); return
-	# 通過試煉以後：不會再把牠打倒，專心丟球就好
+	# 通過試煉以後才來丟球（上次沒抓到或沒帶球）：不會再把牠打倒，也不重播登場
 	var f := G.make(n, lv, {"iv": 20}); f.hp = maxi(1, int(G.mx(f) * .35)); var r: String = await G.bat.start({"foe": [f], "bgm": "legend", "pity": .12, "guard": 2})
 	if r == "lose": await G.bat.lost(); return
+	await met(n, r)
+func met(n: int, r: String) -> void:
 	if r == "catch":
 		if legends() == 11 and not G.has(300): await tell("lg_all")
 		elif legends() == 12: await nar("【名冊最後十二頁，全部寫滿了。】")

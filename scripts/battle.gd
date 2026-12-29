@@ -56,32 +56,37 @@ func _process(_dt: float) -> void:
 		var up := 112.0 if l == 2 else 14.0; f = W * .56; q = W * .68; av -= up; var room := av - fh - 24 - ch - 8
 		if f + q > room: f = minf(f, W * .97 - cw - 26); q = minf(q, (av - fh - 24) * .56); f = minf(f, av - fh - 24 - q)
 		fm.position = Vector2(W * .97 - f, 24 + fh + maxf(0, room - f - q) * .4); mm.position = Vector2(W * .01, av - q)
-	# 守護鈴獸和蝕夜：身體頂天立地，佔掉大半個戰場，我方縮到牠腳邊；自己帶守護鈴獸上場時也比一般的大
+	# 守護鈴獸和蝕夜：身體頂天立地，佔掉大半個戰場，另一邊縮到牠腳邊。自己帶守護鈴獸上場也一樣，兩隻都是的話我方是八成大
 	var god: bool = B.guard > 0; var big: bool = god or B.foe.no == 294 or Crest.KIND.has(B.foe.no); var mine: bool = Crest.KIND.has(B.me.no); var fv := maxf(.4, 1 - fm.top); var mv := maxf(.4, 1 - mm.top)
+	var gv := A.size.y - sb - (92.0 if l else 20.0); var al: bool = B.get("ally") != null
 	if big and land:
-		var gv := A.size.y - sb - (92.0 if l else 20.0); f = minf(gv * .99 / fv, A.size.x * (.7 if l else .9)); fm.position = Vector2(A.size.x - f * .955, gv * 1.035 - f) # 腳踩到選單上緣
-		q = minf(av * .64 / mv, A.size.x * .4) if mine else minf(av * .5, A.size.x * (.3 if l else .42)); mm.position = Vector2(A.size.x * .015, av - q)
+		f = minf(gv * .99 / fv, A.size.x * (.7 if l else .9)); fm.position = Vector2(A.size.x - f * .955, gv * 1.035 - f) # 腳踩到選單上緣
+		q = minf(gv * .8 / mv, A.size.x * (.34 if al else .5)) if mine else minf(av * .5, A.size.x * (.3 if l else .42)); mm.position = Vector2(A.size.x * (-.01 if mine else .015), (gv * 1.03 if mine else av) - q)
 	elif big:
 		f = minf(W * 1.02, av * .5 / fv); fm.position = Vector2(W * 1.01 - f, fh + 20 - fm.top * f); var fb_ := fm.position.y + f
 		q = clampf((av - fb_ - ch - 14) / mv, W * .36, W * (.62 if mine else .5)); mm.position = Vector2(W * .01, av - q)
-	elif mine and land: q = minf((av - ch - 34) / mv, A.size.x * (.62 if l == 0 else .46)); mm.position = Vector2(A.size.x * .01, av - q)
-	elif mine: q = minf(W * .84, (av - fm.position.y - f * .6 - ch) / mv); mm.position = Vector2(W * .01, av - q)
+	elif mine and land:
+		q = minf(gv * .99 / mv, A.size.x * (.4 if al else .66 if l else .8)); mm.position = Vector2(-q * .045, gv * 1.035 - q)
+		f = minf(av * .5, A.size.x * (.3 if l else .42)); fm.position = Vector2(A.size.x * .985 - f, av - f)
+	elif mine: q = minf(W * 1.0, (av - fm.position.y - f * .6 - ch) / mv); mm.position = Vector2(W * .01, av - q)
 	fm.size = Vector2(f, f); mm.size = Vector2(q, q)
-	fm.amp = 1.0 if not fc.visible else .16 if big and land else .5 if big else 1.0; mm.amp = .4 if mine else 1.0
+	fm.amp = 1.0 if not fc.visible else .16 if big and land else .5 if big else 1.0; mm.amp = (.12 if land else .5) if mine else 1.0
 	fc.position = Vector2(clampf(fm.position.x + (f - cw) / 2, 14, A.size.x - cw - 14), maxf(14, fm.position.y + fm.top * f - fh - 8))
 	if big: fc.position = Vector2(clampf(maxf(fm.position.x - cw * .94, cw + 26 if mine and land else 14.0), 14, A.size.x - cw - 14), 14)
 	crest.visible = god
 	mcr.visible = mine and fm.a > .5 and title == null and mc.visible
 	if mine and mcr.no != B.me.no: mcr.no = B.me.no; mcr.grow = 0.0; create_tween().tween_property(mcr, "grow", 1.0, .9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	elif not mine: mcr.no = 0
-	for e in [[crest, fm, f, fv, 1.12], [mcr, mm, q, mv, 1.0]]:
+	for e in [[crest, fm, f, fv, 1.12], [mcr, mm, q, mv, 1.12]]:
 		if not e[0].visible: continue
 		var z: float = minf(e[2] * 1.08, av * e[4]); var o: Vector2 = e[1].position + Vector2(e[2] * .5, e[2] * (1 - e[3] * .55))
 		e[0].size = Vector2(z, z) * cz; e[0].position = A.size * cc + (o - A.size * cc) * cz - e[0].size / 2 + k * .4; e[0].modulate.a = 1.0 if title or not fc.visible else (1.0 - fx.dim * .6) * (1.0 if e[0] == crest else .75)
 	am.visible = B.get("ally") != null # 一起作戰的夥伴站在我方斜後面
 	if am.visible: mm.position.x += A.size.x * (.1 if land else .12); am.size = Vector2(q, q) * .72; am.position = Vector2(maxf(0, mm.position.x - q * .5), mm.position.y + q * .16)
 	var my := maxf(14, mm.position.y + mm.top * q - ch - 8); var mx := clampf(mm.position.x + (q - cw) / 2, 14, A.size.x - cw - 14)
+	var side := mine and land and not big # 我方頂天立地：情報移到牠身旁，跟守護戰左右相反
 	if big and land: mx = 14
+	elif side: my = 14; mx = clampf(mm.position.x + q - cw * .06, 14, A.size.x - cw - 14)
 	elif my < fm.position.y + f: mx = maxf(14, minf(mx, fm.position.x - cw - 6)) # 跟對手同高時往左讓開
 	mc.position = Vector2(mx, my); var foc := A.size * cc
 	# 狀態標籤：排在情報框靠場地中間的那一側，一個都不會蓋到
@@ -89,9 +94,11 @@ func _process(_dt: float) -> void:
 	sw = clampf(A.size.x - mc.position.x - cw - 24, 146, 330); if my < fm.position.y + f and mx + cw + sw > fc.position.x: sw = 150
 	ms.size = Vector2(sw, 0); ms.position = mc.position + Vector2(cw + 10, 4)
 	if big and land: fs.size = Vector2(cw, 0); fs.position = fc.position + Vector2(0, fh + 6)
+	if side: ms.size = Vector2(cw, 0); ms.position = mc.position + Vector2(0, ch + 6); fs.size = Vector2(150, 0); fs.position = fc.position + Vector2(-160, 4)
 	if title: title.position = Vector2(W * .06, H * .3)
 	for e in ([fm, mm, am] if am.visible else [fm, mm]): e.position = foc + (e.position - foc) * cz + k * .7; e.size *= cz
-	for c in [fc, mc, fs, ms]: c.modulate.a = move_toward(c.modulate.a, 0.0 if fx.cut else 1.0, _dt * 7) # 大招喊招式名的時候先讓開
+	var fly := (side or big and mine and land) and mm.off.x > .08; var dive := big and land and fm.off.x < -.08 # 大隻的撲出去時，會擋到頭的情報框先淡掉
+	for c in [fc, mc, fs, ms]: c.modulate.a = move_toward(c.modulate.a, 0.0 if fx.cut else .12 if (fly or dive) and (c == mc or c == fc) else 1.0, _dt * 7) # 大招喊招式名的時候先讓開
 	_place(W, H, H - sb - 14, land, l)
 func _rc(b: Control, x: float, y: float, w: float, h: float) -> void: b.position = Vector2(x, y); b.size = Vector2(w, h)
 func _place(W: float, H: float, bt: float, land: bool, l: int) -> void:
@@ -422,11 +429,11 @@ func start(o: Dictionary) -> String:
 	var S: Dictionary = G.S; G.busy += 1; var lead = null
 	for m in S.party: if m.hp > 0: lead = m; break
 	if lead == null: G.busy -= 1; return "lose"
-	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": o.get("pity", 0.0), "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "guard": o.get("guard", 0), "ally": null, "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "fog": o.get("fog", 0.0), "fogi": -1, "forget": o.get("forget", false), "end": "", "calm": 0, "turn": 0}
+	B = {"foes": o.foe, "foe": o.foe[0], "me": lead, "mb": new_st(), "fb": new_st(), "tr": o.get("tr", ""), "used": {lead.id: 1}, "pity": o.get("pity", 0.0), "tut": o.get("tut", false), "sure": o.get("tut", false), "nc": o.get("nc", false), "called": false, "guard": o.get("guard", 0), "ally": null, "yield": o.get("yield", Callable()), "mid": o.get("mid", Callable()), "tick": o.get("tick", Callable()), "core": o.get("core", 0), "fog": o.get("fog", 0.0), "fogi": -1, "forget": o.get("forget", false), "end": "", "calm": 0, "turn": 0}
 	Au.play(o.get("bgm", "rival" if B.tr else "battle")); await G.fader.to(true, "", Color("fff8e0")); bg.texture = UI.tex(o.get("bg", G.main.map.battle_bg)); bg.modulate = G.main.tintc.color.lerp(Color.WHITE, .25) if G.S.map != "rift" else Color.WHITE; visible = true; G.main.hud.visible = false
 	fm.a = 0; mm.a = 0; fm.im.texture = null; mm.im.texture = null; clear(); ml.text = ""; orb.visible = false; fx.reset(); cz = 1.0; restyle(); fc.set_meta("m", ""); mc.set_meta("m", ""); cards(); G.see(B.foe.no); await G.fader.to(false)
 	fm.im.material = Crest.rune(B.foe.no) if B.guard else null
-	if B.guard: await advent()
+	if B.guard == 1: await advent() # 只有試煉登場一次；之後再來丟球（2）就直接開始
 	else: await set_mon(fm, B.foe)
 	await msg("%s派出了%s！" % [B.tr, G.nm(B.foe)] if B.tr else ("%s看著你。" if B.guard else "野生的%s出現了！") % G.nm(B.foe), 1.0); await set_mon(mm, B.me); await msg("去吧，%s！" % G.nm(B.me), .65)
 	if o.get("ally"): await join(o.ally[0], o.ally[1]); await msg("%s也站了出來！" % o.ally[1], .8)
@@ -463,7 +470,9 @@ func start(o: Dictionary) -> String:
 			if B.guard == 2: B.foe.hp = 1; cards(); await msg("%s站穩了。牠在等你的球。" % G.nm(B.foe), 1.2); continue
 			if B.guard: await msg("%s停下來，點了點頭。" % G.nm(B.foe), 1.2)
 			else: down(fm); await msg(G.nm(B.foe) + "沒有力氣了。" if B.tr else "野生的%s跑回草叢裡了。" % G.nm(B.foe), 1.0)
-			await award(B.foe); var n = null
+			await award(B.foe)
+			if B.guard == 1 and await yield_foe(): continue
+			var n = null
 			for f in B.foes: if f.hp > 0: n = f; break
 			if n == null: res = "win"; break
 			B.foe = n; B.fb = new_st(); G.see(n.no); cards(); await set_mon(fm, n); await msg("%s派出了%s！" % [B.tr, G.nm(n)])
@@ -485,11 +494,20 @@ func start(o: Dictionary) -> String:
 			m.evq = 0
 			if m.hp > 0 and G.can_evo(m) and not m.get("noev", 0): await G.evo.run(m)
 	G.busy -= 1; return res
+## 通過試煉：同一場打下去，牠吹一口氣，大家的體力都回來，接著就能丟球。沒有球的話到這裡結束
+func yield_foe() -> bool:
+	if not B["yield"].is_valid(): return false
+	await B["yield"].call(); G.dlg.hush(); if G.S.bag.orb < 1: return false
+	B.guard = 2; B.nc = false; B.pity = .12; B.foe.st = 0; B.foe.hp = maxi(1, int(G.mx(B.foe) * .35)); B.fb = new_st(); B.mb = new_st()
+	var c: int = B.foe.lv * 4; G.S.coin += c; await msg("獲得 %d 枚星幣。" % c, .7)
+	Au.se("rest"); fm.go({"glow": 1.9}, .15); cards(); await msg("%s的體力回來了一些。現在可以丟球了！" % G.nm(B.foe), 1.3); fm.go({"glow": 1.0}, .3); fm.settle(.3)
+	return true
+## 結伴以後不跳視窗：隊伍有空位就直接跟著走，滿了就自己去牧場（選單隨時可以換）。介紹看名冊，名字在「隊伍」或「牧場」裡取
 func caught(m: Dictionary) -> void:
-	var S: Dictionary = G.S; var neu: bool = not G.has(m.no); G.own(m.no); m.bond = 5; m.st = 0; S.f.catches = S.f.get("catches", 0) + 1; m.nick = ""
-	if neu: await G.pan.meet(m) # 名字之後在「隊伍」或「牧場」裡再取
-	if B.tut: S.party.append(m); G.toast(G.nm(m) + "加入了隊伍"); return # 卡魯教丟球的那一隻，直接跟著走
-	G.heal(m); S.ranch.append(m); G.toast(G.nm(m) + "去了鈴獸牧場" + ("　選單的「牧場」可以帶進隊伍" if S.party.size() < 6 else ""))
+	var S: Dictionary = G.S; G.own(m.no); m.bond = 5; m.st = 0; S.f.catches = S.f.get("catches", 0) + 1; m.nick = ""
+	G.heal(m)
+	if S.party.size() < 6: S.party.append(m); G.toast(G.nm(m) + "加入了隊伍")
+	else: S.ranch.append(m)
 func lost() -> void:
 	var h: Array = G.S.heal; var home: bool = h[0] == "plaza"
 	await G.fader.to(true, "夥伴們都累了。\n你抱著牠們，" + ("跑回梅花婆婆那裡。" if home else "跟著鐘聲，走回%s。" % G.main.map_title(h[0]))); await G.wait(1.8); G.heal_all(); await G.main.set_map(h[0], Vector2(h[1], h[2]), 0); await G.fader.to(false)

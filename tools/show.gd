@@ -9,6 +9,8 @@ func _ready() -> void:
 	if opt.has("act"): await acts(); return
 	if opt.has("bells"): await bells(); return
 	if opt.has("gods"): await gods(); return
+	if opt.has("walk"): await walks(); return
+	if opt.has("catch"): await catch_run(); return
 	if opt.has("evs"):
 		if opt.evs == "1": await evs()
 		else: await evrun()
@@ -80,7 +82,7 @@ func status() -> void:
 	await shot("c")
 	G.S.party = [b.B.me, G.make(5, 26), G.make(8, 22), G.make(28, 25), G.make(46, 20), G.make(1, 9)]; G.S.party[3].hp = 0; G.S.party[2].st = "brn"; G.S.party[4].nick = "小雲"; b.B.me.st = 0
 	G.pan.pick_swap("換誰上場？", func(_q): return ""); await get_tree().create_timer(.4).timeout; await shot("d_swap"); G.pan.pick("x"); await get_tree().create_timer(.3).timeout
-	G.pan.meet(G.make(8, 6)); await get_tree().create_timer(.4).timeout; await shot("e_meet"); G.pan.pick("ok"); await get_tree().create_timer(.3).timeout; G.pan.detail(G.S.party[4]); await get_tree().create_timer(.4).timeout; await shot("f_name"); get_tree().quit()
+	G.pan.detail(G.S.party[4]); await get_tree().create_timer(.4).timeout; await shot("f_name"); get_tree().quit()
 
 ## --act=fire_m1,miss:grass_p1：我方對敵方出招（含被打中的反應），每 .05 秒拍一張
 func acts() -> void:
@@ -174,4 +176,39 @@ func evrun() -> void:
 			if D.ch.visible: D.chosen.emit(picks.pop_front())
 			elif D.active(): D.next()
 		print(q[0], " 結束=", st[0], " 旗標=", G.flag(q[0]), " 圖收起=", not D.cgv.visible, " busy=", G.busy)
+	get_tree().quit()
+
+## --catch=編號 [--party=隻數]：試煉一擊打贏，看回血、丟球、收服，再在地圖上走兩步
+func catch_run() -> void:
+	var w := func(t := .3): await get_tree().create_timer(t).timeout
+	var n := int(opt["catch"]); G.S = G.fresh(); G.S.ch = 16; G.S.f = {"bl0": 1}; for i in int(opt.get("party", "2")): G.S.party.append(G.make([6, 9, 27, 46, 28, 8][i], 99))
+	G.S.bag.orb = 9; G.main.ttl.visible = false; G.main.hud.visible = true; G.main.set_map(G.story.LEGENDS[n][0], Vector2(600, 500)); var b = G.bat; var st: Array = [false]; var log := []; var adv := 0; var was := false; var shots := {}
+	var run := func(): await G.story.legend(n); st[0] = true
+	run.call(); var k := 0
+	while not st[0] and k < 4000:
+		k += 1; await w.call(.1); if b.title and not was: adv += 1
+		was = b.title != null
+		if b.visible and (log.is_empty() or log[-1] != b.ml.text) and b.ml.text: log.append(b.ml.text); if b.ml.text.contains("現在可以丟球") : await shot("y_heal")
+		if G.dlg.ch.visible: G.dlg.chosen.emit(0)
+		elif G.dlg.active(): if b.visible and not shots.has("d"): shots.d = 1; await w.call(1.5); await shot("y_yes")
+		if G.dlg.active() and not G.dlg.ch.visible: G.dlg.next()
+		if G.pan.visible: print("視窗：", G.pan.head.text); G.pan.pick("orb" if G.pan.head.text == "背包" else "ok")
+		if G.hold.visible: G.hold.on = true
+		if b.visible and b.slots.filter(func(x): return x[1] == "cmd").size():
+			if b.B.guard == 1: b.B.me.hp = G.mx(b.B.me); b.act.emit(0)
+			else: if not shots.has("m"): shots.m = 1; await shot("y_menu")
+			if b.B.guard == 2: b.B.sure = true; b.act.emit(1)
+		elif b.visible and b.slots.filter(func(x): return x[1] == "move").size():
+			var mi := 0; for i in b.B.me.mv.size(): if G.M[b.B.me.mv[i][0]].w: mi = i
+			b.B.foe.hp = 1; b.act.emit(mi)
+	print("結束=", st[0], " 登場次數=", adv, " 結伴=", G.has(n), " 隊伍=", G.S.party.map(func(m): return m.no), " 牧場=", G.S.ranch.map(func(m): return m.no), " busy=", G.busy); print("\n".join(log)); await w.call(.4); await shot("y_after")
+	get_tree().quit()
+
+## --walk=1：守護鈴獸跟在主角後面走（從左邊跟、從上面跟、從下面跟）
+func walks() -> void:
+	G.S = G.fresh(); G.S.ch = 16; G.S.f = {"bl0": 1}; G.main.ttl.visible = false; G.main.hud.visible = true; var i := 0
+	for q in [[288, "plaza", Vector2(1, 0)], [293, "moss", Vector2(0, 1)], [291, "road", Vector2(0, -1)], [300, "high", Vector2(1, 0)], [290, "snow", Vector2(-1, 0)], [6, "plaza", Vector2(1, 0)]]:
+		G.S.party = [G.make(q[0], 40)]; G.main.set_map(q[1], Vector2(680, 480)); G.main.player.position = Vector2(680, 480); G.main.trail.clear()
+		for k in 40: G.main.trail.append(Vector2(680, 480) - q[2] * (39 - k) * 4.2)
+		await get_tree().create_timer(.8).timeout; await shot("w%d" % i); i += 1
 	get_tree().quit()

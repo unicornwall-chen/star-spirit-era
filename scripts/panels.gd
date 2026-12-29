@@ -372,10 +372,6 @@ func input_text(title: String, cur: String) -> String:
 func input_name(orig: String, cur: String) -> String:
 	var v: String = (await input_text("幫%s取名字（最多 6 個字，空白就用原名）" % orig, cur)).strip_edges().left(6)
 	return "" if v == orig else v
-## 第一次結伴的介紹。取名留到選單裡，不打斷冒險
-func meet(m: Dictionary) -> void:
-	var d: Dictionary = G.D[m.no]
-	await ask("新的夥伴", [UI.row([UI.img(UI.mon(m.no), minf(330, bw() * .44)), UI.col([UI.lab(d.n, 42, UI.TEAL, true, UI.kai), UI.types(m.no), UI.lab("Lv.%d" % m.lv, 28), text(d.lo, 29)], 8)], 18), text("牠會先去牧場。想帶在身邊、想取名字，到「選單 → 牧場」點牠就可以。", 26, UI.MUTE), key(UI.btn("一起走吧", true), "ok")], false, false, true)
 ## 故事裡的第一隻夥伴：當場取名
 func ask_name(m: Dictionary, neu: bool) -> String:
 	var nick := ""; var d: Dictionary = G.D[m.no]
@@ -390,9 +386,9 @@ func ranch(back := false) -> Variant:
 		var P: Array = G.S.party; var R: Array = G.S.ranch; var c := []; var r := []
 		for i in P.size(): c.append(small_card(UI.mon(P[i].no), G.nm(P[i]), "Lv.%d" % P[i].lv, ["p", i], a == i))
 		for i in R.size(): r.append(small_card(UI.mon(R[i].no), G.nm(R[i]), "Lv.%d" % R[i].lv, ["r", i]))
-		var v := [text("收服的鈴獸都會先來這裡。點牠可以看詳細、取名字、帶進隊伍（最多 6 隻）。\n想交換的話，先點隊伍裡的一隻，再點牧場裡的一隻。" if a < 0 else "再點一隻要交換的，或用下面的按鈕。"), h3("隊伍"), grid(c, 150)]
+		var v := [text("隊伍滿了的時候，新夥伴會來這裡。點牠可以看詳細、取名字、帶進隊伍（最多 6 隻）。\n想交換的話，先點隊伍裡的一隻，再點牧場裡的一隻。" if a < 0 else "再點一隻要交換的，或用下面的按鈕。"), h3("隊伍"), grid(c, 150)]
 		if a >= 0: v.append(dis(key(UI.btn("把%s送去牧場" % G.nm(P[a])), ["s", 0]), P.size() < 2))
-		v.append(h3("牧場")); v.append(grid(r, 150) if r else text("現在沒有鈴獸在牧場。收服的鈴獸都會先來這裡。"))
+		v.append(h3("牧場")); v.append(grid(r, 150) if r else text("現在沒有鈴獸在牧場。隊伍滿 6 隻以後，新夥伴會先來這裡。"))
 		var k = await ask("鈴獸牧場（%d 隻）" % R.size(), v, true, back)
 		if k is String: return k
 		if k[0] == "p": a = -1 if a == k[1] else k[1]
